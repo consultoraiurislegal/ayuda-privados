@@ -1,341 +1,162 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <!-- Google tag (gtag.js) -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultora Iuris | Defensa penal y civil en San Cristóbal</title>
+<meta name="description" content="Consultora Iuris: derecho penal, civil, protección de niños, niñas y adolescentes y derecho registral en San Cristóbal, Táchira. Consulta confidencial y gratuita. Atención en todo el territorio nacional.">
+<link rel="manifest" href="manifest.json">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-J8HZH6G0ZX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-J8HZH6G0ZX');
-</script>
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privados - Auxilio Legal</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#1a237e">
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-
-    <style>
-        :root { --primary: #1a237e; --secondary: #c62828; --accent: #25D366; --bg: #f0f2f5; --white: #ffffff; --purple: #9c27b0; }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding-bottom: 20px; }
-        header {
-    background: linear-gradient(rgba(26, 35, 126, 0.85), rgba(26, 35, 126, 0.6)), 
-                url('https://media.istockphoto.com/id/1326454581/es/vector/manos-rompiendo-la-cadena-grillet-esposas-esposas.jpg?s=612x612&w=is&k=20&c=2amyvyI-j8B-ho1sNzQ1eVVbN2i2oTQ-6dpxcGGYM8w=');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    
-    color: white;
-    padding: 25px 20px; 
-    text-align: center;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-    position: relative;
-    overflow: hidden;
-}
-
-
-        header h1 { margin: 0; font-size: 1.8em; letter-spacing: 2px; }
-        header p { font-size: 0.85em; margin-top: 10px; line-height: 1.4; opacity: 0.9; }
-        .container { padding: 15px; }
-        .view { display: none; animation: fadeIn 0.4s; }
-        .active-view { display: block; }
-        .hook-card { background: linear-gradient(135deg, #1a237e, #3949ab); color: white; padding: 20px; border-radius: 15px; text-align: center; margin-bottom: 20px; }
-        .btn-private { background: var(--accent); color: white; padding: 12px; border-radius: 8px; text-decoration: none; display: block; font-weight: bold; margin-top: 12px; border: none; width: 100%; }
-        .nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
-        .nav-item { background: var(--white); padding: 20px; border-radius: 15px; text-align: center; font-weight: bold; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #e0e0e0; }
-        .academia-header { background: #fff; border: 1px solid #e1bee7; padding: 15px; border-radius: 15px; margin-bottom: 20px; }
-        .search-box input { width: 93%; padding: 12px; border-radius: 8px; border: 1px solid #ddd; margin-top: 10px; }
-        .card-juridica { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; border-left: 5px solid var(--purple); }
-        .chat-container { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        .msg { margin-bottom: 8px; padding: 8px; background: #f1f3f9; border-radius: 8px; font-size: 0.9em; }
-        #admin-panel { display: none; background: #fff3cd; padding: 15px; border-radius: 15px; border: 2px dashed #ffeeba; margin-top: 20px; }
-        .admin-input { width: 92%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-                
-        @keyframes latido {
-            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
-            50% { transform: scale(1.03); box-shadow: 0 0 0 12px rgba(37, 211, 102, 0); }
-            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
-        }
-        .btn-latido {
-            animation: latido 2s infinite ease-in-out;
-        }
-        
-        .estilo-input {
-        width: 100%;           /* Ambos ocuparán todo el ancho */
-        padding: 12px;         /* Espacio interno igual */
-        margin-bottom: 15px;   /* Separación uniforme */
-        border: 1px solid #ccc;
-        border-radius: 8px;    /* Bordes redondeados idénticos */
-        box-sizing: border-box;/* ¡Clave! evita que el padding deforme el tamaño */
-        font-size: 16px;       /* Tamaño de letra igual */
-    }
- #interfaz-chat-privado {
-    position: relative;
-    /* Esto crea un patrón de rayas que atraviesa todo el chat */
-    background-image: repeating-linear-gradient(
-        45deg,
-        rgba(0,0,0,0.05),
-        rgba(0,0,0,0.05) 10px,
-        transparent 10px,
-        transparent 20px
-    );
-    pointer-events: auto;
-}
-
-
-    </style>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-J8HZH6G0ZX');</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<style>
+:root{--n:#0f1b3d;--n2:#1a2a5c;--o:#b8924a;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--w:#fff}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--t);background:var(--bg)}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;line-height:1.2}
+section{padding:44px 20px;max-width:760px;margin:auto}
+h2{font-size:1.6rem;color:var(--n);margin-bottom:6px}
+h2+p{color:var(--m);margin-bottom:22px}
+.hero{background:linear-gradient(160deg,var(--n),var(--n2));color:var(--w);padding:56px 20px 48px;text-align:center}
+.hero>div{max-width:760px;margin:auto}
+.mk{font-size:.75rem;letter-spacing:.25em;text-transform:uppercase;color:var(--o)}
+.hero h1{font-size:2.3rem;margin:10px 0 12px}
+.hero p{opacity:.88;max-width:520px;margin:0 auto 26px}
+.btn{display:inline-block;border:0;border-radius:10px;padding:14px 22px;font:600 1rem inherit;cursor:pointer;text-decoration:none;margin:5px}
+.b1{background:var(--o);color:var(--n)}.b2{background:transparent;color:var(--w);border:1px solid rgba(255,255,255,.5)}
+.b3{background:var(--n);color:var(--w)}
+.badge{margin-top:14px;font-size:.88rem;color:#c9cfe0}.badge i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#25d366;margin-right:7px}
+.cards{display:grid;gap:14px}
+.card{background:var(--w);border-radius:14px;padding:20px;box-shadow:0 1px 8px rgba(15,27,61,.08);border-top:3px solid var(--o)}
+.card h3{font-size:1.1rem;color:var(--n);margin-bottom:6px}.card p{color:var(--m);font-size:.95rem}
+.abg{display:flex;gap:16px;align-items:flex-start}
+.av{flex:none;width:76px;height:76px;border-radius:50%;background:var(--n);color:var(--o);display:grid;place-items:center;font:700 1.6rem Georgia,serif;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}.chips span{background:#eef0f6;color:var(--n);font-size:.8rem;padding:5px 10px;border-radius:20px}
+.tl{list-style:none;padding:0;margin:14px 0;border-left:2px solid var(--o)}
+.tl li{padding:0 0 12px 16px;position:relative;font-size:.95rem}
+.tl li:before{content:"";position:absolute;left:-6px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--o)}
+.tl b{color:var(--n)}
+.dark{background:var(--n);color:var(--w);max-width:none}.dark>div{max-width:720px;margin:auto}.dark h2{color:var(--w)}.dark h2+p{color:#c9cfe0}
+.dark a{color:var(--o)}
+.pasos{counter-reset:p;display:grid;gap:12px}
+.pasos div{counter-increment:p;padding-left:46px;position:relative}
+.pasos div:before{content:counter(p);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--o);color:var(--n);display:grid;place-items:center;font-weight:700}
+.wa{position:fixed;right:16px;bottom:16px;background:#25d366;color:#fff;border-radius:50px;padding:13px 18px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:5}
+.lema{font:italic 1.1rem Georgia,'Times New Roman',serif;color:#e6d3a8;margin:0 0 14px}
+.ig[hidden]{display:none}
+footer{padding:26px 20px;text-align:center;font-size:.8rem;color:var(--m)}
+#chat,#op{display:none;position:fixed;inset:0;background:rgba(15,27,61,.75);z-index:9;overflow:auto;padding:14px}
+#chat.on,#op.on{display:block}
+.box{background:var(--w);max-width:520px;margin:auto;border-radius:16px;padding:20px}
+.box input,.box select,.box textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd;border-radius:8px;font:inherit}
+.nota{background:#f3f1ea;border-radius:8px;padding:12px;font-size:.82rem;color:var(--m);margin:10px 0}
+#msgs{height:300px;overflow-y:auto;border-bottom:1px solid #eee;margin:10px 0;padding:4px}
+.m{max-width:85%;padding:8px 11px;border-radius:10px;margin:6px 0;background:#eef0f6;font-size:.92rem;word-wrap:break-word}
+.m.yo{background:#d9f3dc;margin-left:auto}.m img{max-width:100%;border-radius:6px}
+.fila{display:flex;gap:8px}.fila>*{flex:1}.fila label,.fila button{flex:.4;text-align:center;background:#e4e6ee;border:0;border-radius:8px;padding:10px;cursor:pointer}
+.fila .env{flex:2;background:var(--n);color:#fff;font-weight:700}
+</style>
 </head>
 <body>
 
-<header id="main-header">
-    <h1>SUEÑOS DE LIBERTAD</h1>
-    <p>Orientación jurídica gratuita para familiares de detenidos en toda Venezuela.</p>
-</header>
+<header class="hero"><div>
+  <div class="mk">Consultora Iuris</div>
+  <h1>Defensa penal y civil en todo el país</h1>
+  <div class="lema">Simplificando el litigio penal en Venezuela.</div>
+  <p>Consulta confidencial y gratuita. Desde San Cristóbal, Táchira, atendemos en todo el territorio nacional a través de nuestra red de abogados.</p>
+  <button class="btn b1" onclick="abrirChat()">🔒 Consulta confidencial y gratuita</button>
+  <a class="btn b2" href="portal-cliente.html">Ya soy cliente</a>
+  <div class="badge"><i></i>Chat en vivo las 24 horas</div>
+  <div class="badge"><a class="ig" hidden target="_blank" rel="noopener" style="color:#c9cfe0">📸 Síganos en Instagram</a></div>
+</div></header>
 
-<div id="view-home" class="view active-view">
-    <div class="hook-card" style="position: relative; overflow: hidden; box-shadow: 0 8px 20px rgba(26,35,126,0.4); z-index: 10;">
-        <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 60%); pointer-events: none;"></div>
-        <h3 style="margin-top: 0; font-size: 1.3em; letter-spacing: 0.5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">
-            🛡Orientación Jurídica: Confidencial y Gratuita
-        </h3>
-        <p style="font-size: 0.95em; line-height: 1.5; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">
-            No enfrente este proceso judicial a ciegas. Obtenga una evaluación experta sobre el estado de su familiar.
-        </p>
-       <button onclick="gtag('event', 'click_consulta_abogado'); showView('view-chat-privado')" class="btn-private btn-latido" ...>
-    🔒 HABLAR CON UN ABOGADO AHORA
-</button>
+<section id="quienes">
+  <h2>Quiénes somos</h2><p>Atención personalizada y comunicación clara en cada caso.</p>
+  <div id="abogados" class="cards"></div>
+</section>
 
-    </div>
-<div id="cintillo-noticias" style="background: #1a237e; color: white; padding: 10px; overflow: hidden; white-space: nowrap; margin-top: 10px; border-radius: 5px;">
-    <marquee id="texto-noticias" scrollamount="5">
-        Cargando noticias...
-    </marquee>
-</div>
+<section id="areas">
+  <h2>Áreas de trabajo</h2><p>Atendemos con estrategia, seguimiento y comunicación clara.</p>
+  <div class="cards">
+    <div class="card"><h3>Derecho penal</h3><p>Defensa en todas las etapas del proceso penal: investigación, audiencias, juicio y ejecución de sentencia. Revisión de medidas, solución a órdenes de captura y análisis de casos.</p></div>
+    <div class="card"><h3>Derecho civil</h3><p>Asesoría y representación en sus asuntos civiles, desde la primera consulta hasta la decisión final.</p><div class="chips"><span>Procedimientos civiles</span><span>Cobro de deudas</span><span>Particiones</span><span>Divorcios</span><span>Reconocimiento de contenido y firma</span><span>Nulidades</span><span>Y otros asuntos civiles</span></div></div>
+    <div class="card"><h3>Protección de niños, niñas y adolescentes</h3><p>Asesoría y representación en responsabilidad de crianza, convivencia familiar, obligación de manutención y sistema penal de responsabilidad del adolescente.</p></div>
+    <div class="card"><h3>Derecho registral</h3><p>Asesoría y trámites ante registros y notarías: documentos de propiedad, compraventas, poderes y otros actos registrales.</p></div>
+  </div>
+</section>
 
-    <div class="nav-item" onclick="gtag('event', 'click_organismos'); showView('view-org'); cargarDirectorioOrganismos();">
-    🏛️ Organismos e<br>Instituciones
-</div>
+<section id="exitos" hidden><h2>Casos de éxito</h2><p>Resultados reales, con identidades protegidas.</p><div id="l-exitos" class="cards"></div></section>
+<section id="testi" hidden><h2>Lo que dicen nuestros clientes</h2><p>Testimonios compartidos con su autorización.</p><div id="l-testi" class="cards"></div></section>
 
+<div style="text-align:center;padding:0 20px 34px"><p style="color:var(--m);margin-bottom:8px">¿Fue cliente de Consultora Iuris?</p><button class="btn b3" onclick="abrirOp()">⭐ Deje su testimonio</button></div>
 
-        <div class="nav-item" onclick="gtag('event', 'click_proceso_penal'); showView('view-proceso')">
-    ⚖️ Conozca el<br>Proceso Penal
-</div>
+<section class="dark" id="como"><div>
+  <h2>Cómo trabajamos</h2><p>Un proceso claro desde el primer contacto.</p>
+  <div class="pasos">
+    <div><b>Consulta confidencial y gratuita.</b> Nos cuenta su caso por el chat; un abogado lo atiende.</div>
+    <div><b>Estrategia.</b> Analizamos el expediente y le explicamos las opciones reales.</div>
+    <div><b>Seguimiento en línea.</b> Desde el portal de clientes ve la evolución de su caso, civil o penal.</div>
+    <div><b>Resultado.</b> Le informamos cada avance hasta la decisión final.</div>
+  </div>
+</div></section>
 
-       <div class="nav-item" onclick="gtag('event', 'click_tips_familiares'); showView('view-videos')">
-    💡 Tips para Familiares<br><span style="font-size: 0.8em; font-weight: normal;">de Privados de Libertad</span>
-</div>
+<section id="apps">
+  <h2>Tecnología para el derecho</h2><p>El Dr. Charles Reyes también desarrolla aplicaciones que simplifican el trabajo jurídico.</p>
+  <div class="card"><h3>📱 Calculadora Penal 2026</h3><p>Dosimetría y cómputos de pena en segundos, con gestión de expedientes y respaldo en la nube. Pensada para abogados y defensores penales de Venezuela.</p>
+  <div class="chips"><span>Dosimetría</span><span>Cómputo de pena</span><span>Gestión de expedientes</span><span>Sincronización en la nube</span></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>🗂️ Portal para la gestión de despachos jurídicos</h3><p>Aplicación para organizar casos y clientes de un despacho y mantener a cada cliente informado de la evolución de su caso en línea.</p>
+  <div class="chips"><span>Gestión de casos</span><span>Portal del cliente</span><span>Seguimiento en línea</span></div></div>
+  <div style="text-align:center"><a class="btn b3 ig" hidden target="_blank" rel="noopener">Conocer más en Instagram</a></div>
+</section>
 
-       <div class="nav-item" onclick="gtag('event', 'click_servicios_publicidad'); showView('view-servicios')">
-    💼 Publicidad y<br>Servicios
-</div>
+<section id="contacto">
+  <h2>Dónde estamos</h2><p>Centro Colonial, esquina carrera 3 con calle 4, segunda planta, oficina 10. Sector Catedral, San Cristóbal, estado Táchira. Atendemos en todo el territorio nacional a través de nuestra red de abogados.</p>
+  <div class="card" style="margin-bottom:14px"><b>Horarios de atención</b><p>🕘 <b>Oficina:</b> de 9:00 a. m. a 4:00 p. m., para seguimiento de casos y atención no urgente.<br>💬 <b>Chat en vivo:</b> las 24 horas, todos los días.<br>📱 <b>WhatsApp:</b> las 24 horas para emergencias; en horario de oficina para seguimiento y atención no urgente.</p></div>
+  <div class="card">
+    <p>📞 <a href="tel:+584247640846">0424-7640846</a><br>✉️ <a href="mailto:consultora.iuris.legal@gmail.com">consultora.iuris.legal@gmail.com</a></p>
+    <p style="margin-top:12px"><a class="btn b3" style="margin-left:0" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Centro+Colonial+carrera+3+con+calle+4+San+Cristobal+Tachira+Venezuela">📍 Ver en el mapa</a></p>
+  </div>
+</section>
 
-    <button id="btn-cliente-juris" onclick="window.location.href='portal-cliente.html'" style="width:100%; margin-top:10px; background:#455a64; color:white; padding:10px; border:none; border-radius:8px; font-weight:bold;">
-    👤 YA SOY CLIENTE DE CONSULTORA IURIS
-</button>
-</div>
+<footer>© Consultora Iuris · San Cristóbal, Táchira. La información de esta página es orientativa y no sustituye una asesoría legal. Su consulta está protegida por el secreto profesional.</footer>
+<a class="wa" href="https://wa.me/584247640846?text=Hola%2C%20vengo%20de%20la%20p%C3%A1gina%20de%20Consultora%20Iuris." target="_blank" rel="noopener" onclick="gtag('event','click_whatsapp')">💬 WhatsApp 24 h</a>
 
-<div id="view-proceso" class="view">
-    <button onclick="showView('view-home')" style="margin-bottom:15px;">← Volver</button>
-    
+<div id="chat"><div class="box">
+  <div class="fila" style="margin-bottom:6px"><b style="flex:3;color:var(--n)">🔒 Consulta confidencial y gratuita</b><button onclick="$('chat').classList.remove('on')">✕</button></div>
+  <div id="reg">
+    <input id="c-nom" placeholder="Su nombre o alias">
+    <input id="c-tel" type="tel" placeholder="Su teléfono (opcional)">
+    <select id="c-mot"><option value="">¿Motivo de la consulta?</option></select>
+    <div class="nota">🔒 <b>Sesión protegida:</b> puede cerrar esta ventana y volver sin perder la conversación.<br>🛡️ <b>Secreto profesional:</b> al concluir la atención, la información se elimina de nuestros sistemas.</div>
+    <button class="btn b3" style="width:100%;margin:0" onclick="iniciar()">Iniciar chat con un abogado</button>
+  </div>
+  <div id="sala" hidden>
+    <div id="msgs"></div>
+    <textarea id="txt" rows="3" placeholder="Escriba su mensaje confidencial..."></textarea>
+    <div class="fila"><input type="file" id="arch" hidden onchange="adjuntar(event)"><label for="arch">📎</label><button id="mic" onclick="mic()">🎤</button><button class="env" onclick="enviar()">ENVIAR</button></div>
+    <p id="asig" style="text-align:center;font-size:.9rem;color:var(--m);margin-top:10px">⌛ Esperando que un abogado tome su caso…</p>
+    <a id="wa2" class="btn b3" hidden style="display:none;text-align:center;width:100%;margin:6px 0 0" target="_blank" rel="noopener"></a>
+  </div>
+</div></div>
 
-    <div class="academia-header">
-        <h3 style="margin:0; color:var(--purple);">💡 ACADEMIA Y GUÍA</h3>
-        <div class="search-box">
-            <input type="text" id="busqueda" onkeyup="filtrar()" placeholder="🔍 Buscar tema...">
-        </div>
-    </div>
-    <div id="lista-proceso-dinamica"></div>
-</div>
-<div id="view-org" class="view">
-    <button onclick="showView('view-home')" style="margin-bottom:15px;">← Volver</button>
-    <h2 style="color: #00796b;">🏛️ Organismos e Instituciones</h2>
-    <div id="lista-organismos">
-        <!-- Aquí es donde se pintarán los datos de la base de datos -->
-    </div>
-</div>
-<div id="view-videos" class="view">
-    <button onclick="showView('view-home')" style="margin-bottom:15px;">← Volver</button>
-    <h2 style="color: #f57f17;">💡 Tips para Familiares</h2>
-    <div id="lista-tips"></div>
-</div>
-
-<div id="view-servicios" class="view">
-    <button onclick="showView('view-home')" style="margin-bottom:15px;">← Volver</button>
-    <h2 style="color: #1565c0;">💼 Directorio de Servicios</h2>
-    <p style="font-size:0.9em; color:#555; margin-top:-10px; margin-bottom:15px;">Servicios útiles de paquetería, almuerzos, encomiendas y traslados cerca de los centros de reclusión.</p>
-    <div id="lista-servicios"></div>
-    
-</div>
-
-
-<div id="login-cliente" style="display:none; margin-top:20px; padding:20px; background:#fff; border-radius:10px;">
-    <input type="text" id="cedula-privado" placeholder="usuario" style="width:90%; padding:10px; margin-bottom:10px;">
-    <input type="password" id="clave-privado" placeholder="Clave de acceso" style="width:90%; padding:10px; margin-bottom:10px;">
-    <button onclick="validarCliente()" style="width:100%; padding:10px; background:#1a237e; color:white; border:none;">INGRESAR</button>
-</div>
-
-<div id="historial-caso" style="display:none; margin-top:20px; padding:20px; background:#e8f5e9; border-radius:10px;">
-    <h3>Historial del Caso</h3>
-    <div id="lista-eventos"></div>
-</div>
-
-
-<div id="view-chat-privado" class="view">
-    <button onclick="showView('view-home')" style="margin-bottom:15px;">← Volver</button>
-    <h4 style="margin:0; color: var(--primary)">🔒 Consultoría Privada</h4>
-    
-    <div id="registro-consulta">
-        <input type="text" id="priv-nombre" class="estilo-input" placeholder="Tu nombre/pseudonimo/Alias">
-<input type="tel" id="priv-telefono" class="estilo-input" placeholder="Tu teléfono (opcional)">
-
-
-        <select id="priv-motivo" class="admin-input">
-            <option value="">¿Motivo de la consulta?</option>
-            <option value="Familiar recién detenido">Tengo un familiar recién detenido</option>
-            <option value="Familiar detenido hace tiempo">Tengo un familiar detenido hace tiempo</option>
-            <option value="Situación jurídica">Quiero conocer situación jurídica</option>
-            <option value="Dejar sin efecto captura">Quiero dejar sin efecto una captura</option>
-            <option value="Tramitar redenciones">Quiero tramitar redenciones de pena</option>
-            <option value="Acceder a beneficio">Quiero acceder a un beneficio</option>
-            <option value="Antecedentes penales">Quiero tramitar antecedentes penales</option>
-            <option value="No presentación UTSO/CRS">No me he presentado en tribunales ni en la UTSO ni en el CRS</option>
-            <option value="Necesito abogado audiencia">Necesito un abogado para una audiencia de presentación, preliminar o juicio</option>
-            <option value="Información de familiar">Necesito información sobre un familiar detenido</option>
-            <option value="Otros motivos">Otros motivos</option>
-        </select>
-        <div style="margin: 20px 0; padding: 15px; background-color: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px; color: #555; line-height: 1.5; text-align: left;">
-    <p style="margin: 0 0 10px 0; display: flex; align-items: flex-start; gap: 8px;">
-        <span>🔒</span> <b>Sesión Protegida:</b> Puede cerrar esta ventana y regresar sin perder su conversación, siempre que no finalice el chat oficialmente.
-    </p>
-    <p style="margin: 0; display: flex; align-items: flex-start; gap: 8px;">
-        <span>🛡️</span> <b>Secreto Profesional:</b> Al concluir la atención por parte del abogado, toda la información será eliminada permanentemente tanto de su dispositivo como de nuestros sistemas, garantizando la total confidencialidad de su caso.
-    </p>
-</div>
-        <button onclick="iniciarConsulta()" class="btn-private" style="margin-top:0;">INICIAR CHAT EN VIVO CON UN ABOGADO</button>
-    </div>
-    
-
-
-    <div id="interfaz-chat-privado" style="display: none; margin-top: 20px;">
-        <div id="private-messages" style="height: 300px; overflow-y: auto; border-bottom: 1px solid #eee; margin-bottom: 10px; padding: 5px; position: relative;"></div>
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-            <textarea id="priv-input" style="width: 95%; height: 80px; padding: 10px; border-radius: 8px; border: 1px solid #ccc;" placeholder="Escriba su mensaje confidencial aquí..."></textarea>
-            
-            <div style="display: flex; gap: 10px; align-items: center; margin-top: 5px;">
-                <input type="file" id="priv-file-upload" style="display: none;" onchange="procesarArchivoPrivado(event)">
-                <label for="priv-file-upload" style="background: #e0e0e0; padding: 10px; border-radius: 8px; cursor: pointer; flex: 0.5; text-align: center;">📎</label>
-                <button id="btn-mic-privado" style="background: #e0e0e0; border: none; padding: 10px; border-radius: 8px; flex: 0.5; cursor: pointer;" onclick="toggleMicPrivado()">🎤</button>
-                <button onclick="enviarMensajeTextoPrivado()" style="background: var(--accent); color: white; border: none; padding: 12px; border-radius: 8px; flex: 2; font-weight: bold;">ENVIAR MENSAJE</button>
-            </div>
-        </div>
-
-        <div id="info-abogado-asignado" style="margin-top: 10px;">
-            <p id="titulo-abogado" style="font-size: 0.9em; text-align: center; color: #555;"></p>
-            <a id="btn-salto-wa" href="javascript:void(0)" onclick="if(this.href.includes('javascript')) alert('Esperando a que un abogado acepte su caso para habilitar WhatsApp...')" target="_blank" style="text-decoration: none;">
-                <button style="background: #ccc; color: white; border: none; padding: 12px; border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                    ⌛ ESPERANDO ASIGNACIÓN...
-                </button>
-            </a>
-        </div>
-    </div>
-
-    <div id="admin-panel">
-        <h3>Panel Administrador</h3>
-        <div style="margin-top: 20px; background: #eee; padding: 15px; border-radius: 8px;">
-    <h4>Administrar Noticias</h4>
-    <input type="text" id="nueva-noticia" placeholder="Escribir noticia..." style="width: 100%; padding: 8px;">
-    <button onclick="guardarNoticia()" style="margin-top: 5px;">Publicar Noticia</button>
-    <div id="lista-noticias-admin" style="margin-top: 10px;"></div>
-</div>
-
-        <input type="text" id="adm-proc-tit" class="admin-input" placeholder="Título de la Fase">
-        <textarea id="adm-proc-txt" class="admin-input" placeholder="Explicación jurídica..."></textarea>
-        <button onclick="guardarProc()" style="width:100%; background:var(--purple); color:white; padding:10px; border:none; border-radius:5px;">Publicar en Academia</button>
-        <hr>
-        <input type="text" id="adm-org-nom" class="admin-input" placeholder="Organismo">
-        <input type="text" id="adm-org-tel" class="admin-input" placeholder="Teléfono/Dirección">
-        <button onclick="guardarOrg()" style="width:100%; background:var(--primary); color:white; padding:10px; border:none; border-radius:5px;">Guardar Organismo</button>
-        <hr>
-        <h4 style="margin-bottom:5px; color:#f57f17;">💡 Publicar Tip para Familiares</h4>
-        <input type="text" id="adm-tip-tit" class="admin-input" placeholder="Título (ej. Horarios de Visita CPO)">
-        <textarea id="adm-tip-txt" class="admin-input" placeholder="Escribe el consejo o tip aquí..."></textarea>
-        <button onclick="guardarTip()" style="width:100%; background:#fbc02d; color:#333; padding:10px; border:none; border-radius:5px; font-weight:bold;">Guardar Tip</button>
-        <hr>
-        <h4 style="margin-bottom:5px; color:#1565c0;">💼 Publicar Servicio/Publicidad</h4>
-        <input type="text" id="adm-srv-nom" class="admin-input" placeholder="Nombre (ej. Inversiones María)">
-        <input type="text" id="adm-srv-desc" class="admin-input" placeholder="¿Qué ofrece? (ej. Almuerzos y traslados al penal)">
-        <input type="text" id="adm-srv-tel" class="admin-input" placeholder="WhatsApp del negocio (ej. 04141234567)">
-       <!-- En tu formulario de publicación -->
-<input type="text" id="link-foto" placeholder="Pega aquí el enlace de la imagen de Google Drive">
-<button onclick="guardarServicioDrive()">Publicar con Link Drive</button>
-
-        <h4 style="margin-bottom:5px; color:#00796b;">👥 Registrar Colegas al Equipo</h4>
-        <input type="text" id="adm-abg-pin" class="admin-input" placeholder="Crear PIN (ej. 5678)">
-        <input type="text" id="adm-abg-nom" class="admin-input" placeholder="Nombre (ej. Dra. Ana Silva)">
-        <input type="text" id="adm-abg-tel" class="admin-input" placeholder="WhatsApp (ej. 584140000000 sin el +)">
-        <button onclick="guardarAbogado()" style="width:100%; background:#00796b; color:white; padding:10px; border:none; border-radius:5px;">Añadir Abogado al Equipo</button>
-        <hr>
-        <hr>
-<h4 style="color:#2e7d32;">➕ Registrar Nuevo Cliente</h4>
-<input type="text" id="adm-cl-ced" class="admin-input" placeholder="Cédula del Cliente (Ej: V-12345678)">
-<input type="text" id="adm-cl-pas" class="admin-input" placeholder="Contraseña asignada">
-<button onclick="guardarClienteAdmin()" style="background:#2e7d32; color:white; width:100%; padding:10px; border:none; margin-bottom:10px;">REGISTRAR CLIENTE</button>
-<hr>
-<h4 style="color:#2e7d32;">📂 Gestión de Expedientes</h4>
-<input type="text" id="adm-buscar-cedula" class="admin-input" placeholder="Ingresa Cédula para cargar expediente">
-<button onclick="cargarExpedienteAdmin()" style="background:#2e7d32; color:white; width:100%; padding:10px; border:none;">CARGAR EXPEDIENTE</button>
-
-<div id="contenedor-expediente-admin" style="display:none; background:#f9f9f9; padding:15px; border-radius:8px;">
-    <h4 id="titulo-expediente">Expediente de: </h4>
-    <div id="lista-eventos-admin" style="max-height:300px; overflow-y:auto; border:1px solid #ccc; margin-bottom:10px;"></div>
-    
-    <textarea id="nueva-nota-admin" placeholder="Nueva nota..." class="admin-input"></textarea>
-    <input type="file" id="subir-foto-admin" accept="image/*">
-    <button onclick="agregarAlExpediente()" style="background:#1a237e; color:white; width:100%; padding:10px;">GUARDAR EN EXPEDIENTE</button>
-</div>
-
-
-
-        
-        <div id="seccion-alertas" style="margin-top:20px; background:#f8d7da; padding:10px; border-radius:10px;">
-            <h4 style="margin:0; color:#721c24;">🚨 ALERTAS EN VIVO</h4>
-            <div id="panel-emergencias-admin" style="display:none; background: #fff; border: 2px solid #c62828; border-radius: 12px; padding: 15px; margin: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
-                <h3 style="color: #c62828; margin-top: 0; display: flex; align-items: center; gap: 10px;">
-                    🚨 <span id="contador-pendientes">0</span> CONSULTAS PENDIENTES
-                </h3>
-                <div id="lista-prioritaria" style="max-height: 200px; overflow-y: auto;"></div>
-            </div>
-        </div>
-        <button onclick="cerrarSesionAdmin()" style="width:100%; margin-top:15px; background:#c62828; color:white; padding:12px; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">
-            🚪 CERRAR SESIÓN (Volver a modo familiar)
-        </button>
-        <button onclick="this.parentElement.style.display='none'" style="width:100%; margin-top:10px; color:#555; border:none; background:none; text-decoration:underline; cursor:pointer;">
-            Solo ocultar panel temporalmente
-       </button>
-    </div>
-</div>
-
-<div id="modal-articulo" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999; justify-content:center; align-items:center;">
-    <div style="background:white; width:90%; max-height:85vh; border-radius:15px; overflow:hidden; display:flex; flex-direction:column; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-        <div style="background:var(--purple); padding:15px; display:flex; justify-content:space-between; align-items:center; color:white;">
-            <h3 id="modal-titulo" style="margin:0; font-size:1.1em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:85%;"></h3>
-            <button onclick="cerrarModalArticulo()" style="background:none; border:none; color:white; font-size:1.8em; font-weight:bold; cursor:pointer; line-height:1;">&times;</button>
-        </div>
-        <div id="modal-texto" style="padding:20px; overflow-y:auto; text-align:justify; font-size:0.95em; line-height:1.6; color:#333;"></div>
-    </div>
-</div>
+<div id="op"><div class="box">
+  <div style="text-align:right"><button class="btn b3" style="margin:0;padding:6px 12px" onclick="cerrarOp()">✕</button></div>
+  <h3>Comparta su experiencia</h3>
+  <div id="op-f">
+    <input id="o-nom" maxlength="40" placeholder="Su nombre o alias (ej. María P.)">
+    <select id="o-est"><option value="">Calificación</option><option value="5">⭐⭐⭐⭐⭐ Excelente</option><option value="4">⭐⭐⭐⭐ Muy buena</option><option value="3">⭐⭐⭐ Buena</option><option value="2">⭐⭐ Regular</option><option value="1">⭐ Mala</option></select>
+    <textarea id="o-txt" rows="5" maxlength="600" placeholder="Cuéntenos cómo fue su experiencia con nosotros..."></textarea>
+    <input id="o-web" style="display:none" tabindex="-1" autocomplete="off">
+    <div class="nota">🔒 Por confidencialidad, no escriba nombres de terceros ni detalles del proceso. Su comentario se publicará después de ser revisado.</div>
+    <button class="btn b3" style="width:100%;margin:0" onclick="enviarOp()">Enviar testimonio</button>
+  </div>
+  <p id="op-ok" hidden style="padding:20px 0;text-align:center">✅ ¡Gracias! Recibimos su testimonio y lo publicaremos después de revisarlo.</p>
+</div></div>
 
 <script>
-// --- [MANTENIMIENTO DEL CÓDIGO ORIGINAL] ---
-if ('caches' in window) { caches.keys().then(names => { names.forEach(name => { caches.delete(name); }); }); }
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.log('SW falló')); }); }
-
 const firebaseConfig = {
     apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
     authDomain: "privadosayuda-f01f1.firebaseapp.com",
@@ -345,660 +166,100 @@ const firebaseConfig = {
     messagingSenderId: "137166482903",
     appId: "1:137166482903:web:1221fa92f4ed9fa5902f92"
 };
+if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+const db=firebase.database(),$=i=>document.getElementById(i);
+const IG_USER='abogado_charles_reyes';
+if(IG_USER)document.querySelectorAll('.ig').forEach(a=>{a.href='https://www.instagram.com/'+encodeURIComponent(IG_USER)+'/';a.hidden=false});
 
-if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
-const db = firebase.database();
-firebase.auth().signInAnonymously();
+const ABOGADOS=[{
+  nombre:"Dr. Charles Reyes",rol:"Abogado especialista en Derecho Penal y magíster en Derecho Laboral",foto:"",
+  exp:["Fase de ejecución de sentencia","Etapas de investigación penal","Audiencias penales","Litigación en juicios penales","Argumentación jurídica"],
+  cv:[["","Abogado egresado de la Universidad Católica del Táchira"],
+  ["2025 – hoy","Abogado en libre ejercicio y director de Consultora Iuris"],["2019 – 2024","Juez Tercero de Ejecución Penal"],
+  ["2015 – 2018","Consultor jurídico de la Contraloría del Estado Táchira"],["2011 – 2015","Abogado asesor del Consejo Legislativo del Estado Táchira"]]},
+{nombre:"Dra. Mariana Jiménez",rol:"Abogada litigante y cofundadora de Consultora Iuris",foto:"",
+  cv:[["","Abogada egresada de la Universidad Católica del Táchira"],
+  ["2025 – hoy","Abogada litigante y cofundadora de Consultora Iuris"],["2022 – 2024","Abogada relatora en tribunales de ejecución y control penal ordinario"],
+  ["","Abogada asistente en tribunal agrario"]]}];
+const MOTIVOS=["Familiar recién detenido","Familiar detenido hace tiempo","Quiero conocer situación jurídica","Dejar sin efecto una captura","Tramitar redenciones de pena","Acceder a un beneficio","Antecedentes penales","Necesito abogado para audiencia","Asesoría civil","Otros motivos"];
+MOTIVOS.forEach(m=>{const o=document.createElement('option');o.value=o.textContent=m;$('c-mot').appendChild(o)});
 
-let esAdmin = false;
-let nombreAdmin = "";
-let telefonoAdmin = "";
-let consultaActualId = null;
-let listenerPrivado = null;
-let mediaRecorder;
-let audioChunks = [];
-let grabando = false;
-const alarmaAdmin = new Audio('https://assets.mixkit.co/active_storage/sfx/951/951-preview.mp3');
-alarmaAdmin.loop = true;
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+ABOGADOS.forEach(a=>{
+  const c=el('div','card'),f=el('div','abg'),av=el('div','av');
+  if(a.foto){const i=el('img');i.src=a.foto;i.alt=a.nombre;av.appendChild(i)}else av.textContent=a.nombre.replace(/^(Dr|Dra|Abg)\.?\s*/,'').split(' ').map(w=>w[0]).slice(0,2).join('');
+  const d=el('div');d.append(el('h3','',a.nombre),el('p','',a.rol));f.append(av,d);
+  const ul=el('ul','tl');a.cv.forEach(([y,t])=>{const li=el('li');if(y)li.append(el('b','',y+' · '));li.append(t);ul.appendChild(li)});
+  c.append(f);if(a.exp){const ch=el('div','chips');a.exp.forEach(x=>ch.append(el('span','',x)));c.append(ch)}c.append(ul);$('abogados').appendChild(c)});
 
-function showView(id) {
-  registrarVista(id);
-    // 1. Ocultar todas las vistas principales
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active-view'));
-    
-    // 2. Mostrar la vista seleccionada
-    const vista = document.getElementById(id);
-    if (vista) vista.classList.add('active-view');
-    
-    // 3. Limpieza de elementos accesorios
-    document.getElementById('login-cliente').style.display = 'none';
-    document.getElementById('historial-caso').style.display = 'none';
-    
-    // 4. Lógica de visibilidad del botón Gris (Ya soy cliente)
-    const btnCliente = document.getElementById('btn-cliente-juris');
-    if (btnCliente) {
-        btnCliente.style.display = (id === 'view-home') ? 'block' : 'none';
-    }
+function seguro(u){return typeof u==='string'&&u.startsWith('https://')}
+db.ref('sitio/casos_exito').once('value',s=>{if(!s.exists())return;$('exitos').hidden=false;s.forEach(x=>{const v=x.val(),c=el('div','card');
+  c.append(el('h3','',v.titulo||'Caso'),el('p','','Situación: '+(v.situacion||'')),el('p','','Estrategia: '+(v.estrategia||'')),el('p','','Resultado: '+(v.resultado||'')));$('l-exitos').appendChild(c)})}).catch(()=>{});
+db.ref('sitio/testimonios').once('value',s=>{if(!s.exists())return;$('testi').hidden=false;s.forEach(x=>{const v=x.val(),c=el('div','card');
+  if(v.estrellas)c.append(el('p','','⭐'.repeat(Math.min(5,Math.max(1,+v.estrellas||5)))));
+  c.append(el('p','','“'+(v.texto||'')+'”'),el('h3','','— '+(v.autor||'Cliente')));
+  if(v.respuesta){const r=el('div','nota');r.append(el('b','','Respuesta de Consultora Iuris: '),v.respuesta);c.append(r)}
+  if(seguro(v.video)){const a=el('a','btn b3','▶ Ver entrevista');a.href=v.video;a.target='_blank';a.rel='noopener';a.style.marginLeft='0';c.appendChild(a)}
+  $('l-testi').appendChild(c)})}).catch(()=>{});
 
-    // 5. FIX CRÍTICO: Si entramos al chat, aseguramos que el formulario de registro se vea
-    if (id === 'view-chat-privado') {
-        // Solo mostramos el registro si NO hay una consulta activa guardada en local
-        if (!localStorage.getItem('id_consulta_activa')) {
-            document.getElementById('registro-consulta').style.display = 'block';
-            document.getElementById('interfaz-chat-privado').style.display = 'none';
-        }
-        
-    }
-    
-    window.scrollTo(0, 0);
+function abrirOp(){$('op').classList.add('on')}
+function cerrarOp(){$('op').classList.remove('on')}
+if(location.hash==='#opinar')abrirOp();
+function enviarOp(){
+  if($('o-web').value)return;
+  const n=$('o-nom').value.trim(),t=$('o-txt').value.trim(),e=+$('o-est').value;
+  if(!n||!e||t.length<20){alert('Indique su nombre, una calificación y su comentario (mínimo 20 caracteres).');return}
+  let u=0;try{u=+localStorage.getItem('op_enviado')||0}catch(x){}
+  if(Date.now()-u<86400000){alert('Ya recibimos su testimonio. ¡Gracias!');return}
+  db.ref('sitio/testimonios_pendientes').push({autor:n,texto:t,estrellas:e,fecha:Date.now()})
+    .then(()=>{try{localStorage.setItem('op_enviado',Date.now())}catch(x){}$('op-f').hidden=true;$('op-ok').hidden=false;gtag('event','testimonio_enviado')})
+    .catch(()=>alert('No se pudo enviar. Intente de nuevo.'));
 }
 
-
-
-
-let t = 0;
-let equipoLegalDinamico = {};
-const adminGuardado = localStorage.getItem('admin_activo');
-if(adminGuardado) {
-    const datos = JSON.parse(adminGuardado);
-    esAdmin = true;
-    nombreAdmin = datos.nombre;
-    telefonoAdmin = datos.telefono;
-    document.getElementById('admin-panel').style.display = 'block';
-    setTimeout(activarMotorAdmin, 2000); 
+let cid=localStorage.getItem('id_consulta_activa'),rec,chunks=[],grab=false;
+function abrirChat(){$('chat').classList.add('on');gtag('event','click_consulta_abogado');if(cid)montar()}
+function fuente(){try{return document.referrer?new URL(document.referrer).hostname:'directo'}catch(e){return'directo'}}
+function iniciar(){
+  if(cid){montar();return}
+  const n=$('c-nom').value.trim(),m=$('c-mot').value,t=$('c-tel').value.trim()||'No indicado';
+  if(!n||!m){alert('Por favor indique su nombre y el motivo de la consulta.');return}
+  cid='CONSULTA_'+Date.now();localStorage.setItem('id_consulta_activa',cid);
+  db.ref('consultas_privadas/'+cid).set({cliente:n,motivo:m,timestamp:Date.now(),estado:'pendiente'});
+  db.ref('base_contactos/'+cid).set({nombre:n,telefono:t,motivo:m,fecha_registro:Date.now(),chat_id:cid,fuente:fuente()});
+  gtag('event','inicio_chat');montar();
 }
-
-db.ref("equipo_legal").on("value", s => {
-    equipoLegalDinamico = s.exists() ? s.val() : { "1234": { nombre: "Dr. Charles Reyes", telefono: "584247640846" } };
-});
-
-document.getElementById('main-header').onclick = () => {
-    if(++t === 5) {
-        let clave = prompt("Ingrese PIN profesional:");
-        if(equipoLegalDinamico[clave]) {
-            esAdmin = true;
-            nombreAdmin = equipoLegalDinamico[clave].nombre;
-            telefonoAdmin = equipoLegalDinamico[clave].telefono;
-            localStorage.setItem('admin_activo', JSON.stringify(equipoLegalDinamico[clave]));
-            document.getElementById('admin-panel').style.display='block';
-            activarMotorAdmin(); 
-            alert("Sesión iniciada: " + nombreAdmin);
-        } else if(clave) { alert("PIN incorrecto."); }
-        t = 0;
-        
-    }
-};
-
-function enviarAlertaTelegram(cliente, motivo, esMensaje = false) {
-    const TELEGRAM_TOKEN = "8017218933:AAEyBytMfs9MQ4avkjquRR1gOuKp-K4RDk8";
-    const TELEGRAM_CHAT_ID = "8377293331"; 
-    
-    // Si esMensaje es true, enviamos el formato corto. Si es false, el de registro.
-    const texto = esMensaje 
-        ? `💬 Mensaje de ${cliente}` 
-        : `🚨 *ALERTA APP*\n👤 Cliente: ${cliente}\n⚖️ Motivo: ${motivo}`;
-
-    fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(texto)}&parse_mode=Markdown`);
+function montar(){
+  $('reg').hidden=true;$('sala').hidden=false;
+  const r=db.ref('consultas_privadas/'+cid);
+  r.on('value',s=>{
+    if(!s.exists()){localStorage.removeItem('id_consulta_activa');alert('Por su seguridad y el secreto profesional, el chat fue cerrado y la información eliminada.');location.reload();return}
+    const d=s.val();
+    if(d.abogadoNombre&&d.abogadoTelefono){
+      $('asig').textContent='🤝 Su caso fue asignado a: '+d.abogadoNombre;
+      const a=$('wa2');a.hidden=false;a.style.display='block';a.textContent='Continuar por WhatsApp con '+d.abogadoNombre;
+      a.href='https://wa.me/'+encodeURIComponent(d.abogadoTelefono)+'?text='+encodeURIComponent('Hola '+d.abogadoNombre+', vengo de la página de Consultora Iuris. Soy '+d.cliente+', le escribo por: '+d.motivo)}
+  });
+  r.child('mensajes').on('child_added',s=>{
+    const d=s.val(),b=el('div','m'+(d.emisor==='Familiar'?' yo':''));b.append(el('b','',d.emisor+': '));
+    if(d.tipo==='audio'){const a=el('audio');a.controls=true;a.src=d.contenido;b.append(el('br'),a)}
+    else if(d.tipo==='imagen'){const i=el('img');i.src=d.contenido;b.append(el('br'),i)}
+    else if(d.tipo==='archivo'){const a=el('a','','📄 '+(d.nombreArchivo||'archivo'));a.href=d.contenido;a.download=d.nombreArchivo||'archivo';b.append(el('br'),a)}
+    else b.append(d.texto||'');
+    $('msgs').appendChild(b);$('msgs').scrollTop=$('msgs').scrollHeight});
 }
-
-
-function activarMotorAdmin() {
-    db.ref("consultas_privadas").on("value", snapshot => {
-        if (!esAdmin) return;
-        const consultas = snapshot.val();
-        const listaDiv = document.getElementById('lista-prioritaria');
-        const panelAlerta = document.getElementById('panel-emergencias-admin');
-        const seccionContenedora = document.getElementById('seccion-alertas');
-        let pendientes = 0;
-        cargarHistorialContactos();
-        if (!consultas) { seccionContenedora.style.display = 'none'; panelAlerta.style.display = 'none'; return; }
-        seccionContenedora.style.display = 'block';
-        listaDiv.innerHTML = `<button onclick="eliminarTodoSeguro()" style="width:100%; background:#333; color:white; border:none; padding:10px; border-radius:8px; margin-bottom:15px; font-weight:bold; cursor:pointer;">🗑️ ELIMINAR TODAS LAS CONSULTAS</button>`;
-        for (let id in consultas) {
-            const c = consultas[id];
-            if (c.estado === "pendiente" || c.estado === "atendiendo") {
-                if (c.estado === "pendiente") pendientes++;
-                listaDiv.innerHTML += `<div style="background:${c.estado === "atendiendo" ? "#e3f2fd" : "#fff"}; padding:10px; margin-bottom:10px; border-radius:8px; border:1px solid #ddd; display:flex; justify-content:space-between; align-items:center;">
-                    <div><b>👤 ${c.cliente}</b><br><small>⚖️ ${c.motivo}</small></div>
-                    <div style="display:flex; gap:5px;"><button onclick="atenderConsulta('${id}')" style="background:#2e7d32; color:white; border:none; padding:8px; border-radius:5px; cursor:pointer;">${c.estado === "atendiendo" ? "ABRIR" : "ATENDER"}</button><button onclick="borrarCasoSeguro('${id}')" style="background:#c62828; color:white; border:none; padding:8px; border-radius:5px; cursor:pointer;">🗑️</button></div>
-                </div>`;
-            }
-        }
-        document.getElementById('contador-pendientes').innerText = pendientes;
-       // Dentro de la función activarMotorAdmin, cerca del final:
-if (pendientes > 0) { 
-    panelAlerta.style.display = 'block'; 
-    // Verificar si ya está sonando para no forzar el reinicio constante
-    if (alarmaAdmin.paused) {
-        alarmaAdmin.play().catch(e => console.log("Interacción necesaria para audio"));
-    }
-} else { 
-    panelAlerta.style.display = 'block'; 
-    alarmaAdmin.pause(); 
-    alarmaAdmin.currentTime = 0; 
+function envia(o){if(cid)db.ref('consultas_privadas/'+cid+'/mensajes').push(Object.assign({emisor:'Familiar',fecha:new Date().toLocaleTimeString()},o))}
+function enviar(){const t=$('txt').value.trim();if(t){envia({tipo:'texto',texto:t});$('txt').value=''}}
+function adjuntar(e){const f=e.target.files[0];if(!f)return;
+  if(f.size>1500000){alert('El archivo es muy pesado (máximo 1.5 MB).');return}
+  const r=new FileReader();r.onload=x=>envia({tipo:f.type.startsWith('image/')?'imagen':'archivo',contenido:x.target.result,nombreArchivo:f.name});r.readAsDataURL(f)}
+async function mic(){
+  const b=$('mic');
+  if(!grab){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(st);chunks=[];
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=()=>{const r=new FileReader();r.onload=x=>envia({tipo:'audio',contenido:x.target.result});r.readAsDataURL(new Blob(chunks,{type:'audio/webm'}));st.getTracks().forEach(t=>t.stop())};
+    rec.start();grab=true;b.textContent='⏹️'}catch(e){alert('Micrófono no accesible.')}}
+  else{rec.stop();grab=false;b.textContent='🎤'}
 }
-
-        
-    });
-}
-
-function iniciarConsulta() {
-    const nombre = document.getElementById('priv-nombre').value;
-    const telefono = document.getElementById('priv-telefono').value || "No indicado";
-    const motivo = document.getElementById('priv-motivo').value;
-    
-    // 1. Intentamos recuperar un ID existente en memoria local
-    let idGuardado = localStorage.getItem('id_consulta_activa');
-    
-    if(idGuardado) {
-        // Caso: El usuario ya tiene una sesión abierta
-        consultaActualId = idGuardado;
-    } else if(nombre && motivo) {
-        // Caso: Nueva consulta
-        consultaActualId = "CONSULTA_" + Date.now();
-        localStorage.setItem('id_consulta_activa', consultaActualId); // Guardamos el ID
-        
-        // A) Guardamos la consulta para el chat en vivo
-        const refConsulta = db.ref("consultas_privadas/" + consultaActualId);
-        refConsulta.set({ 
-            cliente: nombre, 
-            motivo: motivo, 
-            timestamp: Date.now(), 
-            estado: "pendiente" 
-        });
-
-        // B) NUEVO: Guardamos el contacto en la base de datos de prospectos (permanente)
-        db.ref("base_contactos/" + consultaActualId).set({
-            nombre: nombre,
-            telefono: telefono,
-            motivo: motivo,
-            fecha_registro: Date.now(),
-            chat_id: consultaActualId
-        });
-        enviarAlertaTelegram(nombre, motivo, false);
-    } else {
-        alert("Por favor, complete sus datos.");
-        return;
-    }
-
- document.getElementById('registro-consulta').style.display = 'none';
-    document.getElementById('interfaz-chat-privado').style.display = 'block';
-
-    const refConsulta = db.ref("consultas_privadas/" + consultaActualId);
-    refConsulta.on("value", s => {
-        const data = s.val();
-        if(data && data.abogadoNombre && data.abogadoTelefono) {
-            document.getElementById('titulo-abogado').innerHTML = `🤝 Su caso fue asignado a: <b>${data.abogadoNombre}</b>`;
-            const btnWa = document.getElementById('btn-salto-wa');
-            btnWa.href = `https://wa.me/${data.abogadoTelefono}?text=Hola%20${data.abogadoNombre},%20vengo%20de%20la%20App%20Privados.%20Soy%20${data.cliente},%20le%20escribo%20por%20un%20caso%20de%20${data.motivo}.`;
-            btnWa.innerText = `IR AL WHATSAPP DE ${data.abogadoNombre.toUpperCase()}`;
-        }
-    });
-    
-    escucharMensajesPrivados();
-}
-
-
-
-function atenderConsulta(id) {
-    db.ref("consultas_privadas/" + id).update({ estado: "atendiendo", abogadoNombre: nombreAdmin, abogadoTelefono: telefonoAdmin });
-    consultaActualId = id;
-    showView('view-chat-privado');
-    document.getElementById('registro-consulta').style.display = 'none';
-    document.getElementById('interfaz-chat-privado').style.display = 'block';
-    escucharMensajesPrivados();
-}
-
-function escucharMensajesPrivados() {
-    const box = document.getElementById('private-messages');
-    if (listenerPrivado) listenerPrivado.off();
-    box.innerHTML = '';
-    const refConsulta = db.ref("consultas_privadas/" + consultaActualId);
-    refConsulta.on('value', s => {
-    if (!s.exists()) { 
-        localStorage.removeItem('id_consulta_activa'); // Limpiamos el guardado
-        alert("⚠️ Hemos cerrado el chat con el fin de resguardar su seguridad y garantizar la confidencialidad de nuestra comunicación. Toda la información ha sido eliminada para cumplir con el secreto profesional entre abogado y cliente. Estamos aquí para cuando vuelva a necesitarnos."); 
-        location.reload(); 
-    }
-});
-
-    listenerPrivado = refConsulta.child("mensajes");
-    listenerPrivado.on("child_added", s => {
-        const data = s.val();
-        const emisorAdmin = data.emisor.includes("Dr") || data.emisor.includes("Abg");
-        if (!emisorAdmin && !esAdmin) enviarAlertaTelegram("un cliente", "", true);
-        const bg = ( (esAdmin && !emisorAdmin) || (!esAdmin && emisorAdmin) ) ? "#d1f5d3" : "#f1f3f9";
-        let contenido = data.tipo === 'audio' ? `<audio controls controlsList="nodownload" oncontextmenu="return false;" src="${data.contenido}"></audio>` : (data.tipo === 'imagen' ? `<img src="${data.contenido}" style="max-width:100%">` : data.texto);
-        box.innerHTML += `<div class="msg" style="background:${bg};"><b>${data.emisor}:</b><br>${contenido}</div>`;
-        box.scrollTop = box.scrollHeight;
-    });
-}
-
-function enviarMensajeTextoPrivado() {
-    const input = document.getElementById('priv-input');
-    if(input.value.trim() && consultaActualId) {
-        db.ref("consultas_privadas/" + consultaActualId + "/mensajes").push({ emisor: esAdmin ? nombreAdmin : "Familiar", texto: input.value, tipo: 'texto', fecha: new Date().toLocaleTimeString() });
-        input.value = "";
-    }
-}
-
-async function toggleMicPrivado() {
-    const btn = document.getElementById('btn-mic-privado');
-    if (!grabando) {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            mediaRecorder = new MediaRecorder(stream);
-            audioChunks = [];
-            mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-            mediaRecorder.onstop = () => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    db.ref("consultas_privadas/" + consultaActualId + "/mensajes").push({ emisor: esAdmin ? nombreAdmin : "Familiar", tipo: "audio", contenido: e.target.result, fecha: new Date().toLocaleTimeString() });
-                };
-                reader.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
-            };
-            mediaRecorder.start(); grabando = true; btn.innerHTML = "⏹️"; btn.style.background = "#ffcdd2";
-        } catch (err) { alert("Micrófono no accesible."); }
-    } else { mediaRecorder.stop(); grabando = false; btn.innerHTML = "🎤"; btn.style.background = "#e0e0e0"; }
-}
-
-function procesarArchivoPrivado(event) {
-    const file = event.target.files[0];
-    if (!file || !consultaActualId) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        db.ref("consultas_privadas/" + consultaActualId + "/mensajes").push({ emisor: esAdmin ? nombreAdmin : "Familiar", tipo: file.type.startsWith('image/') ? "imagen" : "archivo", contenido: e.target.result, nombreArchivo: file.name, fecha: new Date().toLocaleTimeString() });
-    };
-    reader.readAsDataURL(file);
-}
-
-function filtrar() { let val = document.getElementById('busqueda').value.toLowerCase(); document.querySelectorAll('.card-juridica').forEach(c => c.style.display = c.innerText.toLowerCase().includes(val) ? "block" : "none"); }
-function guardarProc() { const t = document.getElementById('adm-proc-tit'); const txt = document.getElementById('adm-proc-txt'); if(t.value && txt.value) db.ref("proceso_penal").push({ titulo: t.value, texto: txt.value }).then(() => { alert("Publicado"); }); }
-function guardarOrg() { const n = document.getElementById('adm-org-nom'); const i = document.getElementById('adm-org-tel'); if(n.value && i.value) db.ref("organismos").push({ nombre: n.value, info: i.value }).then(() => { alert("Guardado"); }); }
-function guardarTip() { const t = document.getElementById('adm-tip-tit'); const txt = document.getElementById('adm-tip-txt'); if(t.value && txt.value) db.ref("tips_familiares").push({ titulo: t.value, texto: txt.value }).then(() => { alert("Publicado"); }); }
-
-function guardarServicio() {
-    // Referencia a los inputs
-    const nombre = document.getElementById('adm-srv-nom').value;
-    const desc = document.getElementById('adm-srv-desc').value;
-    const tel = document.getElementById('adm-srv-tel').value;
-
-    // Validar que no estén vacíos
-    if (nombre === "" || desc === "" || tel === "") {
-        alert("Por favor, llena todos los campos");
-        return;
-    }
-
-    // Guardar en Firebase
-    // Al usar .push(), Firebase creará automáticamente el nodo 'servicios' 
-    // y dentro asignará un ID único para cada registro[span_4](start_span)[span_4](end_span)
-    firebase.database().ref('servicios').push({
-        nombre: nombre,
-        desc: desc,
-        tel: tel
-    })
-    .then(() => {
-        alert("Servicio guardado exitosamente");
-        // Limpiar los inputs
-        document.getElementById('adm-srv-nom').value = "";
-        document.getElementById('adm-srv-desc').value = "";
-        document.getElementById('adm-srv-tel').value = "";
-    })
-    .catch((error) => {
-        console.error("Error al guardar: ", error);
-        alert("Hubo un problema al guardar el servicio");
-    });
-}
-
-function cerrarSesionAdmin() {
-    // 1. Limpiamos el localStorage para que al recargar no detecte admin
-    localStorage.removeItem('admin_activo');
-    
-    // 2. Forzamos el estado de las variables
-    esAdmin = false;
-    
-    // 3. Ocultamos explícitamente los elementos de admin
-    document.getElementById('admin-panel').style.display = 'none';
-    
-    // 4. Recargamos la página para limpiar todo el estado de la memoria
-    location.reload(); 
-}
-
-function eliminarTodoSeguro() { if (confirm("¿Seguro?")) db.ref("consultas_privadas").remove(); }
-function borrarCasoSeguro(id) {
-    db.ref("consultas_privadas/" + id).remove().then(() => {
-        // Esto le avisará a la app del cliente que debe limpiarse
-        alert("Caso eliminado.");
-    });
-}
-
-function abrirModalArticulo(tit, txt) { document.getElementById('modal-titulo').innerText = decodeURIComponent(tit); document.getElementById('modal-texto').innerHTML = decodeURIComponent(txt).replace(/\n/g, '<br><br>'); document.getElementById('modal-articulo').style.display = 'flex'; }
-function cerrarModalArticulo() { document.getElementById('modal-articulo').style.display = 'none'; }
-function compartirArticulo(tit, txt) { if (navigator.share) navigator.share({ title: decodeURIComponent(tit), text: decodeURIComponent(txt) }); else window.open(`https://wa.me/?text=${encodeURIComponent(decodeURIComponent(tit))}`, '_blank'); }
-
-db.ref("proceso_penal").on("value", s => { const box = document.getElementById("lista-proceso-dinamica"); box.innerHTML = ""; if(s.exists()) s.forEach(c => { const d = c.val(); box.innerHTML += `<div class="card-juridica"><h3>${d.titulo}</h3><button onclick="abrirModalArticulo('${encodeURIComponent(d.titulo)}','${encodeURIComponent(d.texto)}')">LEER</button></div>`; }); });
-db.ref("tips_familiares").on("value", s => { const box = document.getElementById("lista-tips"); box.innerHTML = ""; if(s.exists()) s.forEach(c => { const d = c.val(); box.innerHTML += `<div class="card-juridica"><h4>💡 ${d.titulo}</h4><p>${d.texto}</p></div>`; }); });
-db.ref("servicios").on("value", s => { const box = document.getElementById("lista-servicios"); box.innerHTML = ""; if(s.exists()) s.forEach(c => { const d = c.val(); box.innerHTML += `<div class="card-juridica"><h4>💼 ${d.nombre}</h4><p>${d.desc}</p><a href="https://wa.me/${d.tel.replace(/\D/g,'')}">Contactar</a></div>`; }); });
-
-// Al cargar la página, verificamos si hay un chat pendiente
-window.onload = () => {
-   registrarVista('view-home');
-    const idGuardado = localStorage.getItem('id_consulta_activa');
-    if(idGuardado) {
-        consultaActualId = idGuardado;
-        document.getElementById('registro-consulta').style.display = 'none';
-        document.getElementById('interfaz-chat-privado').style.display = 'block';
-        escucharMensajesPrivados();
-    }
-};
-function cargarHistorialContactos() {
-    db.ref("base_contactos").on("value", s => {
-        const box = document.getElementById("lista-contactos-historicos");
-        box.innerHTML = "";
-        s.forEach(c => {
-            const d = c.val();
-            const id = c.key;
-            
-            box.innerHTML += `
-                <div style="border-bottom: 2px solid #eee; padding: 10px; margin-bottom: 10px;">
-                    <b>👤 ${d.nombre}</b> <small>(${d.telefono})</small><br>
-                    <small>📅 ${new Date(d.fecha_registro).toLocaleString()}</small><br>
-                    <p>Motivo: ${d.motivo}</p>
-                    
-                    <textarea id="resumen_${id}" placeholder="Escribe un resumen aquí...">${d.resumen_abogado || ''}</textarea>
-                    <button onclick="guardarResumen('${id}')">Guardar Resumen</button>
-                    
-                    <button onclick="borrarProspecto('${id}')" style="background:red; color:white;">Eliminar</button>
-                </div>`;
-        });
-    });
-}
-
-function guardarResumen(id) {
-    const resumen = document.getElementById('resumen_' + id).value;
-    db.ref("base_contactos/" + id + "/resumen_abogado").set(resumen);
-    alert("Resumen guardado.");
-}
-
-function borrarProspecto(id) {
-    if(confirm("¿Eliminar contacto definitivamente?")) {
-        db.ref("base_contactos/" + id).remove();
-    }
-}
-// Deshabilitar selección de texto, clic derecho y arrastre
-const chatBox = document.getElementById('interfaz-chat-privado');
-if (chatBox) {
-    chatBox.onselectstart = () => false; // Evita seleccionar texto
-    chatBox.oncontextmenu = () => false; // Evita clic derecho
-    chatBox.ondragstart = () => false;   // Evita arrastrar imágenes
-}
-
-// A. Guardar noticia en Firebase
-function guardarNoticia() {
-    const texto = document.getElementById('nueva-noticia').value;
-    if(texto) {
-        db.ref("noticias").push({ texto: texto, fecha: Date.now() });
-        document.getElementById('nueva-noticia').value = "";
-    }
-}
-
-// B. Mostrar noticias en el cintillo (se ejecuta al cargar la página)
-db.ref("noticias").on("value", s => {
-    const cintillo = document.getElementById("texto-noticias");
-    let html = "";
-    s.forEach(n => {
-        const val = n.val();
-        html += ` ${val.texto} | `;
-    });
-    cintillo.innerHTML = html || "Bienvenidos a Privados - Auxilio Legal";
-});
-
-// C. Cargar noticias en el panel admin para poder borrarlas
-db.ref("noticias").on("value", s => {
-    const lista = document.getElementById("lista-noticias-admin");
-    lista.innerHTML = "";
-    s.forEach(n => {
-        lista.innerHTML += `
-            <div style="margin:5px; background:white; padding:5px;">
-                ${n.val().texto} 
-                <button onclick="borrarNoticia('${n.key}')">X</button>
-            </div>`;
-    });
-});
-
-function borrarNoticia(key) {
-    db.ref("noticias/" + key).remove();
-}
-function mostrarLoginCliente() {
-    // 1. Ocultamos el registro de consulta si estuviera visible
-    document.getElementById('registro-consulta').style.display = 'none';
-    
-    // 2. Obtenemos el elemento correctamente
-    const loginDiv = document.getElementById('login-cliente');
-    
-    // 3. Lo hacemos visible
-    loginDiv.style.display = 'block';
-    
-    // 4. Ejecutamos el scroll sobre la variable que acabamos de definir
-    loginDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-
-function validarCliente() {
-    const cedula = document.getElementById('cedula-privado').value.trim();
-    const clave = document.getElementById('clave-privado').value.trim();
-
-    db.ref("seguimiento_casos/" + cedula).once("value", s => {
-        if(s.exists() && s.val().clave === clave) {
-          notificarLoginTelegram(cedula);
-            document.getElementById('login-cliente').style.display = 'none';
-            document.getElementById('historial-caso').style.display = 'block';
-            cargarHistorial(cedula);
-        } else {
-            alert("Acceso denegado: Cédula o clave incorrecta.");
-        }
-    });
-}
-function cargarHistorial(cedula) {
-    const lista = document.getElementById("lista-eventos");
-    lista.innerHTML = "Cargando historial..."; // Feedback visual inmediato
-    
-    db.ref("seguimiento_casos/" + cedula + "/actualizaciones").off(); 
-    db.ref("seguimiento_casos/" + cedula + "/actualizaciones").on("value", s => {
-        lista.innerHTML = ""; // Limpiar el mensaje de carga
-        
-        if (!s.exists()) {
-            lista.innerHTML = "<p>No hay actualizaciones disponibles.</p>";
-            return;
-        }
-
-        let htmlAcumulado = ""; 
-        s.forEach(item => {
-            const ev = item.val();
-            let contenido = ev.tipo === 'imagen' ? 
-                `<img src="${ev.nota}" style="width:100%; border-radius:8px;">` : 
-                formatearNota(ev.nota);
-            
-            htmlAcumulado = `<div style="padding:15px; border-bottom:1px solid #ccc; margin-bottom:10px;"><b>${ev.fecha}</b><br>${contenido}</div>` + htmlAcumulado;
-        });
-        
-        lista.innerHTML = htmlAcumulado;
-    });
-}
-
-
-
-
-// Guardar nuevo cliente desde admin
-function guardarClienteAdmin() {
-    const cedula = document.getElementById('adm-cl-ced').value.trim();
-    const clave = document.getElementById('adm-cl-pas').value.trim();
-    if(cedula && clave) {
-        db.ref("seguimiento_casos/" + cedula).set({ clave: clave, fecha_creacion: Date.now() })
-          .then(() => alert("Cliente registrado exitosamente"));
-    }
-}
-
-// Cargar y gestionar clientes en el admin
-
-
-function borrarCliente(cedula) {
-    if(confirm("¿Borrar cliente?")) db.ref("seguimiento_casos/" + cedula).remove();
-}
-
-function agregarHistorial(cedula) {
-    const nota = document.getElementById('hist_' + cedula).value;
-    if(nota) {
-        db.ref("seguimiento_casos/" + cedula + "/actualizaciones").push({
-            fecha: new Date().toLocaleDateString(),
-            nota: nota
-        }).then(() => alert("Historial actualizado"));
-    }
-}
-function restablecerInterfaz() {
-    // Ocultar todo lo que no sea la pantalla de inicio principal
-    document.getElementById('registro-consulta').style.display = 'none';
-    document.getElementById('login-cliente').style.display = 'none';
-    document.getElementById('historial-caso').style.display = 'none';
-    
-    // Asegurar que el botón de inicio de "Ya soy cliente" esté visible
-    document.getElementById('btn-cliente-juris').style.display = 'block';
-}
-function notificarLoginTelegram(cedula) {
-    const TELEGRAM_TOKEN = "8017218933:AAEyBytMfs9MQ4avkjquRR1gOuKp-K4RDk8";
-    const TELEGRAM_CHAT_ID = "8377293331"; 
-    const texto = `👤 Un cliente acaba de iniciar sesión: ${cedula}`;
-    
-    fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(texto)}&parse_mode=Markdown`);
-}
-// Función para cargar expediente por cédula sin contraseña
-function cargarExpedienteAdmin() {
-    const cedula = document.getElementById('adm-buscar-cedula').value.trim();
-    if(!cedula) return;
-    db.ref("seguimiento_casos/" + cedula + "/actualizaciones").off();
-    document.getElementById('contenedor-expediente-admin').style.display = 'block';
-    document.getElementById('titulo-expediente').innerText = "Expediente de: " + cedula;
-    
-    db.ref("seguimiento_casos/" + cedula + "/actualizaciones").on("value", s => {
-        const lista = document.getElementById("lista-eventos-admin");
-        lista.innerHTML = "";
-        s.forEach(item => {
-            const ev = item.val();
-            const id = item.key;
-            let contenido = ev.tipo === 'imagen' ? `<img src="${ev.nota}" style="width:100px; display:block;">` : `<p>${ev.nota}</p>`;
-            
-            lista.innerHTML += `<div style="padding:10px; border-bottom:1px solid #eee;">
-                <b>${ev.fecha}</b> ${contenido}
-                <button onclick="eliminarEntradaExpediente('${cedula}', '${id}')" style="background:red; color:white; border:none; padding:2px 5px;">Eliminar</button>
-            </div>`;
-        });
-    });
-}
-
-// Función para guardar texto o imagen
-function agregarAlExpediente() {
-    const cedula = document.getElementById('adm-buscar-cedula').value.trim();
-    const nota = document.getElementById('nueva-nota-admin').value;
-    const file = document.getElementById('subir-foto-admin').files[0];
-    
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            guardarEnFirebase(cedula, e.target.result, 'imagen');
-        };
-        reader.readAsDataURL(file);
-    } else if (nota) {
-        guardarEnFirebase(cedula, nota, 'texto');
-    }
-}
-
-function guardarEnFirebase(nombrePagina, identidad, ubicacion) {
-    firebase.database().ref("analytics_visitas").push({
-        pagina: nombrePagina,
-        usuario: identidad,
-        ubicacion: ubicacion,
-        timestamp: firebase.database.ServerValue.TIMESTAMP,
-        fecha: new Date().toLocaleString(),
-        dispositivo: navigator.userAgent
-    });
-
-    // Alerta a Telegram (exclusiva para anónimos o clientes)
-    const TELEGRAM_TOKEN = "8017218933:AAEyBytMfs9MQ4avkjquRR1gOuKp-K4RDk8";
-    const TELEGRAM_CHAT_ID = "8377293331"; 
-    const texto = `👀 *NUEVA VISITA DETECTADA*\n📄 Sección: ${nombrePagina}\n👤 Usuario: ${identidad}\n📍 Ubicación: ${ubicacion}`;
-    
-    fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(texto)}&parse_mode=Markdown`)
-        .catch(err => console.log("Error enviando alerta de Telegram"));
-}
-
-function eliminarEntradaExpediente(cedula, id) {
-    if(confirm("¿Borrar esta entrada?")) {
-        db.ref("seguimiento_casos/" + cedula + "/actualizaciones/" + id).remove();
-    }
-}
-function cargarDirectorioOrganismos() {
-    const contenedor = document.getElementById('lista-organismos');
-    if (!contenedor) return;
-
-    // Conectamos a la rama "organismos"
-    db.ref("organismos/").on("value", (snapshot) => {
-        contenedor.innerHTML = ""; // Limpiamos antes de mostrar
-        const data = snapshot.val();
-        
-        if (data) {
-            // Convertimos el objeto de Firebase en un arreglo usando Object.keys
-            Object.keys(data).forEach((key) => {
-                const org = data[key];
-                // Usamos .nombre e .info tal como están en tu base de datos
-                contenedor.innerHTML += `
-                    <div class="card-juridica" style="padding:15px; border-left:5px solid #00796b; margin-bottom:10px;">
-                        <h3 style="margin:0;">${org.nombre || 'Sin nombre'}</h3>
-                        <p style="margin:5px 0 0 0;">${org.info || 'Sin información'}</p>
-                    </div>`;
-            });
-        } else {
-            contenedor.innerHTML = "<p>No hay organismos registrados actualmente.</p>";
-        }
-    });
-}
-// Esta función detecta cualquier URL y la convierte en un enlace clicable
-function formatearNota(texto) {
-    // Expresión regular para buscar URLs
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    
-    // Si encuentra una URL, la reemplaza por un enlace, si no, deja el texto igual
-    const textoConEnlaces = texto.replace(urlRegex, (url) => {
-        return `<a href="${url}" target="_blank" style="color: blue; text-decoration: underline;">${url}</a>`;
-    });
-    
-    return `<p>${textoConEnlaces}</p>`;
-}
-
-// Función para registrar automáticamente cada vista de página
-function registrarVista(nombrePagina) {
-    let identidad = "Anónimo";
-    let esAdministrador = false;
-
-    // Validación para excluir administradores
-    if (typeof esAdmin !== 'undefined' && esAdmin) {
-        return; // Si es admin, no registra nada ni altera la estadística
-    } else if (localStorage.getItem('id_consulta_activa')) {
-        identidad = "Consulta en curso";
-    }
-
-    // Usamos GeoJS en lugar de ipapi.co (más estable y menos bloqueado)
-    fetch('https://get.geojs.io/v1/ip/geo.json')
-      .then(res => res.json())
-      .then(data => {
-          let ubicacionFinal = (data.city && data.country) ? `${data.city}, ${data.country}` : "Venezuela (Local)";
-          guardarEnFirebase(nombrePagina, identidad, ubicacionFinal);
-      }).catch(() => {
-          // Si el navegador bloquea la IP, intentamos una alternativa o guardamos el país por defecto
-          guardarEnFirebase(nombrePagina, identidad, "Táchira, Venezuela");
-      });
-}
-
-
 </script>
 </body>
 </html>
