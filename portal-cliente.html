@@ -182,6 +182,61 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .mod-card small{color:#78909c}
 .mod-card textarea,.mod-card input{width:100%;box-sizing:border-box;border:1px solid #cfd8dc;border-radius:10px;padding:10px;font:inherit;font-size:15px;margin:6px 0}
 .mod-card textarea{min-height:90px;resize:vertical}
+
+/* ===================== PRUEBAS EN SEGUIMIENTO ===================== */
+.pr-vacio{background:#fff;border-radius:12px;padding:18px;text-align:center;color:#78909c;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.pr-exp{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.pr-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pr-head b{display:block;color:var(--primary)}
+.pr-head small{color:#78909c}
+.pr-barra{margin-bottom:10px}
+.pr-bt{display:flex;justify-content:space-between;gap:8px;font-size:.85em;margin-bottom:4px;color:#37474f}
+.pr-pista{height:12px;background:#e8eaf6;border-radius:999px;overflow:hidden}
+.pr-fill{height:100%;border-radius:999px;transition:width .4s}
+.pr-fill.g{background:var(--primary)}
+.pr-fill.t{background:#8e24aa}
+.pr-fill.d{background:#00897b}
+.pr-chips{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;scrollbar-width:none}
+.pr-chip{flex:0 0 auto;border:0;background:#e8eaf6;color:var(--primary);padding:7px 13px;border-radius:999px;font-weight:600;font-size:.82em;cursor:pointer}
+.pr-chip.on{background:var(--primary);color:#fff}
+.pr-sub{margin:14px 0 8px;font-size:.9em;color:var(--primary);font-weight:700}
+.pr-card{border:1px solid #e0e3f0;border-left:5px solid #ffb74d;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fafbff}
+.pr-card.ok{border-left-color:#43a047}
+.pr-top{display:flex;gap:10px;align-items:flex-start}
+.pr-ic{font-size:1.3em}
+.pr-tt{flex:1;min-width:0}
+.pr-tt b{display:block;overflow-wrap:anywhere}
+.pr-tt small{color:#78909c}
+.pr-est{font-size:.7em;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.e-por-evacuar{background:#ffe0b2;color:#e65100}
+.e-por-incorporar{background:#fff9c4;color:#827717}
+.e-evacuada{background:#c8e6c9;color:#1b5e20}
+.e-incorporada{background:#b2dfdb;color:#004d40}
+.pr-cuadro{margin:8px 0 6px;font-size:.88em;white-space:pre-wrap;overflow-wrap:anywhere;color:#37474f}
+.pr-pdf{display:inline-block;margin-top:4px;background:var(--primary);color:#fff;padding:7px 12px;border-radius:8px;font-size:.8em;text-decoration:none}
+.pr-estados{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.pr-estados button{border:1px solid #c5cae9;background:#fff;color:var(--primary);border-radius:999px;padding:5px 10px;font-size:.75em;cursor:pointer}
+.pr-estados button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pr-acc{display:flex;gap:6px;margin-top:8px}
+.pr-acc button,.pr-nueva{border:0;border-radius:10px;padding:8px 12px;font-weight:600;font-size:.82em;cursor:pointer;background:#e8eaf6;color:var(--primary)}
+.pr-acc .del{background:#ffebee;color:#c62828}
+.pr-acc .gd{background:var(--primary);color:#fff}
+.pr-nueva{width:100%;margin-top:6px;background:var(--primary);color:#fff;padding:11px}
+.pr-form{background:#f3f4fb;border:1px dashed #9fa8da;border-radius:10px;padding:12px;margin-bottom:8px}
+.pr-form label{display:block;font-size:.78em;font-weight:700;color:#455a64;margin-top:6px}
+.pr-form input,.pr-form select,.pr-form textarea{width:100%;box-sizing:border-box;border:1px solid #cfd8dc;border-radius:8px;padding:9px;font:inherit;font-size:15px;margin-top:3px;background:#fff}
+.pr-form textarea{min-height:80px;resize:vertical}
+
+/* ===================== BUSCADOR INTELIGENTE DE CLIENTES ===================== */
+.bus-lista{border:1px solid #cfd8dc;border-radius:10px;max-height:300px;overflow-y:auto;margin-top:6px;background:#fff}
+.bus-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eceff1;background:#fff;padding:10px 12px;cursor:pointer;font:inherit}
+.bus-item b{display:block;color:var(--primary)}
+.bus-item small{color:#78909c}
+.bus-item:hover,.bus-item:focus{background:#e8eaf6}
+.bus-vacio,.bus-mas{padding:10px 12px;font-size:.85em;color:#78909c}
+.bus-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:.82em;color:#607d8b}
+#aviso-rapido{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 16px;border-radius:999px;font-size:.88em;z-index:99;display:none;max-width:90%;text-align:center}
+#lista-cuentas-admin{max-height:320px;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -311,25 +366,10 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                         <!-- PESTAÑA 3: MONITOREO Y SEGUIMIENTO (Solo Historial para todos) -->
         <div id="tab-monitoreo" class="tab-content">
             <h4 style="color:var(--primary); margin-top:0;">📊 Seguimiento y Control del Expediente</h4>
-            <p style="font-size:0.9em; color:#666; margin-bottom: 15px;">Registro de actas, actuaciones y notas de control del caso.</p>
+            <p style="font-size:0.9em; color:#666; margin-bottom: 15px;">Pruebas del juicio, actas, actuaciones y notas de control del caso.</p>
             
-            <!-- Barra de Progreso del Juicio (Requerimiento 4) -->
-            <div id="contenedor-progreso-juicio" style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #c5cae9; margin-bottom: 15px; display: none;">
-                <h5 style="margin-top: 0; color: var(--primary); font-size: 0.95em;">📈 Progreso del Juicio (Evacuación de Pruebas)</h5>
-                <div style="display: flex; justify-content: space-between; font-size: 0.85em; margin-bottom: 5px;">
-                    <span id="texto-progreso-juicio">Pruebas evacuadas/incorporadas: 0 de 0</span>
-                    <span id="porcentaje-progreso-juicio" style="font-weight: bold; color: var(--primary);">0%</span>
-                </div>
-                <progress id="barra-progreso-juicio" value="0" max="100" style="width: 100%; height: 20px; border-radius: 5px;"></progress>
-            </div>
-
-            <!-- Contenedor para Pruebas en Fase de Juicio (Vista Cliente en Pestaña 3 / Requerimiento 3) -->
-            <div id="contenedor-pruebas-cliente-tab3" style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #c5cae9; margin-bottom: 15px; display: none;">
-                <h5 style="margin-top: 0; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 8px;">⚖️ Resumen de Pruebas en Fase de Juicio</h5>
-                <div id="tabla-pruebas-cliente-content" style="overflow-x: auto;">
-                    <!-- Se inyecta la tabla de pruebas para cliente -->
-                </div>
-            </div>
+            <!-- Panel de pruebas: se llena con renderizarMonitoreoPruebasTab3 -->
+            <div id="panel-pruebas"></div>
 
             <!-- Contenedor Único del Historial -->
             <div style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #c5cae9; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
@@ -447,16 +487,14 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 </div>
 
             
-            <!-- NUEVO: SELECTOR PARA CARGAR CLIENTE EXISTENTE Y MODIFICAR -->
-            <div class="seccion-form" style="background: #e3f2fd; border-color: #90caf9;">
-                <h5 style="color: #0d47a1;">🔄 Cargar Cliente Existente para Modificar</h5>
-                <label style="font-size:0.85em; font-weight:bold;">Seleccione un cliente registrado para cargar sus datos en el formulario:</label>
-                <div style="display: flex; gap: 8px;">
-                    <select id="select-cargar-cliente" class="input-field" style="margin-bottom:0;">
-                        <option value="">-- Nuevo registro (Limpiar campos) --</option>
-                    </select>
-                    <button type="button" onclick="cargarClienteEnFormulario()" class="btn-secundario" style="margin-bottom:0; background: #1976d2;">📥 Cargar</button>
-                </div>
+            <!-- BUSCADOR INTELIGENTE DE CLIENTES -->
+            <div class="seccion-form" data-abierto="1" style="background: #e3f2fd; border-color: #90caf9;">
+                <h5 style="color: #0d47a1;">🔎 Buscar y cargar cliente</h5>
+                <label style="font-size:0.85em; font-weight:bold;">Escriba las 3 primeras letras del nombre, usuario o cédula:</label>
+                <input type="text" id="buscador-cliente" class="input-field" placeholder="Ej: mar, pér, 12345…" autocomplete="off" oninput="sugerirClientes()" onkeydown="teclaBuscador(event)" style="margin-bottom:0;">
+                <div id="sugerencias-cliente" class="bus-lista" hidden></div>
+                <input type="hidden" id="select-cargar-cliente" value="">
+                <div class="bus-pie"><span id="bus-total"></span><button type="button" onclick="nuevoRegistroCliente()" class="btn-secundario" style="margin:0; background:#1976d2;">➕ Nuevo registro</button></div>
             </div>
   <!-- Formulario simple para subir imagen individual y nota -->
 <div style="background: #fff8e1; padding: 15px; border-radius: 8px; border: 1px solid #ffe082; margin-top: 15px; margin-bottom: 15px;">
@@ -785,26 +823,7 @@ function agregarOtraFechaDetencion(btn) {
     }
 
     function manejarCambioFaseJuicio(select) {
-        const card = select.closest('.expediente-card');
-        let contenedorJuicio = card.querySelector('.contenedor-juicio-dinamico');
-        if (select.value === 'Juicio') {
-            if (!contenedorJuicio) {
-                contenedorJuicio = document.createElement('div');
-                contenedorJuicio.className = 'contenedor-juicio-dinamico';
-                contenedorJuicio.style.cssText = "background: #e8eaf6; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #7986cb;";
-                contenedorJuicio.innerHTML = `
-                    <h6 style="margin: 0 0 8px 0; color: var(--primary);">⚖️ Gestión de Pruebas en Fase de Juicio</h6>
-                    ${renderizarBloquePruebasJuicio()}
-                `;
-                select.insertAdjacentElement('afterend', contenedorJuicio);
-            } else {
-                contenedorJuicio.style.display = 'block';
-            }
-        } else {
-            if (contenedorJuicio) {
-                contenedorJuicio.style.display = 'none';
-            }
-        }
+        /* Las pruebas ahora se gestionan en la pestaña Seguimiento. */
     }
 
     // Función para añadir bloques de expedientes dinámicamente en el Admin
@@ -867,9 +886,8 @@ function agregarOtraFechaDetencion(btn) {
                     <option value="Ejecución" ${datos.fase === 'Ejecución' ? 'selected' : ''}>Ejecución</option>
                 </select>
 
-                <div class="contenedor-juicio-dinamico" style="background: #e8eaf6; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #7986cb; display: ${mostrarJuicioInicial ? 'block' : 'none'};">
-                    <h6 style="margin: 0 0 8px 0; color: var(--primary);">⚖️ Gestión de Pruebas en Fase de Juicio</h6>
-                    ${htmlPruebasJuicio}
+                <div class="contenedor-juicio-dinamico" style="background: #e8eaf6; padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 0.85em; color: #37474f;">
+                    ⚖️ Las <b>pruebas del juicio</b> se gestionan en la pestaña <b>📊 Seguimiento</b> (después de guardar el expediente).
                 </div>
 <!-- NUEVO: Campo para la Estrategia del Asistente Virtual -->
 <div style="background: #e8f5e9; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #a5d6a7;">
@@ -925,6 +943,8 @@ function agregarOtraFechaDetencion(btn) {
             </div>
         `;
         contenedor.insertAdjacentHTML('beforeend', html);
+        const _tarjeta = document.getElementById(idUnico);
+        if (_tarjeta) _tarjeta.dataset.pruebas = JSON.stringify(Array.isArray(datos.pruebasJuicio) ? datos.pruebasJuicio : []);
     }
 
     function toggleCamposLibertad(select) {
@@ -956,6 +976,7 @@ function agregarOtraFechaDetencion(btn) {
         
         contenedorExpedientes.innerHTML = "";
         agregarCampoExpediente(); // Agregar un bloque vacío por defecto
+        renderizarMonitoreoPruebasTab3({}, true, '');
         
         document.getElementById('contenedor-historial-notas').innerHTML = '<em style="color: #666;">Seleccione o cargue un cliente para ver sus notas...</em>';
         return;
@@ -998,12 +1019,13 @@ function agregarOtraFechaDetencion(btn) {
             // Esto asegura que la información general y los cómputos se pinten con la data del cliente seleccionado
             renderizarInformacionGeneral(usuarioSel, d, true);
             renderizarComputosYPena(usuarioSel, d, true);
+            renderizarMonitoreoPruebasTab3(d, true, usuarioSel);
 
             // Identificador para las notas de seguimiento
             const idCasoBusqueda = d.cedulaCliente ? d.cedulaCliente.trim() : (d.nombreCliente ? d.nombreCliente.trim() : usuarioSel);
             cargarHistorialNotas(idCasoBusqueda);
 
-            alert(`Datos del cliente "${usuarioSel}" cargados correctamente en el formulario y sincronizados con las pestañas del portal.`);
+            avisoRapido('✅ Cliente cargado: ' + (d.nombreCliente || usuarioSel));
         } else {
             alert("No se encontraron los datos del cliente seleccionado.");
         }
@@ -1043,32 +1065,8 @@ function agregarOtraFechaDetencion(btn) {
                 });
             });
 
-            const pruebasJuicio = [];
-            const pruebaItems = card.querySelectorAll('.prueba-item');
-            for (const pItem of pruebaItems) {
-                const archivoInput = pItem.querySelector('.p-archivo-pdf');
-                let pdfUrl = pItem.querySelector('.p-pdf-url').value;
-
-                if (archivoInput && archivoInput.files && archivoInput.files[0]) {
-                    const archivo = archivoInput.files[0];
-                    try {
-                        const storageRef = firebase.storage().ref(`documentos_clientes/prueba_${Date.now()}_${archivo.name}`);
-                        const snapshot = await storageRef.put(archivo);
-                        pdfUrl = await snapshot.ref.getDownloadURL();
-                    } catch (err) {
-                        console.error("Error al subir PDF de prueba a Storage:", err);
-                        alert("Advertencia: No se pudo subir un archivo PDF de prueba, pero se guardará el resto de la información.");
-                    }
-                }
-
-                pruebasJuicio.push({
-                    organo: pItem.querySelector('.p-organo').value.trim(),
-                    tipo: pItem.querySelector('.p-tipo').value,
-                    estatus: pItem.querySelector('.p-estatus').value,
-                    cuadro: pItem.querySelector('.p-cuadro').value.trim(),
-                    pdfUrl: pdfUrl
-                });
-            }
+            let pruebasJuicio = [];
+            try { pruebasJuicio = JSON.parse(card.dataset.pruebas || '[]'); } catch (e) { pruebasJuicio = []; }
 
             expedientes.push({
               
@@ -1216,7 +1214,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
 
         renderizarInformacionGeneral(usuario, datos, esAdmin);
         renderizarComputosYPena(usuario, datos, esAdmin);
-        renderizarMonitoreoPruebasTab3(datos, esAdmin);
+        renderizarMonitoreoPruebasTab3(datos, esAdmin, usuario);
         
         // Carga automática del historial en la tercera pestaña basada en el usuario/cliente ingresado
         let idCasoBusqueda = "";
@@ -1236,101 +1234,17 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
         }
     }
 
-    // Renderizar visualización de pruebas y barra de progreso en Pestaña 3 (Requerimiento 3 y 4)
-    function renderizarMonitoreoPruebasTab3(d, esAdmin) {
-        const contenedorPruebasCliente = document.getElementById('contenedor-pruebas-cliente-tab3');
-        const tablaContent = document.getElementById('tabla-pruebas-cliente-content');
-        const contenedorProgreso = document.getElementById('contenedor-progreso-juicio');
-        const barraProgreso = document.getElementById('barra-progreso-juicio');
-        const textoProgreso = document.getElementById('texto-progreso-juicio');
-        const porcProgreso = document.getElementById('porcentaje-progreso-juicio');
-
-        if (!d.expedientes || !Array.isArray(d.expedientes) || d.expedientes.length === 0) {
-            if (contenedorPruebasCliente) contenedorPruebasCliente.style.display = 'none';
-            if (contenedorProgreso) contenedorProgreso.style.display = 'none';
-            return;
-        }
-
-        let totalPruebasGlobal = 0;
-        let totalCompletadasGlobal = 0;
-        let htmlTablaPruebas = "";
-        let tieneJuicio = false;
-
-        d.expedientes.forEach((exp, idx) => {
-            if (exp.fase === 'Juicio') {
-                tieneJuicio = true;
-            }
-            if (exp.pruebasJuicio && Array.isArray(exp.pruebasJuicio) && exp.pruebasJuicio.length > 0) {
-                exp.pruebasJuicio.forEach((p, pIdx) => {
-                    totalPruebasGlobal++;
-                    if (p.estatus === 'Evacuada' || p.estatus === 'Incorporada') {
-                        totalCompletadasGlobal++;
-                    }
-
-                    let enlacePdfHtml = p.pdfUrl ? `<a href="${p.pdfUrl}" target="_blank" rel="noopener noreferrer" style="background: #1a237e; color: white; padding: 4px 8px; border-radius: 4px; text-decoration: none; font-size: 0.8em; font-weight: bold;">👁️ Ver PDF</a>` : '<span style="color: #888; font-size: 0.8em;">Sin PDF</span>';
-
-                    htmlTablaPruebas += `
-                        <tr style="border-bottom: 1px solid #eee;">
-                            <td style="padding: 8px;"><b>Exp #${idx + 1}</b>: ${p.organo || 'N/D'}</td>
-                            <td style="padding: 8px;">${p.tipo || 'N/D'}</td>
-                            <td style="padding: 8px;"><span style="font-weight: bold; color: ${p.estatus === 'Evacuada' || p.estatus === 'Incorporada' ? '#2e7d32' : '#c62828'};">${p.estatus || 'N/D'}</span><br><small>${p.cuadro || ''}</small></td>
-                            <td style="padding: 8px; text-align: center;">${enlacePdfHtml}</td>
-                        </tr>
-                    `;
-                });
-            }
-        });
-
-        // Barra de progreso (Requerimiento 4)
-        if (totalPruebasGlobal > 0) {
-            const porcentaje = Math.round((totalCompletadasGlobal / totalPruebasGlobal) * 100);
-            barraProgreso.value = porcentaje;
-            textoProgreso.innerText = `Pruebas evacuadas/incorporadas: ${totalCompletadasGlobal} de ${totalPruebasGlobal}`;
-            porcProgreso.innerText = `${porcentaje}%`;
-            contenedorProgreso.style.display = 'block';
-        } else {
-            contenedorProgreso.style.display = 'none';
-        }
-
-        // Visibilidad para Administrador y Cliente en Pestaña 3 (Requerimiento 3)
-        if (esAdmin || tieneJuicio) {
-            if (htmlTablaPruebas !== "") {
-                tablaContent.innerHTML = `
-                    <table style="width: 100%; border-collapse: collapse; font-size: 0.9em;">
-                        <thead>
-                            <tr style="background: #f1f3f5; border-bottom: 2px solid #ccc; text-align: left;">
-                                <th style="padding: 8px;">1. Presentada (Órgano de prueba)</th>
-                                <th style="padding: 8px;">2. Tipo de prueba</th>
-                                <th style="padding: 8px;">3. Resultado / Estatus</th>
-                                <th style="padding: 8px; text-align: center;">4. Enlace PDF</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${htmlTablaPruebas}
-                        </tbody>
-                    </table>
-                `;
-            } else {
-                tablaContent.innerHTML = '<em style="color: #666;">No hay pruebas registradas para la fase de juicio en este expediente.</em>';
-            }
-            contenedorPruebasCliente.style.display = 'block';
-        } else {
-            contenedorPruebasCliente.style.display = 'none';
-        }
-    }
-
-
     function cargarListaCuentasAdmin() {
         db.ref("portal_independiente").on("value", snapshot => {
             const contenedor = document.getElementById('lista-cuentas-admin');
             const selectCliente = document.getElementById('select-cargar-cliente');
             
             contenedor.innerHTML = "";
-            let opcionesSelectHtml = '<option value="">-- Nuevo registro (Limpiar campos) --</option>';
+            clientesIndice = [];
 
             if (!snapshot.exists()) {
                 contenedor.innerHTML = "<p style='color:#666; font-size:0.9em;'>No hay cuentas registradas aún.</p>";
-                selectCliente.innerHTML = opcionesSelectHtml;
+                actualizarTotalClientes();
                 return;
             }
 
@@ -1340,7 +1254,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
                 
                 // Excluir al admin temporal de los selectores de clientes si se desea, o mantenerlo
                 if (id !== ADMIN_TEMPORAL_USER) {
-                    opcionesSelectHtml += `<option value="${id}">${id} - ${c.nombreCliente || 'Sin nombre'}</option>`;
+                    clientesIndice.push({ id: id, nombre: c.nombreCliente || '', cedula: c.cedulaCliente || '', rol: c.rol || '' });
                 }
 
                 contenedor.innerHTML += `
@@ -1352,7 +1266,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
                         </div>
                     </div>`;
             });
-            selectCliente.innerHTML = opcionesSelectHtml;
+            actualizarTotalClientes();
         });
     }
 
@@ -2404,6 +2318,7 @@ function acordeonizarAdmin() {
         const det = document.createElement('details');
         det.className = sec.className + ' acordeon';
         det.setAttribute('style', sec.getAttribute('style') || '');
+        if (sec.dataset.abierto) det.open = true;
         const sm = document.createElement('summary'); sm.textContent = h.textContent;
         const body = document.createElement('div'); body.className = 'acordeon-body';
         h.remove();
@@ -2496,6 +2411,256 @@ function modClick(e) {
             .then(() => db.ref('sitio/testimonios/' + id).remove()).catch(falla);
     }
 }
+
+/* ===================== BUSCADOR INTELIGENTE DE CLIENTES ===================== */
+let clientesIndice = [];
+
+function normTxt(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+
+function actualizarTotalClientes() {
+    const e = document.getElementById('bus-total');
+    if (e) e.textContent = clientesIndice.length + ' clientes registrados';
+}
+
+function sugerirClientes() {
+    const q = normTxt(document.getElementById('buscador-cliente').value.trim());
+    const box = document.getElementById('sugerencias-cliente');
+    if (q.length < 3) { box.hidden = true; box.innerHTML = ''; return; }
+    const toks = q.split(/\s+/).filter(Boolean);
+    const res = clientesIndice.filter(c => {
+        const h = normTxt(c.nombre + ' ' + c.id + ' ' + c.cedula);
+        return toks.every(t => h.includes(t));
+    });
+    res.sort((a, b) => {
+        const an = normTxt(a.nombre).startsWith(q) ? 0 : 1, bn = normTxt(b.nombre).startsWith(q) ? 0 : 1;
+        return (an - bn) || String(a.nombre).localeCompare(String(b.nombre), 'es');
+    });
+    const top = res.slice(0, 8);
+    if (!top.length) { box.innerHTML = '<div class="bus-vacio">Sin resultados para “' + esc(q) + '”.</div>'; box.hidden = false; return; }
+    box.innerHTML = top.map(c =>
+        '<button type="button" class="bus-item" data-id="' + esc(c.id) + '"><b>' + esc(c.nombre || 'Sin nombre') + '</b><small>' +
+        esc(c.id) + (c.cedula ? ' · CI ' + esc(c.cedula) : '') + (c.rol === 'abogado' ? ' · abogado' : '') + '</small></button>'
+    ).join('') + (res.length > 8 ? '<div class="bus-mas">Mostrando 8 de ' + res.length + '. Escriba más letras para afinar.</div>' : '');
+    box.hidden = false;
+}
+
+function teclaBuscador(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const primero = document.querySelector('#sugerencias-cliente .bus-item');
+        if (primero) seleccionarClienteBuscador(primero.dataset.id);
+    }
+    if (e.key === 'Escape') { document.getElementById('sugerencias-cliente').hidden = true; }
+}
+
+function seleccionarClienteBuscador(id) {
+    const c = clientesIndice.find(x => x.id === id);
+    document.getElementById('buscador-cliente').value = c ? (c.nombre || id) : id;
+    document.getElementById('select-cargar-cliente').value = id;
+    document.getElementById('sugerencias-cliente').hidden = true;
+    cargarClienteEnFormulario();
+}
+
+function nuevoRegistroCliente() {
+    document.getElementById('buscador-cliente').value = '';
+    document.getElementById('select-cargar-cliente').value = '';
+    document.getElementById('sugerencias-cliente').hidden = true;
+    cargarClienteEnFormulario();
+}
+
+function avisoRapido(t) {
+    let e = document.getElementById('aviso-rapido');
+    if (!e) { e = document.createElement('div'); e.id = 'aviso-rapido'; document.body.appendChild(e); }
+    e.textContent = t; e.style.display = 'block';
+    clearTimeout(avisoRapido._t); avisoRapido._t = setTimeout(() => { e.style.display = 'none'; }, 3000);
+}
+
+/* ===================== PRUEBAS EN LA PESTAÑA SEGUIMIENTO ===================== */
+const TIPOS_PRUEBA = [
+    { v: 'Testimonial', et: 'Testimonial · persona particular', ic: '👤' },
+    { v: 'Testimonial experto', et: 'Testimonial · experto', ic: '🎓' },
+    { v: 'Documental', et: 'Documental', ic: '📄' },
+    { v: 'Experticia', et: 'Experticia (informe)', ic: '🔬' }
+];
+const ESTATUS_PRUEBA = ['Por evacuar', 'Por incorporar', 'Evacuada', 'Incorporada'];
+let monCliente = { usuario: '', datos: null, esAdmin: false };
+let monFiltro = 'todas', monEditando = null;
+
+function grupoPrueba(t) { return /^Testimonial/i.test(t || '') ? 'test' : 'doc'; }
+function pruebaCumplida(p) { return p.estatus === 'Evacuada' || p.estatus === 'Incorporada'; }
+function fmtFechaPr(f) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (f || ''); }
+function slugEst(s) { return 'e-' + normTxt(s || 'por evacuar').replace(/\s+/g, '-'); }
+
+function resumenPruebas(arr) {
+    const r = { all: { t: 0, ok: 0 }, test: { t: 0, ok: 0 }, doc: { t: 0, ok: 0 } };
+    arr.forEach(p => {
+        const g = grupoPrueba(p.tipo), ok = pruebaCumplida(p);
+        r.all.t++; r[g].t++;
+        if (ok) { r.all.ok++; r[g].ok++; }
+    });
+    return r;
+}
+
+function barraPrueba(titulo, x, cls) {
+    if (!x.t) return '<div class="pr-barra"><div class="pr-bt"><span>' + titulo + '</span><span>Sin pruebas</span></div><div class="pr-pista"><div class="pr-fill ' + cls + '" style="width:0%"></div></div></div>';
+    const pc = Math.round(x.ok * 100 / x.t);
+    return '<div class="pr-barra"><div class="pr-bt"><span>' + titulo + '</span><span>' + x.ok + ' de ' + x.t + ' · <b>' + pc + '%</b></span></div><div class="pr-pista"><div class="pr-fill ' + cls + '" style="width:' + pc + '%"></div></div></div>';
+}
+
+function renderizarMonitoreoPruebasTab3(d, esAdmin, usuario) {
+    d = d || {};
+    monCliente = { usuario: usuario || d.usuario || '', datos: d, esAdmin: !!esAdmin };
+    monEditando = null;
+    pintarPanelPruebas();
+}
+
+function formPrueba(ei, pi, p) {
+    p = p || {};
+    const tipos = TIPOS_PRUEBA.map(t => '<option value="' + t.v + '"' + (p.tipo === t.v ? ' selected' : '') + '>' + t.et + '</option>').join('');
+    const ests = ESTATUS_PRUEBA.map(s => '<option value="' + s + '"' + ((p.estatus || 'Por evacuar') === s ? ' selected' : '') + '>' + s + '</option>').join('');
+    return '<div class="pr-form" data-e="' + ei + '" data-p="' + pi + '">' +
+        '<label>Órgano de prueba (testigo, documento, experto…)</label><input type="text" class="pf-organo" maxlength="160" value="' + esc(p.organo || '') + '" placeholder="Ej: Testigo Juan Pérez / Acta de aprehensión">' +
+        '<label>Tipo de prueba</label><select class="pf-tipo">' + tipos + '</select>' +
+        '<label>Estatus</label><select class="pf-estatus">' + ests + '</select>' +
+        '<label>Fecha de evacuación o incorporación (opcional)</label><input type="date" class="pf-fecha" value="' + esc(p.fecha || '') + '">' +
+        '<label>Detalle o resultado</label><textarea class="pf-cuadro" placeholder="Qué se evacuó, qué declaró, qué resultó…">' + esc(p.cuadro || '') + '</textarea>' +
+        '<label>Anexo en PDF (opcional)</label><input type="file" class="pf-pdf" accept="application/pdf">' +
+        (p.pdfUrl ? '<small>Ya tiene un PDF adjunto; si sube otro, lo reemplaza.</small>' : '') +
+        '<div class="pr-acc"><button type="button" class="gd" data-a="guardar">💾 Guardar</button><button type="button" data-a="cancelar">Cancelar</button></div></div>';
+}
+
+function tarjetaPrueba(p, ei, pi, esAdmin) {
+    const tipo = TIPOS_PRUEBA.find(t => t.v === p.tipo) || { ic: '📄', et: p.tipo || 'Documental' };
+    const ok = pruebaCumplida(p);
+    let h = '<article class="pr-card ' + (ok ? 'ok' : 'pend') + '" data-e="' + ei + '" data-p="' + pi + '">';
+    h += '<div class="pr-top"><span class="pr-ic">' + tipo.ic + '</span><div class="pr-tt"><b>' + esc(p.organo || 'Sin descripción') + '</b><small>' + esc(tipo.et) + (p.fecha ? ' · ' + esc(fmtFechaPr(p.fecha)) : '') + '</small></div>' +
+        '<span class="pr-est ' + slugEst(p.estatus) + '">' + esc(p.estatus || 'Por evacuar') + '</span></div>';
+    if (p.cuadro) h += '<p class="pr-cuadro">' + esc(p.cuadro) + '</p>';
+    if (p.pdfUrl && /^https:\/\//.test(p.pdfUrl)) h += '<a class="pr-pdf" target="_blank" rel="noopener noreferrer" href="' + esc(p.pdfUrl) + '">📎 Ver anexo PDF</a>';
+    if (esAdmin) {
+        h += '<div class="pr-estados">' + ESTATUS_PRUEBA.map(s => '<button type="button" data-a="estatus" data-v="' + s + '" class="' + (p.estatus === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>';
+        h += '<div class="pr-acc"><button type="button" data-a="editar">✏️ Editar</button><button type="button" class="del" data-a="borrar">🗑 Quitar</button></div>';
+    }
+    return h + '</article>';
+}
+
+function filtroPruebaOk(p) {
+    if (monFiltro === 'test') return grupoPrueba(p.tipo) === 'test';
+    if (monFiltro === 'doc') return grupoPrueba(p.tipo) === 'doc';
+    if (monFiltro === 'pend') return !pruebaCumplida(p);
+    if (monFiltro === 'ok') return pruebaCumplida(p);
+    return true;
+}
+
+function pintarPanelPruebas() {
+    const box = document.getElementById('panel-pruebas'); if (!box) return;
+    const d = monCliente.datos || {}, esAdmin = monCliente.esAdmin;
+    const exps = Array.isArray(d.expedientes) ? d.expedientes : [];
+    if (!exps.length) {
+        box.innerHTML = esAdmin ? '<div class="pr-vacio">⚖️ Busque y cargue un cliente en la pestaña 🛠️ Admin para ver y gestionar sus pruebas aquí.</div>' : '';
+        return;
+    }
+    const visibles = exps.map((exp, ei) => ({ exp: exp, ei: ei, pruebas: Array.isArray(exp.pruebasJuicio) ? exp.pruebasJuicio : [] }))
+        .filter(x => esAdmin || x.pruebas.length || x.exp.fase === 'Juicio');
+    if (!visibles.length) { box.innerHTML = ''; return; }
+    const hayPruebas = visibles.some(x => x.pruebas.length);
+    let html = '';
+    if (hayPruebas) {
+        html += '<div class="pr-chips">' + [['todas', 'Todas'], ['test', 'Testimoniales'], ['doc', 'Documentales'], ['pend', 'Pendientes'], ['ok', 'Cumplidas']]
+            .map(c => '<button type="button" class="pr-chip' + (monFiltro === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + '</button>').join('') + '</div>';
+    }
+    visibles.forEach(x => {
+        const exp = x.exp, ei = x.ei, pruebas = x.pruebas, r = resumenPruebas(pruebas);
+        html += '<section class="pr-exp"><div class="pr-head"><div><b>⚖️ Pruebas · ' + esc(exp.numExpediente ? 'Expediente ' + exp.numExpediente : 'Expediente #' + (ei + 1)) + '</b><small>Fase: ' + esc(exp.fase || '—') + (exp.tipoTribunal ? ' · ' + esc(exp.tipoTribunal) : '') + '</small></div></div>';
+        html += barraPrueba('Progreso general', r.all, 'g') + barraPrueba('Testimoniales (particulares y expertos)', r.test, 't') + barraPrueba('Documentales (documentos, experticias y demás)', r.doc, 'd');
+        if (esAdmin && monEditando && monEditando.e === ei && monEditando.p === -1) html += formPrueba(ei, -1, {});
+        if (!pruebas.length && !(monEditando && monEditando.e === ei)) {
+            html += '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">' + (esAdmin ? 'Aún no hay pruebas. Toque “Agregar prueba”.' : 'Aún no hay pruebas registradas.') + '</div>';
+        }
+        [['test', '👥 Testimoniales'], ['doc', '📄 Documentales']].forEach(g => {
+            const lista = pruebas.map((p, pi) => ({ p: p, pi: pi })).filter(o => grupoPrueba(o.p.tipo) === g[0] && filtroPruebaOk(o.p));
+            if (!lista.length) return;
+            html += '<div class="pr-sub">' + g[1] + ' (' + lista.length + ')</div>';
+            lista.forEach(o => {
+                if (esAdmin && monEditando && monEditando.e === ei && monEditando.p === o.pi) html += formPrueba(ei, o.pi, o.p);
+                else html += tarjetaPrueba(o.p, ei, o.pi, esAdmin);
+            });
+        });
+        if (esAdmin) html += '<button type="button" class="pr-nueva" data-a="nueva" data-e="' + ei + '">➕ Agregar prueba</button>';
+        html += '</section>';
+    });
+    box.innerHTML = html;
+}
+
+function sincronizarPruebasEnFormulario(ei, arr) {
+    const cards = document.querySelectorAll('#contenedor-expedientes-dinamicos .expediente-card');
+    if (cards[ei]) cards[ei].dataset.pruebas = JSON.stringify(arr);
+}
+
+async function persistirPruebas(ei, arr) {
+    const u = monCliente.usuario;
+    if (!u) { alert('No se pudo identificar al cliente. Cárguelo de nuevo desde la pestaña Admin.'); return false; }
+    try {
+        await db.ref('portal_independiente/' + u + '/expedientes/' + ei + '/pruebasJuicio').set(arr);
+        monCliente.datos.expedientes[ei].pruebasJuicio = arr;
+        sincronizarPruebasEnFormulario(ei, arr);
+        monEditando = null; pintarPanelPruebas();
+        return true;
+    } catch (e) { alert('No se pudo guardar: ' + e.message); return false; }
+}
+
+async function guardarPruebaForm(form, btn) {
+    const ei = +form.dataset.e, pi = +form.dataset.p;
+    const exp = monCliente.datos.expedientes[ei];
+    const arr = Array.isArray(exp.pruebasJuicio) ? exp.pruebasJuicio.slice() : [];
+    const prev = pi >= 0 ? (arr[pi] || {}) : {};
+    const p = {
+        organo: form.querySelector('.pf-organo').value.trim(),
+        tipo: form.querySelector('.pf-tipo').value,
+        estatus: form.querySelector('.pf-estatus').value,
+        fecha: form.querySelector('.pf-fecha').value || '',
+        cuadro: form.querySelector('.pf-cuadro').value.trim(),
+        pdfUrl: prev.pdfUrl || ''
+    };
+    if (!p.organo) { alert('Escriba el nombre o la descripción de la prueba.'); return; }
+    const file = form.querySelector('.pf-pdf').files[0];
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    if (file) {
+        try {
+            const ref = firebase.storage().ref('documentos_clientes/prueba_' + Date.now() + '_' + file.name);
+            const snap = await ref.put(file);
+            p.pdfUrl = await snap.ref.getDownloadURL();
+        } catch (e) { alert('No se pudo subir el PDF (' + e.message + '). Se guarda la prueba sin el archivo nuevo.'); }
+    }
+    if (pi >= 0) arr[pi] = p; else arr.push(p);
+    const ok = await persistirPruebas(ei, arr);
+    if (!ok) { btn.disabled = false; btn.textContent = '💾 Guardar'; } else avisoRapido('✅ Prueba guardada');
+}
+
+function prClick(ev) {
+    const chip = ev.target.closest('.pr-chip[data-f]');
+    if (chip) { monFiltro = chip.dataset.f; pintarPanelPruebas(); return; }
+    const b = ev.target.closest('button[data-a]'); if (!b || !monCliente.esAdmin) return;
+    const a = b.dataset.a;
+    if (a === 'nueva') { monEditando = { e: +b.dataset.e, p: -1 }; pintarPanelPruebas(); return; }
+    if (a === 'cancelar') { monEditando = null; pintarPanelPruebas(); return; }
+    if (a === 'guardar') { guardarPruebaForm(b.closest('.pr-form'), b); return; }
+    const card = b.closest('.pr-card'); if (!card) return;
+    const ei = +card.dataset.e, pi = +card.dataset.p;
+    const exp = monCliente.datos.expedientes[ei];
+    const arr = Array.isArray(exp.pruebasJuicio) ? exp.pruebasJuicio.slice() : [];
+    if (a === 'editar') { monEditando = { e: ei, p: pi }; pintarPanelPruebas(); return; }
+    if (a === 'estatus') { arr[pi] = Object.assign({}, arr[pi], { estatus: b.dataset.v }); persistirPruebas(ei, arr); return; }
+    if (a === 'borrar') { if (confirm('¿Quitar esta prueba?')) { arr.splice(pi, 1); persistirPruebas(ei, arr); } }
+}
+
+(function () {
+    const panel = document.getElementById('panel-pruebas');
+    if (panel) panel.onclick = prClick;
+    const box = document.getElementById('sugerencias-cliente');
+    if (box) box.onclick = e => { const it = e.target.closest('.bus-item'); if (it) seleccionarClienteBuscador(it.dataset.id); };
+    document.addEventListener('click', e => { if (!e.target.closest('#buscador-cliente') && !e.target.closest('#sugerencias-cliente')) { const b = document.getElementById('sugerencias-cliente'); if (b) b.hidden = true; } });
+})();
 </script>
 
 </body>
