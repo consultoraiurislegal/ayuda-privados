@@ -174,6 +174,14 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .cq-eq .cq-acciones{margin:6px 0 0}
 .cq-form input{width:100%;padding:11px;margin-bottom:8px;border:1px solid #cfd8dc;border-radius:10px;box-sizing:border-box;font-size:16px}
 .cq-ayuda{font-size:.8em;color:#607d8b;margin:6px 0 10px}
+
+#btn-tab-moderacion{display:none;background:#fff3e0;color:#e65100}
+#btn-tab-moderacion.active{background:var(--primary);color:#fff}
+.mod-card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.mod-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.mod-card small{color:#78909c}
+.mod-card textarea,.mod-card input{width:100%;box-sizing:border-box;border:1px solid #cfd8dc;border-radius:10px;padding:10px;font:inherit;font-size:15px;margin:6px 0}
+.mod-card textarea{min-height:90px;resize:vertical}
 </style>
 </head>
 <body>
@@ -276,6 +284,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <button class="tab-btn" id="btn-tab-computos" onclick="cambiarPestaña(event, 'tab-computos')">⚖️ Cómputos</button>
             <button class="tab-btn" id="btn-tab-monitoreo" onclick="cambiarPestaña(event, 'tab-monitoreo')">📊 Seguimiento</button>
             <button class="tab-btn" id="btn-tab-consultas" onclick="cambiarPestaña(event, 'tab-consultas')">💬 Consultas</button>
+            <button class="tab-btn" id="btn-tab-moderacion" onclick="cambiarPestaña(event, 'tab-moderacion')">✅ Moderación</button>
             <button class="tab-btn" id="btn-tab-admin" onclick="cambiarPestaña(event, 'tab-admin')">🛠️ Admin</button>
         </div>
 
@@ -340,6 +349,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <div id="cq-lista-vista">
                 <div class="cq-top">
                     <h4>💬 Consultas del chat</h4>
+                    <button class="cq-sonido" onclick="escanearConsultas(true)" title="Actualizar lista" style="margin-left:auto">🔄</button>
                     <button class="cq-sonido" id="cq-btn-sonido" onclick="alternarSonido()" title="Activar o silenciar avisos">🔔</button>
                 </div>
                 <div class="cq-chips" id="cq-chips">
@@ -347,8 +357,14 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                     <button class="cq-chip" data-f="sin">Sin asignar</button>
                     <button class="cq-chip" data-f="asig">Asignadas</button>
                 </div>
+                <div class="cq-ayuda" id="cq-diag"></div>
                 <div id="cq-lista"><div class="cq-vacio">Cargando consultas…</div></div>
 
+
+                <details class="acordeon" id="sol-box" style="display:none">
+                    <summary><span>💻 Solicitudes de apps y páginas <span class="cq-badge" id="sol-badge" style="display:none">0</span></span></summary>
+                    <div class="acordeon-body"><div id="sol-lista"><div class="cq-vacio">Sin solicitudes.</div></div></div>
+                </details>
                 <details class="acordeon" id="cq-equipo-box" style="display:none">
                     <summary>👥 Equipo de abogados y avisos</summary>
                     <div class="acordeon-body">
@@ -393,6 +409,17 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
         </div>
 
         <div id="cq-toast" onclick="abrirDesdeToast()"></div>
+
+        <!-- PESTAÑA: MODERACIÓN DE TESTIMONIOS -->
+        <div id="tab-moderacion" class="tab-content">
+            <div class="cq-top"><h4>✅ Moderación de testimonios</h4></div>
+            <p class="cq-ayuda">Lo que se publica aquí aparece en "Lo que dicen nuestros clientes" del index, con el más reciente primero. Solo se muestra lo que tú apruebes.</p>
+            <div class="cq-chips" id="mod-chips">
+                <button class="cq-chip on" data-v="pend">Pendientes</button>
+                <button class="cq-chip" data-v="pub">Publicados</button>
+            </div>
+            <div id="mod-lista"><div class="cq-vacio">Cargando…</div></div>
+        </div>
 
         <!-- PESTAÑA 4: PANEL DE ADMINISTRADOR -->
         <div id="tab-admin" class="tab-content">
@@ -1161,7 +1188,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
         localStorage.setItem('portal_rol', 'abogado');
         document.getElementById('titulo-usuario').innerText = 'Panel de Abogado';
         document.getElementById('subtitulo-rol').innerText = (datos.nombreCliente || usuario);
-        ['btn-tab-info', 'btn-tab-computos', 'btn-tab-monitoreo', 'btn-tab-admin'].forEach(i => document.getElementById(i).style.display = 'none');
+        ['btn-tab-info', 'btn-tab-computos', 'btn-tab-monitoreo', 'btn-tab-admin', 'btn-tab-moderacion'].forEach(i => document.getElementById(i).style.display = 'none');
         iniciarPanelConsultas(usuario, datos, false);
         return;
     }
@@ -1181,6 +1208,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
             cargarListaCuentasAdmin();
             cargarRegistroVisitasAdmin();
             iniciarPanelConsultas(usuario, datos, true);
+            iniciarModeracion();
             acordeonizarAdmin();
         } else {
             btnTabAdmin.style.display = 'none';
@@ -2000,6 +2028,7 @@ const RESPUESTAS_RAPIDAS = [
 
 let cqYo = { usuario: '', nombre: '', admin: false };
 let cqResumen = {}, cqPrev = null, cqEquipo = {}, cqIniciado = false;
+let cqRes = {}, cqLeg = {}, cqLegRefs = {}, cqListoRes = false, cqListoLeg = false;
 let cqCid = null, cqMsgRef = null, cqFiltro = 'todas', cqSonido = true;
 let cqToastCid = null, cqToastTimer = null, audioCtx = null, botUser = null;
 
@@ -2049,11 +2078,26 @@ function iniciarPanelConsultas(usuario, datos, esAdmin) {
     document.addEventListener('click', initAudio);
 
     db.ref('config_iuris/abogados').on('value', s => { cqEquipo = s.val() || {}; renderEquipo(); if (cqCid) pintarCabecera(); }, () => { });
-    db.ref('consultas_resumen').on('value', s => {
-        const nuevo = s.val() || {};
+    db.ref('consultas_resumen').on('value', s => { cqRes = s.val() || {}; cqListoRes = true; cqRecalcular(); }, err => {
+        cqRes = {}; cqListoRes = true;
+        cqDiag('⚠️ No se puede leer "consultas_resumen" (' + ((err && err.message) || 'sin permiso') + '). Se leen los chats directamente.');
+        cqRecalcular();
+    });
+    escanearConsultas();
+    setInterval(escanearConsultas, 60000);
+    if (esAdmin) { cqEl('sol-box').style.display = 'block'; iniciarSolicitudes(); }
+}
+
+function cqDiag(t) { const e = cqEl('cq-diag'); if (e) e.textContent = t; }
+
+/* Junta el resumen (si existe) con la lectura directa de consultas_privadas */
+function cqRecalcular() {
+    const m = Object.assign({}, cqLeg, cqRes);
+    cqResumen = m;
+    if (cqListoRes && cqListoLeg) {
         if (cqPrev) {
-            Object.keys(nuevo).forEach(cid => {
-                const r = nuevo[cid], p = cqPrev[cid];
+            Object.keys(m).forEach(cid => {
+                const r = m[cid], p = cqPrev[cid];
                 if (!cqVisible(r)) return;
                 const cambio = !p || (r.ultimoTs || 0) > (p.ultimoTs || 0);
                 if (cambio && r.ultimoEmisor === 'Familiar') {
@@ -2062,13 +2106,86 @@ function iniciarPanelConsultas(usuario, datos, esAdmin) {
                 }
             });
         }
-        cqPrev = nuevo; cqResumen = nuevo;
-        if (cqCid && !nuevo[cqCid]) { volverALista(); }
-        else if (cqCid) pintarCabecera();
-        renderLista(); actualizarBadge();
-    }, err => {
-        cqEl('cq-lista').innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer las consultas.<br><small>' + esc(err && err.message) + '</small><br><small>Revisa las reglas de Firebase para "consultas_resumen".</small></div>';
+        cqPrev = m;
+    }
+    if (cqCid && !m[cqCid]) { volverALista(); return; }
+    if (cqCid) pintarCabecera();
+    renderLista(); actualizarBadge();
+}
+
+async function escanearConsultas(manual) {
+    try {
+        if (manual) Object.keys(cqLegRefs).forEach(k => { if (cqLegRefs[k] === false) delete cqLegRefs[k]; });
+        const base = firebase.app().options.databaseURL.replace(/\/$/, '');
+        let keys = null, motivoErr = '';
+        for (const ruta of ['consultas_privadas', 'base_contactos']) {
+            try {
+                const j = await (await fetch(base + '/' + ruta + '.json?shallow=true')).json();
+                if (j && j.error) { motivoErr = j.error; continue; }
+                keys = Object.keys(j || {}).filter(k => /^CONSULTA_/.test(k)); break;
+            } catch (e) { motivoErr = e.message; }
+        }
+        if (keys === null) {
+            cqDiag('⚠️ No se pudo listar los chats (' + motivoErr + '). Las reglas de Firebase no permiten leer la lista; solo aparecerán los chats nuevos que lleguen al resumen.');
+            cqListoLeg = true; cqRecalcular(); return;
+        }
+        keys.sort(); keys = keys.slice(-40);
+        for (const cid of keys) { if (cqLegRefs[cid] === undefined) await vincularChat(cid); }
+        cqListoLeg = true;
+        cqDiag('✔ ' + Object.keys(cqResumen).length + ' conversaciones · actualizado ' + new Date().toLocaleTimeString());
+        cqRecalcular();
+    } catch (e) { cqListoLeg = true; cqDiag('⚠️ ' + e.message); cqRecalcular(); }
+}
+
+async function vincularChat(cid) {
+    const base = db.ref('consultas_privadas/' + cid);
+    const leer = p => base.child(p).once('value').then(s => s.val()).catch(() => null);
+    const [cliente, motivo, ts, estado, an, au] = await Promise.all(['cliente', 'motivo', 'timestamp', 'estado', 'abogadoNombre', 'abogadoUsuario'].map(leer));
+    if (!cliente) { cqLegRefs[cid] = false; return; }
+    const tel = await db.ref('base_contactos/' + cid + '/telefono').once('value').then(s => s.val()).catch(() => null);
+    cqLeg[cid] = { cliente: cliente, motivo: motivo || '', telefono: tel || '', timestamp: ts || 0, estado: estado || 'pendiente', abogadoNombre: an || null, abogadoUsuario: au || null, ultimoTs: ts || 0, ultimoEmisor: '', ultimoTexto: '' };
+    const q = base.child('mensajes').limitToLast(1); let primera = true;
+    q.on('value', s => {
+        s.forEach(x => {
+            const m = x.val() || {}, r = cqLeg[cid]; if (!r) return;
+            r.ultimoEmisor = m.emisor || '';
+            r.ultimoTexto = m.tipo === 'audio' ? '🎤 Nota de voz' : m.tipo === 'imagen' ? '🖼️ Imagen' : m.tipo === 'archivo' ? '📄 ' + (m.nombreArchivo || 'Archivo') : String(m.texto || '').slice(0, 120);
+            r.ultimoTs = m.ts || (primera ? (ts || 0) : Date.now());
+        });
+        primera = false; cqRecalcular();
     });
+    cqLegRefs[cid] = q;
+}
+
+/* ---------- Solicitudes de apps y páginas (formulario del index) ---------- */
+let solData = {};
+function iniciarSolicitudes() {
+    cqEl('sol-lista').onclick = solClick;
+    db.ref('solicitudes_apps').on('value', s => { solData = s.val() || {}; renderSol(); }, err => {
+        cqEl('sol-lista').innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer: ' + esc(err && err.message) + '<br><small>Revisa las reglas de Firebase para "solicitudes_apps".</small></div>';
+    });
+}
+function renderSol() {
+    const box = cqEl('sol-lista'); if (!box) return;
+    const items = Object.keys(solData).map(k => Object.assign({ id: k }, solData[k])).sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
+    const nuevas = items.filter(t => t.estado !== 'atendida').length;
+    const bd = cqEl('sol-badge'); if (bd) { bd.textContent = nuevas; bd.style.display = nuevas ? 'inline-flex' : 'none'; }
+    if (!items.length) { box.innerHTML = '<div class="cq-vacio">Sin solicitudes por ahora.</div>'; return; }
+    box.innerHTML = items.map(t => {
+        const d = soloDigitos(t.telefono), ok = t.estado === 'atendida';
+        const wa = d.length >= 10 ? '<a class="cq-wa" target="_blank" rel="noopener" href="https://wa.me/' + d + '?text=' + encodeURIComponent('Hola, le escribe Consultora Iuris sobre su solicitud de aplicación o página web. ¿Podemos conversar los detalles?') + '">📲 WhatsApp</a>' : '';
+        return '<div class="mod-card" data-id="' + esc(t.id) + '"><div class="mod-top"><b>' + esc(t.correo || '') + '</b>' + (ok ? '<span class="cq-pill asig">Atendida</span>' : '<span class="cq-pill pend">Nueva</span>') + '</div>' +
+            '<small>' + esc(t.telefono || '') + ' · ' + esc(cqHora(t.fecha)) + '</small>' +
+            '<p style="margin:8px 0;white-space:pre-wrap">' + esc(t.descripcion || '') + '</p>' +
+            '<div class="cq-acciones">' + wa + '<a href="mailto:' + esc(t.correo || '') + '">✉️ Correo</a>' +
+            '<button class="cq-gris" data-a="estado">' + (ok ? '↩ Reabrir' : '✔ Atendida') + '</button><button class="cq-del" data-a="borrar">🗑</button></div></div>';
+    }).join('');
+}
+function solClick(e) {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const id = b.closest('.mod-card').dataset.id, t = solData[id]; if (!t) return;
+    if (b.dataset.a === 'estado') db.ref('solicitudes_apps/' + id).update({ estado: t.estado === 'atendida' ? 'nueva' : 'atendida' });
+    if (b.dataset.a === 'borrar' && confirm('¿Eliminar esta solicitud?')) db.ref('solicitudes_apps/' + id).remove();
 }
 
 /* ---------- Lista ---------- */
@@ -2162,7 +2279,8 @@ function asignarConsulta() {
     if (tel.length < 10) { alert('Ese abogado no tiene WhatsApp válido. Edítalo en "Equipo de abogados".'); return; }
     const nombre = a.nombre.replace(/ \(yo\)$/, '');
     db.ref('consultas_privadas/' + cqCid).update({ abogadoNombre: nombre, abogadoTelefono: tel, abogadoId: a.id, abogadoUsuario: a.usuarioPortal || '', abogadoChatId: a.telegramChatId || '', estado: 'asignada' });
-    db.ref('consultas_resumen/' + cqCid).update({ abogadoNombre: nombre, abogadoId: a.id, abogadoUsuario: a.usuarioPortal || '', estado: 'asignada' });
+    db.ref('consultas_resumen/' + cqCid).update({ abogadoNombre: nombre, abogadoId: a.id, abogadoUsuario: a.usuarioPortal || '', estado: 'asignada' }).catch(() => { });
+    if (cqLeg[cqCid]) { Object.assign(cqLeg[cqCid], { abogadoNombre: nombre, abogadoUsuario: a.usuarioPortal || '', estado: 'asignada' }); cqRecalcular(); }
     if (a.id !== 'yo') {
         if (a.telegramChatId) {
             tgSend(a.telegramChatId, '📌 Se te asignó una consulta\n👤 ' + (r.cliente || '') + '\n📌 ' + (r.motivo || '') + '\n📞 ' + (r.telefono || 'No indicado') + '\nEntra al portal > Consultas para responder el chat.');
@@ -2175,12 +2293,16 @@ function asignarConsulta() {
 function quitarAsignacion() {
     if (!cqCid || !confirm('¿Quitar la asignación? Los avisos volverán a llegarte a ti.')) return;
     db.ref('consultas_privadas/' + cqCid).update({ abogadoNombre: null, abogadoTelefono: null, abogadoId: null, abogadoUsuario: null, abogadoChatId: null, estado: 'pendiente' });
-    db.ref('consultas_resumen/' + cqCid).update({ abogadoNombre: null, abogadoId: null, abogadoUsuario: null, estado: 'pendiente' });
+    db.ref('consultas_resumen/' + cqCid).update({ abogadoNombre: null, abogadoId: null, abogadoUsuario: null, estado: 'pendiente' }).catch(() => { });
+    if (cqLeg[cqCid]) { Object.assign(cqLeg[cqCid], { abogadoNombre: null, abogadoUsuario: null, estado: 'pendiente' }); cqRecalcular(); }
 }
 function cerrarYEliminar() {
     if (!cqCid || !confirm('Se eliminará la conversación completa (secreto profesional). Esto no se puede deshacer. ¿Continuar?')) return;
     const cid = cqCid;
+    if (cqLegRefs[cid] && cqLegRefs[cid].off) cqLegRefs[cid].off();
+    cqLegRefs[cid] = false; delete cqLeg[cid]; delete cqRes[cid];
     volverALista();
+    cqRecalcular();
     db.ref('consultas_privadas/' + cid).remove();
     db.ref('consultas_resumen/' + cid).remove();
 }
@@ -2268,6 +2390,7 @@ function alertarNueva(cid, r, esNueva) {
 }
 function abrirDesdeToast() {
     cqEl('cq-toast').style.display = 'none';
+    if (cqToastCid === '__mod') { cambiarPestaña({ currentTarget: cqEl('btn-tab-moderacion') }, 'tab-moderacion'); return; }
     if (!cqToastCid) return;
     cambiarPestaña({ currentTarget: cqEl('btn-tab-consultas') }, 'tab-consultas');
     abrirConsulta(cqToastCid);
@@ -2287,6 +2410,91 @@ function acordeonizarAdmin() {
         while (sec.firstChild) body.appendChild(sec.firstChild);
         det.append(sm, body); sec.replaceWith(det);
     });
+}
+
+/* ===================== MODERACIÓN DE TESTIMONIOS ===================== */
+const REL_TXT = { actual: 'Cliente actual', ex: 'Excliente', chat: 'Consulta por chat' };
+let modIniciado = false, modPend = null, modPub = {}, modVista = 'pend', modSucio = false;
+
+function iniciarModeracion() {
+    if (modIniciado) return; modIniciado = true;
+    const b = cqEl('btn-tab-moderacion'); b.style.display = 'block';
+    b.innerHTML = '✅ Moderación <span class="cq-badge" id="mod-badge" style="display:none">0</span>';
+    cqEl('mod-chips').onclick = e => { const bt = e.target.closest('.cq-chip'); if (!bt) return; modVista = bt.dataset.v; document.querySelectorAll('#mod-chips .cq-chip').forEach(c => c.classList.toggle('on', c === bt)); renderMod(true); };
+    cqEl('mod-lista').onclick = modClick;
+    cqEl('mod-lista').addEventListener('focusout', () => { if (modSucio) setTimeout(() => { if (!cqEl('mod-lista').contains(document.activeElement)) renderMod(true); }, 150); });
+    db.ref('sitio/testimonios_pendientes').on('value', s => {
+        const nuevo = s.val() || {};
+        if (modPend !== null) {
+            const antes = Object.keys(modPend).length, ahora = Object.keys(nuevo).length;
+            if (ahora > antes) {
+                beep();
+                try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { }
+                const t = cqEl('cq-toast'); t.textContent = '⭐ Nuevo testimonio por moderar'; t.style.display = 'block'; cqToastCid = '__mod';
+                clearTimeout(cqToastTimer); cqToastTimer = setTimeout(() => { t.style.display = 'none'; }, 7000);
+            }
+        }
+        modPend = nuevo; renderMod();
+    }, modError);
+    db.ref('sitio/testimonios').on('value', s => { modPub = s.val() || {}; renderMod(); }, modError);
+}
+function modError(err) {
+    cqEl('mod-lista').innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer los testimonios.<br><small>' + esc(err && err.message) + '</small><br><small>Revisa las reglas de Firebase para "sitio".</small></div>';
+}
+function modEstrellas(n) { return '⭐'.repeat(Math.min(5, Math.max(1, +n || 5))); }
+function renderMod(forzar) {
+    const box = cqEl('mod-lista'); if (!box) return;
+    const lista = [];
+    const ya = box.contains(document.activeElement) && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
+    const pend = Object.keys(modPend || {}).map(k => Object.assign({ id: k }, modPend[k])).sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
+    const pub = Object.keys(modPub || {}).map((k, i) => Object.assign({ id: k, _i: i }, modPub[k])).sort((a, b) => ((b.fechaPub || b.fecha || 0) - (a.fechaPub || a.fecha || 0)) || (b._i - a._i));
+    const bd = cqEl('mod-badge'); if (bd) { bd.textContent = pend.length; bd.style.display = pend.length ? 'inline-flex' : 'none'; }
+    const chips = document.querySelectorAll('#mod-chips .cq-chip');
+    if (chips.length) { chips[0].textContent = 'Pendientes (' + pend.length + ')'; chips[1].textContent = 'Publicados (' + pub.length + ')'; }
+    if (ya && !forzar) { modSucio = true; return; }
+    modSucio = false;
+    const items = modVista === 'pend' ? pend : pub;
+    if (!items.length) { box.innerHTML = '<div class="cq-vacio">' + (modVista === 'pend' ? '✅ No hay testimonios por moderar.' : 'Aún no hay testimonios publicados.') + '</div>'; return; }
+    box.innerHTML = items.map(t => {
+        const rel = REL_TXT[t.relacion] ? '<span class="cq-pill asig">' + esc(REL_TXT[t.relacion]) + '</span>' : '';
+        const cab = '<div class="mod-top"><b>' + esc(t.autor || 'Cliente') + '</b>' + rel + '</div><div>' + modEstrellas(t.estrellas) + ' <small>' + esc(cqHora(t.fechaPub || t.fecha)) + '</small></div>';
+        if (modVista === 'pend') {
+            return '<div class="mod-card" data-id="' + esc(t.id) + '">' + cab +
+                '<textarea class="mod-txt" maxlength="600">' + esc(t.texto || '') + '</textarea>' +
+                '<input class="mod-resp" placeholder="Respuesta pública de Consultora Iuris (opcional)">' +
+                '<div class="cq-acciones"><button data-a="pub">✅ Publicar</button><button class="cq-del" data-a="rech">❌ Rechazar</button></div></div>';
+        }
+        return '<div class="mod-card" data-id="' + esc(t.id) + '">' + cab +
+            '<p style="margin:6px 0">“' + esc(t.texto || '') + '”</p>' +
+            '<input class="mod-resp" placeholder="Respuesta pública (opcional)" value="' + esc(t.respuesta || '') + '">' +
+            '<input class="mod-vid" placeholder="Enlace https de entrevista en video (opcional)" value="' + esc(t.video || '') + '">' +
+            '<div class="cq-acciones"><button data-a="guardar">💾 Guardar</button><button class="cq-gris" data-a="despub">🙈 Despublicar</button></div></div>';
+    }).join('');
+}
+function modClick(e) {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const card = b.closest('.mod-card'), id = card.dataset.id, a = b.dataset.a;
+    const falla = err => alert('No se pudo completar: ' + err.message + '\nRevisa las reglas de Firebase para "sitio".');
+    if (a === 'pub') {
+        const p = modPend[id]; if (!p) return;
+        const texto = card.querySelector('.mod-txt').value.trim(), resp = card.querySelector('.mod-resp').value.trim();
+        if (texto.length < 5) { alert('El texto es muy corto.'); return; }
+        const data = { autor: p.autor || 'Cliente', texto: texto, estrellas: +p.estrellas || 5, relacion: p.relacion || '', fecha: p.fecha || Date.now(), fechaPub: Date.now() };
+        if (resp) data.respuesta = resp;
+        db.ref('sitio/testimonios').push(data).then(() => db.ref('sitio/testimonios_pendientes/' + id).remove()).catch(falla);
+    }
+    if (a === 'rech') { if (confirm('¿Rechazar y eliminar este testimonio? No se puede deshacer.')) db.ref('sitio/testimonios_pendientes/' + id).remove().catch(falla); }
+    if (a === 'guardar') {
+        const resp = card.querySelector('.mod-resp').value.trim(), vid = card.querySelector('.mod-vid').value.trim();
+        if (vid && !vid.startsWith('https://')) { alert('El enlace del video debe empezar por https://'); return; }
+        db.ref('sitio/testimonios/' + id).update({ respuesta: resp || null, video: vid || null }).then(() => alert('Guardado.')).catch(falla);
+    }
+    if (a === 'despub') {
+        const t = modPub[id]; if (!t) return;
+        if (!confirm('¿Quitarlo del index? Volverá a pendientes.')) return;
+        db.ref('sitio/testimonios_pendientes').push({ autor: t.autor || 'Cliente', texto: t.texto || '', estrellas: +t.estrellas || 5, relacion: t.relacion || '', fecha: t.fecha || Date.now() })
+            .then(() => db.ref('sitio/testimonios/' + id).remove()).catch(falla);
+    }
 }
 </script>
 
