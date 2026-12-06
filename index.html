@@ -216,6 +216,9 @@ function enviarOp(){
     .catch(()=>alert('No se pudo enviar. Intente de nuevo.'));
 }
 
+const TG_TOKEN='8017218933:AAEyBytMfs9MQ4avkjquRR1gOuKp-K4RDk8',TG_DUENO='8377293331',COPIAR_AL_DUENO=false;
+function tg(chat,txt){if(!chat)return;try{fetch('https://api.telegram.org/bot'+TG_TOKEN+'/sendMessage?chat_id='+encodeURIComponent(chat)+'&text='+encodeURIComponent(String(txt).slice(0,900))).catch(function(){})}catch(e){}}
+let consulta=null,ultNotif=0;
 let cid=localStorage.getItem('id_consulta_activa'),rec,chunks=[],grab=false;
 function abrirChat(){$('chat').classList.add('on');gtag('event','click_consulta_abogado');if(cid)montar()}
 function fuente(){try{return document.referrer?new URL(document.referrer).hostname:'directo'}catch(e){return'directo'}}
@@ -226,6 +229,8 @@ function iniciar(){
   cid='CONSULTA_'+Date.now();localStorage.setItem('id_consulta_activa',cid);
   db.ref('consultas_privadas/'+cid).set({cliente:n,motivo:m,timestamp:Date.now(),estado:'pendiente'});
   db.ref('base_contactos/'+cid).set({nombre:n,telefono:t,motivo:m,fecha_registro:Date.now(),chat_id:cid,fuente:fuente()});
+  db.ref('consultas_resumen/'+cid).set({cliente:n,motivo:m,telefono:t,timestamp:Date.now(),estado:'pendiente',ultimoTs:Date.now(),ultimoEmisor:'Familiar',ultimoTexto:'Nueva consulta: '+m});
+  tg(TG_DUENO,'\u{1F195} Nueva consulta en el chat\n\u{1F464} '+n+'\n\u{1F4CC} '+m+'\n\u{1F4DE} '+t);
   gtag('event','inicio_chat');montar();
 }
 function montar(){
@@ -233,7 +238,7 @@ function montar(){
   const r=db.ref('consultas_privadas/'+cid);
   r.on('value',s=>{
     if(!s.exists()){localStorage.removeItem('id_consulta_activa');alert('Por su seguridad y el secreto profesional, el chat fue cerrado y la información eliminada.');location.reload();return}
-    const d=s.val();
+    const d=s.val();consulta=d;
     if(d.abogadoNombre&&d.abogadoTelefono){
       $('asig').textContent='🤝 Su caso fue asignado a: '+d.abogadoNombre;
       const a=$('wa2');a.hidden=false;a.style.display='block';a.textContent='Continuar por WhatsApp con '+d.abogadoNombre;
@@ -247,7 +252,13 @@ function montar(){
     else b.append(d.texto||'');
     $('msgs').appendChild(b);$('msgs').scrollTop=$('msgs').scrollHeight});
 }
-function envia(o){if(cid)db.ref('consultas_privadas/'+cid+'/mensajes').push(Object.assign({emisor:'Familiar',fecha:new Date().toLocaleTimeString()},o))}
+function envia(o){if(!cid)return;const ts=Date.now();
+  db.ref('consultas_privadas/'+cid+'/mensajes').push(Object.assign({emisor:'Familiar',fecha:new Date().toLocaleTimeString(),ts:ts},o));
+  const pv=o.tipo==='audio'?'\u{1F3A4} Nota de voz':o.tipo==='imagen'?'\u{1F5BC} Imagen':o.tipo==='archivo'?'\u{1F4C4} '+(o.nombreArchivo||'Archivo'):(o.texto||'').slice(0,120);
+  db.ref('consultas_resumen/'+cid).update({ultimoTs:ts,ultimoEmisor:'Familiar',ultimoTexto:pv});
+  if(ts-ultNotif>6000){ultNotif=ts;const c=consulta||{},nom=c.cliente||'Cliente';
+    tg(c.abogadoChatId||TG_DUENO,'\u{1F4AC} '+nom+(c.abogadoNombre?' (caso de '+c.abogadoNombre+')':'')+': '+pv);
+    if(c.abogadoChatId&&COPIAR_AL_DUENO&&c.abogadoChatId!==TG_DUENO)tg(TG_DUENO,'\u{1F4AC} '+nom+' \u2192 '+c.abogadoNombre+': '+pv)}}
 function enviar(){const t=$('txt').value.trim();if(t){envia({tipo:'texto',texto:t});$('txt').value=''}}
 function adjuntar(e){const f=e.target.files[0];if(!f)return;
   if(f.size>1500000){alert('El archivo es muy pesado (máximo 1.5 MB).');return}
