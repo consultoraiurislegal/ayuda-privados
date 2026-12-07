@@ -275,6 +275,37 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .ex-prox2{font-size:.85em;color:#455a64;margin:0 0 10px}
 .pr-card.des{border-left-color:#b0bec5;opacity:.75}
 .e-desistida{background:#eceff1;color:#546e7a}
+
+/* ===================== VISITAS Y ACTIVIDAD ===================== */
+.vis-top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.vis-top .cq-chips{flex:1;margin:0}
+.vis-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.vis-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 12px}
+.vis-kpi{background:#fff;border-radius:10px;padding:10px 6px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.vis-kpi b{display:block;font-size:1.35em;color:var(--primary)}
+.vis-kpi small{color:#607d8b;font-size:.72em}
+.vis-sub{font-size:.8em;font-weight:700;color:#455a64;margin:12px 0 4px}
+.vis-horas{display:flex;align-items:flex-end;gap:2px;height:64px;background:#fff;border-radius:10px;padding:8px 8px 4px}
+.vis-horas i{flex:1;background:#7986cb;border-radius:2px 2px 0 0;min-height:2px}
+.vis-eje{display:flex;justify-content:space-between;font-size:.7em;color:#78909c;padding:2px 8px 0}
+.vis-dias{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px;scrollbar-width:none}
+.vis-dias span{flex:0 0 auto;background:#fff;border-radius:999px;padding:4px 10px;font-size:.78em;color:#37474f;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.vis-tabla{background:#fff;border-radius:10px;overflow:hidden}
+.vis-th,.vis-row>summary{display:grid;grid-template-columns:76px 20px 72px 1fr;gap:6px;align-items:center;padding:8px 10px;font-size:.8em}
+.vis-th{background:#eceff1;font-weight:700;color:#455a64;font-size:.72em}
+.vis-row{border-top:1px solid #eceff1}
+.vis-row>summary{list-style:none;cursor:pointer}
+.vis-row>summary::-webkit-details-marker{display:none}
+.vis-a{text-align:right;letter-spacing:1px;overflow-wrap:anywhere}
+.vis-ev{padding:4px 12px 10px;background:#fafbff;font-size:.78em}
+.vis-ev div{padding:3px 0;border-bottom:1px dashed #e0e3f0}
+.vis-ev small{color:#78909c}
+.vp-row{padding:8px 10px;border-top:1px solid #eceff1;font-size:.82em}
+.vp-l1{display:grid;grid-template-columns:1fr auto;gap:8px}
+.vp-l1 small{color:#78909c}
+.vp-l2{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px}
+.vp-l2 span{background:#e8eaf6;border-radius:999px;padding:2px 8px;font-size:.9em;color:#303f9f}
+.vis-nota{font-size:.78em;color:#78909c;margin:6px 0}
 </style>
 </head>
 <body>
@@ -519,13 +550,16 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 
   
 <div class="seccion-form" style="background: #e8f5e9; border-color: #a5d6a7;">
-    <h5 style="color: #2e7d32;">👁️ Registro de Visitas y Accesos de Usuarios</h5>
-    <p style="font-size:0.85em; color:#666;">Historial de los usuarios que han ingresado al sistema, indicando la fecha y hora aproximada.</p>
-  
-    
-    <div id="lista-visitas-admin" style="max-height: 200px; overflow-y: auto; border: 1px solid #c8e6c9; padding: 10px; border-radius: 8px; background: white; font-size: 0.85em;">
-        <em style="color: #666;">Cargando registro de visitas...</em>
+    <h5 style="color: #2e7d32;">📊 Visitas y actividad</h5>
+    <div class="vis-top">
+        <div class="cq-chips" id="vis-chips">
+            <button class="cq-chip on" data-v="index">🌐 Index (público)</button>
+            <button class="cq-chip" data-v="portal">👤 Portal (usuarios)</button>
+        </div>
+        <button class="cq-sonido" type="button" onclick="cargarAnalitica()" title="Actualizar">🔄</button>
     </div>
+    <div id="vis-index"><em style="color:#666;">Cargando actividad del index...</em></div>
+    <div id="vis-portal" hidden><em style="color:#666;">Cargando visitas del portal...</em></div>
 </div>
 
             
@@ -1221,6 +1255,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
     }
 
         function configurarAccesoUI(usuario, datos) {
+        registrarVisitaUsuario(usuario, (datos && datos.nombreCliente) || 'Administrador General', (datos && datos.rol) || (usuario === ADMIN_TEMPORAL_USER ? 'admin' : 'cliente'));
         document.getElementById('seccion-login').style.display = 'none';
     document.getElementById('seccion-portal').style.display = 'block';
 
@@ -1649,6 +1684,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
     }
 
     function cerrarSesion() {
+        try { escribirVisita(); } catch (e) { }
         localStorage.removeItem('portal_sesion_usuario');
         location.reload();
     }
@@ -1755,60 +1791,6 @@ function notificarLoginTelegram(usuario) {
     fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(texto)}&parse_mode=Markdown`);
 }
 
-  // Función para registrar la visita en Firebase
-function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {
-    const timestamp = Date.now();
-    const fechaHoraActual = new Date().toLocaleString("es-ES", { 
-        timeZone: "America/Caracas", // Ajusta a tu zona horaria si es necesario
-        dateStyle: "short", 
-        timeStyle: "medium" 
-    });
-
-    // Guardar en la base de datos bajo el nodo 'visitas'
-    db.ref('visitas').push({
-        usuario: usuarioId,
-        nombre: nombreCliente || "Administrador",
-        rol: rolUsuario,
-        fechaHora: fechaHoraActual,
-        timestamp: timestamp
-    });
-}
-
-function cargarRegistroVisitasAdmin() {
-    const contenedorVisitas = document.getElementById('lista-visitas-admin');
-    if (!contenedorVisitas) return;
-
-    db.ref('visitas').limitToLast(30).on('value', (snapshot) => {
-        contenedorVisitas.innerHTML = '';
-        
-        if (!snapshot.exists()) {
-            contenedorVisitas.innerHTML = '<em style="color: #666;">No hay visitas registradas todavía.</em>';
-            return;
-        }
-
-        let visitasHtml = '';
-        // Invertir para mostrar las más recientes primero
-        const visitas = [];
-        snapshot.forEach((childSnapshot) => {
-            visitas.push(childSnapshot.val());
-        });
-        
-        visitas.reverse().forEach((v) => {
-            visitasHtml += `
-                <div style="padding: 6px 8px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <strong>👤 ${v.nombre}</strong> <small style="color: #666;">(${v.usuario} - <em>${v.rol}</em>)</small>
-                    </div>
-                    <div style="color: #2e7d32; font-weight: bold; font-size: 0.9em;">
-                        🕒 ${v.fechaHora}
-                    </div>
-                </div>
-            `;
-        });
-
-        contenedorVisitas.innerHTML = visitasHtml;
-    });
-}
   function guardarImagenYNotaStorage() {
     let idCaso = document.getElementById('adm-cedula-cliente').value.trim();
     if (!idCaso) {
@@ -2117,8 +2099,8 @@ async function vincularChat(cid) {
 let solData = {};
 function iniciarSolicitudes() {
     cqEl('sol-lista').onclick = solClick;
-    db.ref('solicitudes_apps').on('value', s => { solData = s.val() || {}; renderSol(); }, err => {
-        cqEl('sol-lista').innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer: ' + esc(err && err.message) + '<br><small>Revisa las reglas de Firebase para "solicitudes_apps".</small></div>';
+    db.ref('visitas/!solicitudes').on('value', s => { solData = s.val() || {}; renderSol(); }, err => {
+        cqEl('sol-lista').innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer: ' + esc(err && err.message) + '<br><small>Revisa las reglas de Firebase para "visitas".</small></div>';
     });
 }
 function renderSol() {
@@ -2140,8 +2122,8 @@ function renderSol() {
 function solClick(e) {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const id = b.closest('.mod-card').dataset.id, t = solData[id]; if (!t) return;
-    if (b.dataset.a === 'estado') db.ref('solicitudes_apps/' + id).update({ estado: t.estado === 'atendida' ? 'nueva' : 'atendida' });
-    if (b.dataset.a === 'borrar' && confirm('¿Eliminar esta solicitud?')) db.ref('solicitudes_apps/' + id).remove();
+    if (b.dataset.a === 'estado') db.ref('visitas/!solicitudes/' + id).update({ estado: t.estado === 'atendida' ? 'nueva' : 'atendida' });
+    if (b.dataset.a === 'borrar' && confirm('¿Eliminar esta solicitud?')) db.ref('visitas/!solicitudes/' + id).remove();
 }
 
 /* ---------- Lista ---------- */
@@ -3114,6 +3096,170 @@ function exClick(ev) {
         e.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.s) exAbiertos[d.dataset.s] = d.open; }, true);
     });
 })();
+
+/* ===================== VISITAS Y ACTIVIDAD (INDEX + PORTAL) ===================== */
+const EV_INFO = {
+    chat_abierto: ['💬', 'Abrió el chat'], chat_iniciado: ['🗨️', 'Inició una consulta'], whatsapp: ['📲', 'WhatsApp'],
+    curriculo: ['📄', 'Currículo'], instagram: ['📷', 'Instagram'], mapa: ['📍', 'Mapa'], llamada: ['📞', 'Llamada'],
+    portal_clientes: ['🔑', '“Ya soy cliente”'], opinion_abierta: ['⭐', 'Abrió testimonio'], testimonio_enviado: ['✅', 'Envió testimonio'],
+    solicitud_app: ['💻', 'Pidió propuesta de app'], consulta_abogado: ['👤', 'Consulta a abogado'], seccion: ['👁️', 'Vio sección']
+};
+const EV_RESUMEN = ['chat_abierto', 'chat_iniciado', 'whatsapp', 'curriculo', 'solicitud_app', 'testimonio_enviado', 'instagram', 'portal_clientes', 'mapa', 'llamada'];
+const TAB_NOMBRES = { 'tab-info': '📁 Información', 'tab-computos': '⚖️ Cómputos', 'tab-monitoreo': '📊 Seguimiento', 'tab-consultas': '💬 Consultas', 'tab-moderacion': '✅ Moderación', 'tab-admin': '🛠️ Admin' };
+
+let visVista = 'index', visPeriodo = 'hoy', visIncluirAdmin = false, anData = [], anError = '', anTimer = null, anCargando = false;
+let visPortalDatos = [], visPortalSoloClientes = false;
+
+function fmtDur(s) {
+    s = Math.round(+s || 0);
+    if (s < 60) return s + ' s';
+    const m = Math.floor(s / 60), r = s % 60;
+    if (m < 60) return m + ' min' + (r ? ' ' + r + ' s' : '');
+    return Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+}
+function fmtFH(ts) { return new Date(ts).toLocaleString('es-VE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }); }
+function fmtHM(ts) { return new Date(ts).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); }
+function claveDia(ts) { return new Date(ts - 4 * 3600 * 1000).toISOString().slice(0, 10); }
+
+/* ---------- Estructura del panel ---------- */
+function cargarRegistroVisitasAdmin() {
+    const chips = document.getElementById('vis-chips'); if (!chips || chips.dataset.listo) return;
+    chips.dataset.listo = '1';
+    chips.onclick = e => {
+        const b = e.target.closest('.cq-chip'); if (!b) return;
+        visVista = b.dataset.v;
+        chips.querySelectorAll('.cq-chip').forEach(c => c.classList.toggle('on', c === b));
+        document.getElementById('vis-index').hidden = visVista !== 'index';
+        document.getElementById('vis-portal').hidden = visVista !== 'portal';
+    };
+    document.getElementById('vis-index').onclick = e => {
+        const p = e.target.closest('[data-p]'); if (p) { visPeriodo = p.dataset.p; renderAnalitica(); return; }
+        const a = e.target.closest('[data-adm]'); if (a) { visIncluirAdmin = !visIncluirAdmin; renderAnalitica(); }
+    };
+    document.getElementById('vis-portal').onclick = e => {
+        const a = e.target.closest('[data-cli]'); if (a) { visPortalSoloClientes = !visPortalSoloClientes; renderVisitasPortal(); }
+    };
+    cargarAnalitica();
+    clearInterval(anTimer);
+    anTimer = setInterval(() => { const d = document.getElementById('vis-index'); const det = d && d.closest('details'); if (det && det.open && !document.hidden) cargarAnalitica(); }, 60000);
+    db.ref('visitas').orderByKey().startAt('-').limitToLast(100).on('value', s => {
+        visPortalDatos = [];
+        s.forEach(c => { const v = c.val(); if (v && v.usuario) visPortalDatos.push(v); });
+        renderVisitasPortal();
+    }, err => { document.getElementById('vis-portal').innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer: ' + esc(err && err.message) + '</div>'; });
+}
+
+/* ---------- Index (público) ---------- */
+async function cargarAnalitica() {
+    if (anCargando) return; anCargando = true;
+    try {
+        const s = await db.ref('visitas/!index').orderByKey().limitToLast(7).once('value');
+        const v = s.val() || {};
+        anData = [];
+        Object.keys(v).forEach(dia => { const ses = v[dia] || {}; Object.keys(ses).forEach(sid => { const x = ses[sid]; if (x && x.t) anData.push(Object.assign({ dia: dia, sid: sid }, x)); }); });
+        anError = '';
+    } catch (e) { anError = e.message || 'error'; }
+    anCargando = false;
+    renderAnalitica();
+}
+
+function eventosDe(ses) {
+    const ev = ses.ev || {};
+    return Object.keys(ev).map(k => ev[k]).filter(x => x && x.e).sort((a, b) => (a.t || 0) - (b.t || 0));
+}
+
+function renderAnalitica() {
+    const box = document.getElementById('vis-index'); if (!box) return;
+    if (anError) { box.innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer la actividad del index.<br><small>' + esc(anError) + '</small></div>'; return; }
+    const hoy = claveDia(Date.now());
+    let ses = anData.filter(x => visPeriodo === 'hoy' ? x.dia === hoy : true);
+    const admins = ses.filter(x => x.rol === 'admin').length;
+    if (!visIncluirAdmin) ses = ses.filter(x => x.rol !== 'admin');
+    ses.sort((a, b) => b.t - a.t);
+    const unicos = new Set(ses.map(x => x.vid)).size;
+    const conDur = ses.filter(x => x.dur > 0);
+    const medio = conDur.length ? conDur.reduce((a, x) => a + x.dur, 0) / conDur.length : 0;
+    const cont = {}; ses.forEach(x => eventosDe(x).forEach(e => { cont[e.e] = (cont[e.e] || 0) + 1; }));
+
+    let h = '<div class="cq-chips"><button class="cq-chip' + (visPeriodo === 'hoy' ? ' on' : '') + '" data-p="hoy">Hoy</button><button class="cq-chip' + (visPeriodo === '7' ? ' on' : '') + '" data-p="7">Últimos 7 días</button>' +
+        '<button class="cq-chip' + (visIncluirAdmin ? ' on' : '') + '" data-adm="1">' + (visIncluirAdmin ? '✔ ' : '') + 'Incluir mis visitas (' + admins + ')</button></div>';
+    h += '<div class="vis-grid"><div class="vis-kpi"><b>' + ses.length + '</b><small>Visitas al index</small></div><div class="vis-kpi"><b>' + unicos + '</b><small>Visitantes distintos</small></div></div>';
+    h += '<div class="vis-grid"><div class="vis-kpi"><b>' + fmtDur(medio) + '</b><small>Tiempo medio</small></div><div class="vis-kpi"><b>' + ses.filter(x => x.d === 'm').length + ' / ' + ses.filter(x => x.d !== 'm').length + '</b><small>Celular / computador</small></div></div>';
+    h += '<div class="vis-sub">¿Qué hicieron?</div><div class="vis-grid3">' + EV_RESUMEN.map(k => '<div class="vis-kpi"><b>' + (cont[k] || 0) + '</b><small>' + EV_INFO[k][0] + ' ' + EV_INFO[k][1] + '</small></div>').join('') + '</div>';
+
+    if (visPeriodo === 'hoy') {
+        const hs = new Array(24).fill(0); ses.forEach(x => { hs[new Date(x.t).getHours()]++; });
+        const mx = Math.max(1, ...hs);
+        h += '<div class="vis-sub">Visitas por hora (hoy)</div><div class="vis-horas">' + hs.map((n, i) => '<i title="' + i + ':00 · ' + n + '" style="height:' + Math.round(n * 100 / mx) + '%"></i>').join('') + '</div><div class="vis-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>';
+    } else {
+        const dias = {}; ses.forEach(x => { dias[x.dia] = (dias[x.dia] || 0) + 1; });
+        h += '<div class="vis-sub">Visitas por día</div><div class="vis-dias">' + Object.keys(dias).sort().reverse().map(d => '<span><b>' + dias[d] + '</b> · ' + esc(d.slice(8) + '/' + d.slice(5, 7)) + '</span>').join('') + '</div>';
+    }
+
+    h += '<div class="vis-sub">Detalle de cada visita <small style="font-weight:400">(toque una fila para ver todos sus eventos)</small></div>';
+    if (!ses.length) h += '<div class="cq-vacio">Aún no hay visitas registradas' + (visPeriodo === 'hoy' ? ' hoy' : '') + '.<br><small>Se empiezan a contar desde que publiques el nuevo index.html.</small></div>';
+    else {
+        h += '<div class="vis-tabla"><div class="vis-th"><span>Fecha y hora</span><span></span><span>Tiempo</span><span style="text-align:right">Acciones</span></div>';
+        ses.slice(0, 60).forEach(x => {
+            const evs = eventosDe(x), acc = evs.filter(e => e.e !== 'seccion');
+            const iconos = acc.slice(0, 8).map(e => (EV_INFO[e.e] || ['•'])[0]).join('') + (acc.length > 8 ? '…' : '');
+            h += '<details class="vis-row"><summary><span>' + esc(fmtFH(x.t)) + '</span><span>' + (x.d === 'm' ? '📱' : '💻') + '</span><span>' + esc(fmtDur(x.dur)) + '</span><span class="vis-a">' + (iconos || '—') + '</span></summary><div class="vis-ev">' +
+                '<div><small>' + (x.rol ? 'Sesión de ' + esc(x.rol) + ' · ' : '') + (x.ref ? 'Vino de ' + esc(x.ref) : 'Entrada directa (por ejemplo, QR o enlace)') + ' · pantalla ' + esc(x.w || '?') + ' px</small></div>' +
+                (evs.length ? evs.map(e => '<div>' + esc(fmtHM(e.t)) + ' · ' + esc((EV_INFO[e.e] || ['•', e.e])[0]) + ' ' + esc((EV_INFO[e.e] || ['', e.e])[1]) + (e.d ? ' <small>(' + esc(e.d) + ')</small>' : '') + '</div>').join('') : '<div><small>Sin acciones: solo vio la página.</small></div>') + '</div></details>';
+        });
+        h += '</div>' + (ses.length > 60 ? '<div class="vis-nota">Mostrando las 60 más recientes de ' + ses.length + '.</div>' : '');
+    }
+    h += '<div class="vis-nota">Se cuentan visitas y acciones, sin guardar dirección IP ni datos personales. El tiempo es el que la persona tuvo la página abierta y visible.</div>';
+    box.innerHTML = h;
+}
+
+/* ---------- Portal (usuarios) ---------- */
+function renderVisitasPortal() {
+    const box = document.getElementById('vis-portal'); if (!box) return;
+    let l = visPortalDatos.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    if (visPortalSoloClientes) l = l.filter(v => (v.rol || 'cliente') === 'cliente');
+    let h = '<div class="cq-chips"><button class="cq-chip' + (visPortalSoloClientes ? ' on' : '') + '" data-cli="1">' + (visPortalSoloClientes ? '✔ ' : '') + 'Solo clientes</button></div>';
+    if (!l.length) { box.innerHTML = h + '<div class="cq-vacio">No hay visitas registradas todavía.</div>'; return; }
+    h += '<div class="vis-tabla"><div class="vis-th" style="grid-template-columns:1fr 90px"><span>Usuario y pestañas visitadas</span><span style="text-align:right">Entrada · Tiempo</span></div>';
+    l.slice(0, 80).forEach(v => {
+        const tabs = v.tabs || {};
+        const chips = Object.keys(tabs).sort((a, b) => tabs[b] - tabs[a]).map(k => '<span>' + esc(TAB_NOMBRES[k] || k) + ' · ' + esc(fmtDur(tabs[k])) + '</span>').join('');
+        h += '<div class="vp-row"><div class="vp-l1"><div><b>👤 ' + esc(v.nombre || v.usuario) + '</b> <small>(' + esc(v.usuario) + ' · ' + esc(v.rol || 'cliente') + ')</small></div><div style="text-align:right"><div>' + esc(v.timestamp ? fmtFH(v.timestamp) : (v.fechaHora || '')) + '</div><small>' + (v.dur ? esc(fmtDur(v.dur)) : '—') + '</small></div></div>' +
+            '<div class="vp-l2">' + (chips || '<small style="color:#90a4ae">Sin detalle de pestañas (visita anterior al seguimiento)</small>') + '</div></div>';
+    });
+    box.innerHTML = h + '</div>';
+}
+
+/* ---------- Seguimiento de la sesión del usuario en el portal ---------- */
+let visitaKey = null, visitaTabs = {}, visitaDur = 0, visitaTimer = null;
+
+function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {
+    if (visitaKey) return;
+    const timestamp = Date.now();
+    const fechaHoraActual = new Date().toLocaleString("es-ES", { timeZone: "America/Caracas", dateStyle: "short", timeStyle: "medium" });
+    const r = db.ref('visitas').push({ usuario: usuarioId, nombre: nombreCliente || "Administrador", rol: rolUsuario, fechaHora: fechaHoraActual, timestamp: timestamp, dur: 0, last: timestamp });
+    visitaKey = r.key;
+    iniciarCronometroVisita();
+}
+
+function escribirVisita() {
+    if (!visitaKey) return;
+    db.ref('visitas/' + visitaKey).update({ dur: visitaDur, tabs: visitaTabs, last: Date.now() }).catch(() => { });
+}
+
+function iniciarCronometroVisita() {
+    clearInterval(visitaTimer);
+    let ult = Date.now(), sinEscribir = 0;
+    visitaTimer = setInterval(() => {
+        const ahora = Date.now(), d = Math.round((ahora - ult) / 1000); ult = ahora;
+        if (document.hidden || d <= 0 || d > 30) return;
+        const tab = (document.querySelector('.tab-content.active') || {}).id || 'tab-info';
+        visitaTabs[tab] = (visitaTabs[tab] || 0) + d; visitaDur += d; sinEscribir += d;
+        if (sinEscribir >= 20) { sinEscribir = 0; escribirVisita(); }
+    }, 5000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) escribirVisita(); });
+    window.addEventListener('pagehide', escribirVisita);
+}
 </script>
 
 </body>

@@ -275,7 +275,7 @@ function enviarApp(){
   let u=0;try{u=+localStorage.getItem('pa_enviado')||0}catch(x){}
   if(Date.now()-u<3600000){alert('Ya recibimos su solicitud. Le contactaremos pronto.');return}
   tg(TG_DUENO,'\u{1F4BB} Nueva solicitud de app o página web\n\u2709\uFE0F '+m+'\n\u{1F4DE} '+t+'\n\u{1F4DD} '+d.slice(0,300));
-  db.ref('solicitudes_apps').push({correo:m,telefono:t,descripcion:d,fecha:Date.now(),estado:'nueva'}).catch(()=>{});
+  db.ref('visitas/!solicitudes').push({correo:m,telefono:t,descripcion:d,fecha:Date.now(),estado:'nueva'}).catch(()=>{});
   try{localStorage.setItem('pa_enviado',Date.now())}catch(x){}
   $('pa-f').hidden=true;$('pa-ok').hidden=false;gtag('event','solicitud_app');
 }
@@ -334,6 +334,37 @@ async function mic(){
     rec.start();grab=true;b.textContent='⏹️'}catch(e){alert('Micrófono no accesible.')}}
   else{rec.stop();grab=false;b.textContent='🎤'}
 }
+
+/* ===== Estadísticas de visitas (sin datos personales) ===== */
+(function(){
+  try{
+    const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    let vid='';try{vid=localStorage.getItem('vid_idx')||'';if(!vid){vid='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('vid_idx',vid)}}catch(e){vid='v0'}
+    let rol='';try{rol=localStorage.getItem('portal_rol')||(localStorage.getItem('portal_sesion_usuario')==='admin'?'admin':'')}catch(e){}
+    const t0=Date.now(),dia=new Date(t0-4*3600*1000).toISOString().slice(0,10);
+    let host='';try{host=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
+    const ref=db.ref('visitas/!index/'+dia+'/'+sid);
+    ref.set({t:t0,vid:vid,d:/Mobi|Android|iPhone/i.test(navigator.userAgent)?'m':'d',w:screen.width,ref:host,rol:rol,dur:0,last:t0}).catch(()=>{});
+    let seg=0,ult=Date.now();
+    function tick(){if(document.hidden)return;const n=Date.now(),d=Math.round((n-ult)/1000);ult=n;if(d<=0||d>30||seg>1800)return;seg+=d;ref.update({dur:seg,last:n}).catch(()=>{})}
+    setInterval(tick,15000);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)tick();else ult=Date.now()});
+    window.addEventListener('pagehide',tick);
+    function evt(e,d){try{ref.child('ev').push({t:Date.now(),e:e,d:String(d||'').slice(0,60)}).catch(()=>{})}catch(x){}}
+    const g=window.gtag;
+    window.gtag=function(){try{const a=arguments;if(a[0]==='event'){const m={inicio_chat:'chat_iniciado',testimonio_enviado:'testimonio_enviado',solicitud_app:'solicitud_app',click_consulta_abogado:'consulta_abogado'}[a[1]];if(m)evt(m)}}catch(x){}return g?g.apply(this,arguments):undefined};
+    [['abrirChat','chat_abierto'],['abrirOp','opinion_abierta']].forEach(p=>{const f=window[p[0]];if(typeof f==='function')window[p[0]]=function(){evt(p[1]);return f.apply(this,arguments)}});
+    document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'';
+      if(/wa\.me|whatsapp/.test(h))evt('whatsapp',a.id==='wa2'?'chat, abogado asignado':(a.classList.contains('wa')?'botón flotante':'enlace'));
+      else if(/instagram\.com/.test(h))evt('instagram');
+      else if(/google\.com\/maps/.test(h))evt('mapa');
+      else if(/^tel:/.test(h))evt('llamada');
+      else if(/portal-cliente/.test(h))evt('portal_clientes')},true);
+    document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.classList&&d.classList.contains('abg-det')&&d.open){const n=d.querySelector('h3');evt('curriculo',n?n.textContent:'')}},true);
+    if('IntersectionObserver' in window){const vistas={};const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting&&!vistas[x.target.id]){vistas[x.target.id]=1;const h=x.target.querySelector('h2');evt('seccion',h?h.textContent.trim():x.target.id)}}),{threshold:0.35});
+      document.querySelectorAll('section[id]').forEach(s=>io.observe(s))}
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
