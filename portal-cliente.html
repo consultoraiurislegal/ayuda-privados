@@ -237,6 +237,44 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .bus-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:.82em;color:#607d8b}
 #aviso-rapido{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 16px;border-radius:999px;font-size:.88em;z-index:99;display:none;max-width:90%;text-align:center}
 #lista-cuentas-admin{max-height:320px;overflow-y:auto}
+
+/* ===================== INFORMACIÓN ADICIONAL PARA EL CLIENTE ===================== */
+.ex-sec{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ex-h{margin:0 0 10px;color:var(--primary);font-size:1em}
+.ex-card{border:1px solid #e0e3f0;border-left:5px solid #9fa8da;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fafbff}
+.ex-card.urgente{border-left-color:#e53935}
+.ex-card.oculto{opacity:.75;border-style:dashed}
+.ex-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}
+.ex-top b{overflow-wrap:anywhere}
+.ex-fila{font-size:.88em;color:#455a64;margin:2px 0;overflow-wrap:anywhere}
+.ex-txt{margin:6px 0 2px;font-size:.88em;color:#37474f;white-space:pre-wrap;overflow-wrap:anywhere}
+.ex-lock{font-size:.75em;color:#78909c;margin-top:6px}
+.ex-nota{font-size:.8em;color:#607d8b;margin:0 0 8px}
+.ex-chip{font-size:.7em;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.ex-chip.ok{background:#c8e6c9;color:#1b5e20}
+.ex-chip.warn{background:#ffe0b2;color:#e65100}
+.ex-chip.bad{background:#ffcdd2;color:#b71c1c}
+.ex-chip.na{background:#eceff1;color:#546e7a}
+.ex-prox{background:linear-gradient(135deg,#1a237e,#3949ab);color:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+.ex-prox small{opacity:.85}
+.ex-cd{font-size:1.7em;font-weight:800;margin:2px 0 6px}
+.ex-prox .ex-fila{color:#e8eaf6}
+.ex-prox .ex-txt{color:#fff;background:rgba(255,255,255,.14);padding:8px 10px;border-radius:8px;margin-top:8px}
+.ex-tl{list-style:none;margin:0 0 8px;padding:0 0 0 8px}
+.ex-tl li{position:relative;padding:0 0 14px 22px;border-left:2px solid #c5cae9;margin-left:6px}
+.ex-tl li:last-child{border-left-color:transparent;padding-bottom:0}
+.ex-tl li::before{content:'';position:absolute;left:-9px;top:1px;width:14px;height:14px;border-radius:50%;background:#cfd8dc;border:2px solid #fff}
+.ex-tl li.done::before{background:#43a047}
+.ex-tl li.now::before{background:var(--primary);box-shadow:0 0 0 4px rgba(26,35,126,.2)}
+.ex-tl b{display:block}
+.ex-tl small{color:#78909c;display:block}
+.ex-tl li.next b{color:#90a4ae}
+.ex-tl small.ahora{color:var(--primary);font-weight:700}
+.ex-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ex-chips button{border:1px dashed #9fa8da;background:#fff;color:var(--primary);border-radius:999px;padding:6px 11px;font-size:.78em;cursor:pointer}
+.ex-prox2{font-size:.85em;color:#455a64;margin:0 0 10px}
+.pr-card.des{border-left-color:#b0bec5;opacity:.75}
+.e-desistida{background:#eceff1;color:#546e7a}
 </style>
 </head>
 <body>
@@ -346,6 +384,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
         <!-- PESTAÑA 1: INFORMACIÓN GENERAL -->
         <div id="tab-info" class="tab-content active">
             <h4 style="color:var(--primary); margin-top:0;">📋 Información General del Caso</h4>
+            <div id="ex-info"></div>
             <div id="contenido-info-general">
                 <p style="color:#777;">Cargando información del expediente...</p>
             </div>
@@ -360,6 +399,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <div id="contenido-computos">
                 <p style="color:#777;">Calculando cómputos, redenciones y beneficios...</p>
             </div>
+            <div id="ex-computos"></div>
         </div>
 
         <!-- PESTAÑA 3: MONITOREO -->
@@ -369,7 +409,9 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <p style="font-size:0.9em; color:#666; margin-bottom: 15px;">Pruebas del juicio, actas, actuaciones y notas de control del caso.</p>
             
             <!-- Panel de pruebas: se llena con renderizarMonitoreoPruebasTab3 -->
+            <div id="ex-seg-top"></div>
             <div id="panel-pruebas"></div>
+            <div id="ex-seg-bottom"></div>
 
             <!-- Contenedor Único del Historial -->
             <div style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #c5cae9; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
@@ -1119,7 +1161,7 @@ function agregarOtraFechaDetencion(btn) {
             expedientes: expedientes
         };
 
-        db.ref("portal_independiente/" + usuario).set(payload).then(() => {
+        db.ref("portal_independiente/" + usuario).update(payload).then(() => {
             alert("¡Expediente guardado / actualizado y sincronizado exitosamente!");
             cargarListaCuentasAdmin();
         }).catch(error => {
@@ -2482,7 +2524,7 @@ const TIPOS_PRUEBA = [
     { v: 'Documental', et: 'Documental', ic: '📄' },
     { v: 'Experticia', et: 'Experticia (informe)', ic: '🔬' }
 ];
-const ESTATUS_PRUEBA = ['Por evacuar', 'Por incorporar', 'Evacuada', 'Incorporada'];
+const ESTATUS_PRUEBA = ['Por evacuar', 'Por incorporar', 'Evacuada', 'Incorporada', 'Desistida'];
 let monCliente = { usuario: '', datos: null, esAdmin: false };
 let monFiltro = 'todas', monEditando = null;
 
@@ -2492,8 +2534,9 @@ function fmtFechaPr(f) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); re
 function slugEst(s) { return 'e-' + normTxt(s || 'por evacuar').replace(/\s+/g, '-'); }
 
 function resumenPruebas(arr) {
-    const r = { all: { t: 0, ok: 0 }, test: { t: 0, ok: 0 }, doc: { t: 0, ok: 0 } };
+    const r = { all: { t: 0, ok: 0 }, test: { t: 0, ok: 0 }, doc: { t: 0, ok: 0 }, des: 0 };
     arr.forEach(p => {
+        if (p.estatus === 'Desistida') { r.des++; return; }
         const g = grupoPrueba(p.tipo), ok = pruebaCumplida(p);
         r.all.t++; r[g].t++;
         if (ok) { r.all.ok++; r[g].ok++; }
@@ -2512,6 +2555,7 @@ function renderizarMonitoreoPruebasTab3(d, esAdmin, usuario) {
     monCliente = { usuario: usuario || d.usuario || '', datos: d, esAdmin: !!esAdmin };
     monEditando = null;
     pintarPanelPruebas();
+    renderizarExtras(d, esAdmin, usuario);
 }
 
 function formPrueba(ei, pi, p) {
@@ -2532,7 +2576,7 @@ function formPrueba(ei, pi, p) {
 function tarjetaPrueba(p, ei, pi, esAdmin) {
     const tipo = TIPOS_PRUEBA.find(t => t.v === p.tipo) || { ic: '📄', et: p.tipo || 'Documental' };
     const ok = pruebaCumplida(p);
-    let h = '<article class="pr-card ' + (ok ? 'ok' : 'pend') + '" data-e="' + ei + '" data-p="' + pi + '">';
+    let h = '<article class="pr-card ' + (p.estatus === 'Desistida' ? 'des' : (ok ? 'ok' : 'pend')) + '" data-e="' + ei + '" data-p="' + pi + '">';
     h += '<div class="pr-top"><span class="pr-ic">' + tipo.ic + '</span><div class="pr-tt"><b>' + esc(p.organo || 'Sin descripción') + '</b><small>' + esc(tipo.et) + (p.fecha ? ' · ' + esc(fmtFechaPr(p.fecha)) : '') + '</small></div>' +
         '<span class="pr-est ' + slugEst(p.estatus) + '">' + esc(p.estatus || 'Por evacuar') + '</span></div>';
     if (p.cuadro) h += '<p class="pr-cuadro">' + esc(p.cuadro) + '</p>';
@@ -2547,7 +2591,7 @@ function tarjetaPrueba(p, ei, pi, esAdmin) {
 function filtroPruebaOk(p) {
     if (monFiltro === 'test') return grupoPrueba(p.tipo) === 'test';
     if (monFiltro === 'doc') return grupoPrueba(p.tipo) === 'doc';
-    if (monFiltro === 'pend') return !pruebaCumplida(p);
+    if (monFiltro === 'pend') return !pruebaCumplida(p) && p.estatus !== 'Desistida';
     if (monFiltro === 'ok') return pruebaCumplida(p);
     return true;
 }
@@ -2572,7 +2616,7 @@ function pintarPanelPruebas() {
     visibles.forEach(x => {
         const exp = x.exp, ei = x.ei, pruebas = x.pruebas, r = resumenPruebas(pruebas);
         html += '<section class="pr-exp"><div class="pr-head"><div><b>⚖️ Pruebas · ' + esc(exp.numExpediente ? 'Expediente ' + exp.numExpediente : 'Expediente #' + (ei + 1)) + '</b><small>Fase: ' + esc(exp.fase || '—') + (exp.tipoTribunal ? ' · ' + esc(exp.tipoTribunal) : '') + '</small></div></div>';
-        html += barraPrueba('Progreso general', r.all, 'g') + barraPrueba('Testimoniales (particulares y expertos)', r.test, 't') + barraPrueba('Documentales (documentos, experticias y demás)', r.doc, 'd');
+        html += barraPrueba('Progreso general', r.all, 'g') + barraPrueba('Testimoniales (particulares y expertos)', r.test, 't') + barraPrueba('Documentales (documentos, experticias y demás)', r.doc, 'd') + (r.des ? '<div class="ex-nota">ℹ️ ' + r.des + (r.des === 1 ? ' prueba desistida no cuenta' : ' pruebas desistidas no cuentan') + ' en el progreso.</div>' : '');
         if (esAdmin && monEditando && monEditando.e === ei && monEditando.p === -1) html += formPrueba(ei, -1, {});
         if (!pruebas.length && !(monEditando && monEditando.e === ei)) {
             html += '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">' + (esAdmin ? 'Aún no hay pruebas. Toque “Agregar prueba”.' : 'Aún no hay pruebas registradas.') + '</div>';
@@ -2660,6 +2704,415 @@ function prClick(ev) {
     const box = document.getElementById('sugerencias-cliente');
     if (box) box.onclick = e => { const it = e.target.closest('.bus-item'); if (it) seleccionarClienteBuscador(it.dataset.id); };
     document.addEventListener('click', e => { if (!e.target.closest('#buscador-cliente') && !e.target.closest('#sugerencias-cliente')) { const b = document.getElementById('sugerencias-cliente'); if (b) b.hidden = true; } });
+})();
+
+/* ===================== INFORMACIÓN ADICIONAL PARA EL CLIENTE ===================== */
+const GLOSARIO_BASE = [
+    { termino: 'Evacuar una prueba', definicion: 'Presentarla y practicarla en la audiencia: el testigo declara, el experto explica su informe, etc.' },
+    { termino: 'Incorporar una prueba', definicion: 'Meterla formalmente al juicio (por ejemplo, leyendo o exhibiendo un documento) para que el juez pueda valorarla.' },
+    { termino: 'Diferir una audiencia', definicion: 'Posponerla para otra fecha porque no se pudo realizar.' },
+    { termino: 'Audiencia preliminar', definicion: 'Audiencia en la que el juez revisa la acusación, decide si el caso pasa a juicio y qué pruebas se admiten.' },
+    { termino: 'Juicio oral', definicion: 'Etapa en la que las partes presentan sus pruebas ante el tribunal, que luego decide.' },
+    { termino: 'Medida cautelar', definicion: 'Condición que se impone mientras dura el proceso (por ejemplo, presentarse periódicamente) para asegurar que la persona comparezca.' },
+    { termino: 'Apelar', definicion: 'Pedir a un tribunal superior que revise una decisión.' },
+    { termino: 'Experticia', definicion: 'Informe técnico o científico elaborado por un experto sobre un punto del caso.' },
+    { termino: 'Ministerio Público (Fiscalía)', definicion: 'Órgano que dirige la investigación y acusa en nombre del Estado.' },
+    { termino: 'Ejecución de la sentencia', definicion: 'Etapa en que se cumple la pena y se tramitan los beneficios.' },
+    { termino: 'Redención de la pena', definicion: 'Descuento de tiempo de condena por el trabajo o el estudio realizados durante la reclusión.' },
+    { termino: 'Fórmulas de libertad (destacamento, régimen abierto, libertad condicional)', definicion: 'Maneras de cumplir parte de la pena fuera del centro, bajo condiciones, cuando se alcanza la parte de la condena que la ley exige.' }
+];
+const REQUISITOS_SUGERIDOS = ['Copia de la cédula de identidad', 'Constancia de residencia', 'Carta de buena conducta', 'Constancia de trabajo o estudio', 'Informe del equipo técnico del centro'];
+const EX_ESTADO_CLASE = { 'Listo': 'ok', 'Pagado': 'ok', 'Cumplido': 'ok', 'Realizada': 'ok', 'Pendiente': 'warn', 'Corriendo': 'warn', 'En trámite': 'warn', 'Diferida': 'warn', 'No aplica': 'na' };
+
+let exState = { usuario: '', datos: {}, esAdmin: false };
+let exCfg = { glosario: null, contacto: null }, exAbogados = {}, exEdit = null, exAbiertos = {}, exCfgCargado = false;
+
+function chipEx(t, cls) { return '<span class="ex-chip ' + (cls || EX_ESTADO_CLASE[t] || 'na') + '">' + esc(t) + '</span>'; }
+function hoyLocal() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function parseFechaEx(f) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function diasHasta(f) { const x = parseFechaEx(f); return x ? Math.round((x - hoyLocal()) / 86400000) : null; }
+function textoDias(n) { if (n === null) return ''; if (n === 0) return 'Hoy'; if (n === 1) return 'Mañana'; if (n === -1) return 'Ayer'; return n > 1 ? 'En ' + n + ' días' : 'Hace ' + (-n) + ' días'; }
+function fechaLarga(f) { const x = parseFechaEx(f); return x ? x.toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : (f || ''); }
+function fmtMonto(n) { return (Number(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function enlaceSeguro(u) { return typeof u === 'string' && /^https:\/\//.test(u); }
+function btnArchivo(u, et) { return enlaceSeguro(u) ? '<a class="pr-pdf" target="_blank" rel="noopener noreferrer" href="' + esc(u) + '">' + et + '</a>' : ''; }
+
+/* ---------- Definición de las secciones (listas) ---------- */
+const EX_SECC = {
+    audiencias: {
+        cont: 'ex-info', acordeon: true, titulo: '📅 Todas las audiencias', add: '➕ Agregar audiencia', vacio: 'No hay audiencias registradas.',
+        campos: [
+            { k: 'tipo', l: 'Tipo de audiencia', t: 'sel', o: ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Apelación', 'Otra'] },
+            { k: 'fecha', l: 'Fecha', t: 'date', req: 1 },
+            { k: 'hora', l: 'Hora', t: 'time' },
+            { k: 'lugar', l: 'Tribunal / sala', t: 'text' },
+            { k: 'modalidad', l: 'Modalidad', t: 'sel', o: ['Presencial', 'Telemática', 'Traslado desde el centro'] },
+            { k: 'espera', l: 'Qué se espera en esta audiencia', t: 'area' },
+            { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Realizada', 'Diferida'] }
+        ],
+        orden: (a, b) => {
+            const pa = (a.estado || 'Pendiente') === 'Realizada' ? 1 : 0, pb = (b.estado || 'Pendiente') === 'Realizada' ? 1 : 0;
+            if (pa !== pb) return pa - pb;
+            const c = String(a.fecha || '').localeCompare(String(b.fecha || ''));
+            return pa ? -c : c;
+        },
+        tarjeta: a => {
+            const n = diasHasta(a.fecha), est = a.estado || 'Pendiente';
+            const chip = (est === 'Pendiente' && n !== null) ? (n < 0 ? chipEx('Fecha pasada', 'bad') : chipEx(textoDias(n), 'warn')) : chipEx(est);
+            return '<div class="ex-top"><b>' + esc(a.tipo || 'Audiencia') + '</b>' + chip + '</div>' +
+                '<div class="ex-fila">📅 ' + esc(fmtFechaPr(a.fecha)) + (a.hora ? ' · 🕒 ' + esc(a.hora) : '') + '</div>' +
+                (a.lugar ? '<div class="ex-fila">📍 ' + esc(a.lugar) + '</div>' : '') +
+                (a.modalidad ? '<div class="ex-fila">Modalidad: ' + esc(a.modalidad) + '</div>' : '') +
+                (a.espera ? '<p class="ex-txt"><b>Qué se espera:</b> ' + esc(a.espera) + '</p>' : '');
+        },
+        rapido: [{ et: '✔ Realizada', set: { estado: 'Realizada' }, si: a => (a.estado || 'Pendiente') !== 'Realizada' }, { et: '↻ Diferida', set: { estado: 'Diferida' }, si: a => (a.estado || 'Pendiente') === 'Pendiente' }]
+    },
+    plazos: {
+        cont: 'ex-seg-top', titulo: '⏳ Plazos y fechas límite', add: '➕ Agregar plazo', vacio: 'No hay plazos registrados.',
+        campos: [
+            { k: 'titulo', l: 'Plazo (ej: Apelación de la sentencia)', t: 'text', req: 1 },
+            { k: 'fecha', l: 'Fecha límite', t: 'date', req: 1 },
+            { k: 'nota', l: 'Nota para el cliente', t: 'area' },
+            { k: 'estado', l: 'Estado', t: 'sel', o: ['Corriendo', 'Cumplido'] }
+        ],
+        orden: (a, b) => {
+            const pa = a.estado === 'Cumplido' ? 1 : 0, pb = b.estado === 'Cumplido' ? 1 : 0;
+            return (pa - pb) || String(a.fecha || '').localeCompare(String(b.fecha || ''));
+        },
+        cls: l => { const n = diasHasta(l.fecha); return (l.estado !== 'Cumplido' && n !== null && n <= 3) ? 'urgente' : ''; },
+        tarjeta: l => {
+            const n = diasHasta(l.fecha);
+            const chip = l.estado === 'Cumplido' ? chipEx('Cumplido') : ((n !== null && n < 0) ? chipEx('Vencido', 'bad') : chipEx(n !== null ? textoDias(n) : 'Corriendo', 'warn'));
+            return '<div class="ex-top"><b>' + esc(l.titulo) + '</b>' + chip + '</div><div class="ex-fila">⏳ Fecha límite: ' + esc(fmtFechaPr(l.fecha)) + '</div>' + (l.nota ? '<p class="ex-txt">' + esc(l.nota) + '</p>' : '');
+        },
+        rapido: [{ et: '✔ Cumplido', set: { estado: 'Cumplido' }, si: l => l.estado !== 'Cumplido' }]
+    },
+    requisitos: {
+        cont: 'ex-computos', titulo: '📋 Qué llevar y qué hacer', add: '➕ Agregar requisito', vacio: 'No hay requisitos registrados.',
+        campos: [
+            { k: 'titulo', l: 'Documento o trámite', t: 'text', req: 1 },
+            { k: 'detalle', l: 'Detalle o indicaciones', t: 'area' },
+            { k: 'beneficio', l: 'Beneficio relacionado (opcional)', t: 'text' },
+            { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'En trámite', 'Listo', 'No aplica'] }
+        ],
+        orden: (a, b) => {
+            const w = { 'Pendiente': 0, 'En trámite': 0, 'Listo': 1, 'No aplica': 2 };
+            return ((w[a.estado || 'Pendiente'] || 0) - (w[b.estado || 'Pendiente'] || 0));
+        },
+        tarjeta: r => '<div class="ex-top"><b>' + esc(r.titulo) + '</b>' + chipEx(r.estado || 'Pendiente') + '</div>' +
+            (r.detalle ? '<p class="ex-txt">' + esc(r.detalle) + '</p>' : '') + (r.beneficio ? '<div class="ex-fila">🎯 ' + esc(r.beneficio) + '</div>' : ''),
+        rapido: [{ et: '✔ Listo', set: { estado: 'Listo' }, si: r => r.estado !== 'Listo' }],
+        extraAdmin: () => '<div class="ex-nota" style="margin-top:10px">Agregar sugeridos (editables):</div><div class="ex-chips">' + REQUISITOS_SUGERIDOS.map(t => '<button type="button" data-x="sugerido" data-s="requisitos" data-t="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>'
+    },
+    documentos: {
+        cont: 'ex-seg-bottom', acordeon: true, titulo: '📄 Documentos del expediente', add: '➕ Agregar documento', vacio: 'No hay documentos registrados.',
+        campos: [
+            { k: 'titulo', l: 'Título del documento', t: 'text', req: 1 },
+            { k: 'tipo', l: 'Tipo', t: 'sel', o: ['Acta', 'Auto', 'Sentencia', 'Escrito', 'Informe', 'Otro'] },
+            { k: 'fecha', l: 'Fecha del documento', t: 'date' },
+            { k: 'archivo', l: 'Archivo (PDF o imagen)', t: 'file' }
+        ],
+        orden: (a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')),
+        tarjeta: d => '<div class="ex-top"><b>' + esc(d.titulo) + '</b><span class="ex-chip na">' + esc(d.tipo || 'Documento') + '</span></div>' +
+            (d.fecha ? '<div class="ex-fila">📅 ' + esc(fmtFechaPr(d.fecha)) + '</div>' : '') + btnArchivo(d.url, '📎 Abrir / descargar')
+    },
+    honorarios: {
+        cont: 'ex-seg-bottom', acordeon: true, titulo: '💳 Honorarios y pagos', add: '➕ Agregar pago o cuota', vacio: 'No hay pagos registrados.',
+        campos: [
+            { k: 'concepto', l: 'Concepto (ej: Cuota 2)', t: 'text', req: 1 },
+            { k: 'monto', l: 'Monto', t: 'number', req: 1 },
+            { k: 'moneda', l: 'Moneda', t: 'sel', o: ['USD', 'COP', 'Bs'] },
+            { k: 'fecha', l: 'Fecha de pago o de vencimiento', t: 'date' },
+            { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Pagado'] },
+            { k: 'recibo', l: 'Enlace del recibo (opcional, https://…)', t: 'text' }
+        ],
+        orden: (a, b) => {
+            const pa = a.estado === 'Pagado' ? 1 : 0, pb = b.estado === 'Pagado' ? 1 : 0;
+            return (pa - pb) || String(a.fecha || '').localeCompare(String(b.fecha || ''));
+        },
+        resumen: vis => {
+            const g = {};
+            vis.forEach(h => { const m = h.moneda || 'USD'; g[m] = g[m] || { pag: 0, pen: 0 }; if (h.estado === 'Pagado') g[m].pag += (+h.monto || 0); else g[m].pen += (+h.monto || 0); });
+            let h = Object.keys(g).map(m => {
+                const t = g[m].pag + g[m].pen, pc = t ? Math.round(g[m].pag * 100 / t) : 0;
+                return '<div class="pr-barra"><div class="pr-bt"><span>Pagado (' + esc(m) + ')</span><span>' + fmtMonto(g[m].pag) + ' de ' + fmtMonto(t) + ' · <b>' + pc + '%</b></span></div><div class="pr-pista"><div class="pr-fill g" style="width:' + pc + '%"></div></div></div>';
+            }).join('');
+            const pen = vis.filter(x => x.estado !== 'Pagado' && x.fecha).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))[0];
+            if (pen) h += '<p class="ex-prox2">Próxima cuota: <b>' + fmtMonto(pen.monto) + ' ' + esc(pen.moneda || 'USD') + '</b> · ' + esc(fmtFechaPr(pen.fecha)) + ' (' + esc(textoDias(diasHasta(pen.fecha))) + ')</p>';
+            return h;
+        },
+        tarjeta: h => {
+            const pag = h.estado === 'Pagado', n = diasHasta(h.fecha);
+            return '<div class="ex-top"><b>' + esc(h.concepto) + '</b>' + chipEx(h.estado || 'Pendiente') + '</div>' +
+                '<div class="ex-fila">💳 ' + fmtMonto(h.monto) + ' ' + esc(h.moneda || 'USD') + (h.fecha ? ' · ' + esc(fmtFechaPr(h.fecha)) + ((!pag && n !== null) ? ' (' + esc(textoDias(n)) + ')' : '') : '') + '</div>' + btnArchivo(h.recibo, '🧾 Ver recibo');
+        },
+        rapido: [{ et: '✔ Pagado', set: { estado: 'Pagado' }, si: h => h.estado !== 'Pagado' }]
+    },
+    glosario: {
+        cont: 'ex-seg-bottom', acordeon: true, global: true, base: GLOSARIO_BASE, titulo: '📖 Glosario sencillo', add: '➕ Agregar término', vacio: 'No hay términos.',
+        campos: [{ k: 'termino', l: 'Término', t: 'text', req: 1 }, { k: 'definicion', l: 'Explicación sencilla', t: 'area', req: 1 }],
+        orden: (a, b) => String(a.termino || '').localeCompare(String(b.termino || ''), 'es'),
+        tarjeta: g => '<b>' + esc(g.termino) + '</b><p class="ex-txt">' + esc(g.definicion) + '</p>'
+    }
+};
+
+/* ---------- Fichas (un solo bloque de datos) ---------- */
+const EX_FICHAS = {
+    visitas: {
+        cont: 'ex-seg-bottom', acordeon: true, ficha: true, titulo: '🏛️ Visitas y centro de reclusión',
+        campos: [
+            { k: 'centro', l: 'Centro de reclusión', t: 'text' }, { k: 'direccion', l: 'Dirección', t: 'text' },
+            { k: 'dias', l: 'Días de visita', t: 'text' }, { k: 'horario', l: 'Horario', t: 'text' },
+            { k: 'normas', l: 'Normas de visita', t: 'area' }, { k: 'llevar', l: 'Qué se puede llevar o ingresar', t: 'area' }, { k: 'nota', l: 'Otra información', t: 'area' }
+        ],
+        tarjeta: f => {
+            const fila = (ic, v) => v ? '<div class="ex-fila">' + ic + ' ' + esc(v) + '</div>' : '';
+            const txt = (t, v) => v ? '<p class="ex-txt"><b>' + t + ':</b> ' + esc(v) + '</p>' : '';
+            return fila('🏛️', f.centro) + fila('📍', f.direccion) + fila('📅', f.dias) + fila('🕒', f.horario) + txt('Normas', f.normas) + txt('Qué se puede llevar', f.llevar) + txt('Importante', f.nota);
+        }
+    },
+    contacto: {
+        global: true, ficha: true, titulo: '💬 Contacto con su abogado',
+        campos: [
+            { k: 'whatsapp', l: 'WhatsApp de contacto (si el abogado asignado no tiene uno)', t: 'tel' },
+            { k: 'horario', l: 'Horario de atención', t: 'text' },
+            { k: 'nota', l: 'Indicación para el cliente', t: 'area' }
+        ]
+    }
+};
+
+/* ---------- Acceso a los datos ---------- */
+function exDef(key) { return EX_SECC[key] || EX_FICHAS[key]; }
+function rutaEx(key) { return exDef(key).global ? 'portal_config/' + key : 'portal_independiente/' + exState.usuario + '/extras/' + key; }
+function getLista(key) {
+    const c = EX_SECC[key];
+    let v = c.global ? exCfg[key] : (exState.datos.extras || {})[key];
+    if (v && !Array.isArray(v) && typeof v === 'object') v = Object.keys(v).map(k => v[k]);
+    if (!Array.isArray(v) || !v.length) return c.base ? c.base.slice() : [];
+    return v;
+}
+function getFicha(key) {
+    const c = EX_FICHAS[key];
+    return c.global ? exCfg[key] : ((exState.datos.extras || {})[key] || null);
+}
+
+/* ---------- Arranque y carga de la configuración global ---------- */
+function renderizarExtras(d, esAdmin, usuario) {
+    exState = { usuario: usuario || (d && d.usuario) || '', datos: d || {}, esAdmin: !!esAdmin };
+    exEdit = null;
+    if (!exCfgCargado) { exCfgCargado = true; cargarConfigGlobal(); }
+    pintarExtras();
+}
+function cargarConfigGlobal() {
+    db.ref('portal_config').once('value').then(s => {
+        const v = s.val() || {};
+        exCfg.glosario = v.glosario || null; exCfg.contacto = v.contacto || null;
+        if (!exEdit) pintarExtras();
+    }).catch(() => { });
+    db.ref('config_iuris/abogados').once('value').then(s => { exAbogados = s.val() || {}; if (!exEdit) pintarExtras(); }).catch(() => { });
+}
+
+/* ---------- Bloques derivados ---------- */
+function htmlProximaAudiencia() {
+    const lista = getLista('audiencias').filter(a => (exState.esAdmin || a.visible !== false) && a.fecha && (a.estado || 'Pendiente') === 'Pendiente' && diasHasta(a.fecha) >= 0);
+    lista.sort((a, b) => (a.fecha + ' ' + (a.hora || '')).localeCompare(b.fecha + ' ' + (b.hora || '')));
+    const p = lista[0];
+    if (!p) return '<section class="ex-sec"><h5 class="ex-h">📅 Próxima audiencia</h5><div class="ex-fila">Aún no hay una audiencia programada. Le avisaremos aquí apenas haya una fecha.</div></section>';
+    return '<div class="ex-prox"><small>📅 Próxima audiencia · ' + esc(p.tipo || 'Audiencia') + '</small><div class="ex-cd">' + esc(textoDias(diasHasta(p.fecha))) + '</div>' +
+        '<div class="ex-fila"><b>' + esc(fechaLarga(p.fecha)) + '</b>' + (p.hora ? ' · ' + esc(p.hora) : '') + '</div>' +
+        (p.lugar ? '<div class="ex-fila">📍 ' + esc(p.lugar) + '</div>' : '') + (p.modalidad ? '<div class="ex-fila">Modalidad: ' + esc(p.modalidad) + '</div>' : '') +
+        (p.espera ? '<p class="ex-txt"><b>Qué se espera:</b> ' + esc(p.espera) + '</p>' : '') + '</div>';
+}
+
+function htmlLineaTiempo() {
+    const exps = Array.isArray(exState.datos.expedientes) ? exState.datos.expedientes : [];
+    if (!exps.length) return '';
+    const mapa = { 'Preparatoria': 1, 'Intermedia': 2, 'Juicio': 3, 'Ejecución': 5 };
+    let h = '<section class="ex-sec"><h5 class="ex-h">🧭 Etapa de su caso</h5>';
+    exps.forEach((exp, ei) => {
+        const f0 = (Array.isArray(exp.fechasDetencion) && exp.fechasDetencion[0] && exp.fechasDetencion[0].inicio) || '';
+        const cur = mapa[exp.fase] != null ? mapa[exp.fase] : 1;
+        const a = +exp.cAno || 0, m = +exp.cMes || 0, d = +exp.cDia || 0;
+        const cond = (a + m + d) > 0 ? 'Condena: ' + a + ' año(s), ' + m + ' mes(es), ' + d + ' día(s)' : '';
+        const pasos = [['Detención', f0, ''], ['Presentación y fase preparatoria', exp.fPresentacion, ''], ['Audiencia preliminar (fase intermedia)', exp.fPreliminar, ''], ['Juicio', exp.fJuicio, ''], ['Sentencia', '', cond], ['Ejecución de la pena', '', '']];
+        if (exps.length > 1) h += '<div class="ex-nota"><b>' + esc(exp.numExpediente ? 'Expediente ' + exp.numExpediente : 'Expediente #' + (ei + 1)) + '</b></div>';
+        h += '<ol class="ex-tl">' + pasos.map((p, i) => {
+            const sub = [p[1] ? fmtFechaPr(p[1]) : '', p[2]].filter(Boolean).join(' · ');
+            return '<li class="' + (i < cur ? 'done' : (i === cur ? 'now' : 'next')) + '"><b>' + esc(p[0]) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + (i === cur ? '<small class="ahora">● Etapa actual</small>' : '') + '</li>';
+        }).join('') + '</ol>';
+    });
+    return h + '</section>';
+}
+
+function htmlContacto() {
+    const cfg = exCfg.contacto || {}, d = exState.datos || {};
+    const nomAb = String(d.abogadoAsignado || '').trim();
+    let tel = '';
+    Object.keys(exAbogados || {}).forEach(k => { const a = exAbogados[k]; if (a && nomAb && normTxt(a.nombre) === normTxt(nomAb)) tel = soloDigitos(a.telefono); });
+    if (!tel) tel = soloDigitos(cfg.whatsapp) || DUENO_TEL;
+    const exp = (Array.isArray(d.expedientes) && d.expedientes[0]) || {};
+    const msg = 'Hola, soy ' + (d.nombreCliente || exState.usuario) + (exp.numExpediente ? ' (expediente ' + exp.numExpediente + ')' : '') + '. Le escribo desde el portal de clientes.';
+    let cuerpo;
+    if (exState.esAdmin && exEdit && exEdit.s === 'contacto') cuerpo = formEx('contacto', 0, cfg);
+    else {
+        cuerpo = (nomAb ? '<div class="ex-fila">👤 Abogado asignado: <b>' + esc(nomAb) + '</b></div>' : '') +
+            (cfg.horario ? '<div class="ex-fila">🕒 ' + esc(cfg.horario) + '</div>' : '') +
+            (cfg.nota ? '<p class="ex-txt">' + esc(cfg.nota) + '</p>' : '') +
+            '<a class="pr-pdf" style="background:#25d366" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + tel + '?text=' + encodeURIComponent(msg) + '">📲 Escribir por WhatsApp</a>' +
+            (exState.esAdmin ? '<div class="pr-acc"><button type="button" data-x="editar-ficha" data-s="contacto">✏️ Editar datos de contacto (para todos los clientes)</button></div>' : '');
+    }
+    return '<section class="ex-sec"><h5 class="ex-h">' + EX_FICHAS.contacto.titulo + '</h5>' + cuerpo + '</section>';
+}
+
+/* ---------- Pintado de secciones ---------- */
+function envolverEx(c, key, cuerpo, n) {
+    if (c.acordeon) {
+        const abierto = exAbiertos[key] || (exEdit && exEdit.s === key);
+        return '<details class="acordeon" data-s="' + key + '"' + (abierto ? ' open' : '') + '><summary>' + c.titulo + (n ? ' (' + n + ')' : '') + '</summary><div class="acordeon-body">' + cuerpo + '</div></details>';
+    }
+    return '<section class="ex-sec"><h5 class="ex-h">' + c.titulo + '</h5>' + cuerpo + '</section>';
+}
+
+function tarjetaEx(key, it, esAdmin) {
+    const c = EX_SECC[key];
+    let h = '<article class="ex-card ' + (c.cls ? c.cls(it) : '') + (it.visible === false ? ' oculto' : '') + '" data-s="' + key + '" data-i="' + it._i + '">' + c.tarjeta(it);
+    if (it.visible === false) h += '<div class="ex-lock">🔒 Oculto al cliente</div>';
+    if (esAdmin) {
+        h += '<div class="pr-acc" style="flex-wrap:wrap">';
+        (c.rapido || []).forEach((r, ri) => { if (r.si(it)) h += '<button type="button" class="gd" data-x="rapido" data-r="' + ri + '">' + r.et + '</button>'; });
+        h += '<button type="button" data-x="editar">✏️ Editar</button><button type="button" class="del" data-x="borrar">🗑 Quitar</button></div>';
+    }
+    return h + '</article>';
+}
+
+function htmlSeccion(key) {
+    const c = EX_SECC[key], esAdmin = exState.esAdmin;
+    if (!c.global && !exState.usuario) return '';
+    const indexed = getLista(key).map((it, i) => Object.assign({ _i: i }, it));
+    const vis = (esAdmin || c.global ? indexed : indexed.filter(it => it.visible !== false));
+    if (c.orden) vis.sort(c.orden);
+    if (!esAdmin && !vis.length) return '';
+    const nuevo = esAdmin && exEdit && exEdit.s === key && exEdit.i === -1;
+    let cuerpo = c.resumen ? c.resumen(vis) : '';
+    if (nuevo) cuerpo += formEx(key, -1, {});
+    if (!vis.length && !nuevo) cuerpo += '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">' + c.vacio + '</div>';
+    vis.forEach(it => {
+        if (esAdmin && exEdit && exEdit.s === key && exEdit.i === it._i) cuerpo += formEx(key, it._i, it);
+        else cuerpo += tarjetaEx(key, it, esAdmin);
+    });
+    if (esAdmin) cuerpo += '<button type="button" class="pr-nueva" data-x="nueva" data-s="' + key + '">' + c.add + '</button>' + (c.extraAdmin ? c.extraAdmin() : '');
+    return envolverEx(c, key, cuerpo, vis.length);
+}
+
+function htmlFicha(key) {
+    const c = EX_FICHAS[key], esAdmin = exState.esAdmin;
+    if (!exState.usuario) return '';
+    const f = getFicha(key), tiene = !!(f && c.campos.some(x => f[x.k])), oculto = !!(f && f.visible === false);
+    if (!esAdmin && (!tiene || oculto)) return '';
+    let cuerpo;
+    if (esAdmin && exEdit && exEdit.s === key) cuerpo = formEx(key, 0, Object.assign({ centro: exState.datos.centroReclusion || '' }, f || {}));
+    else {
+        cuerpo = (tiene ? c.tarjeta(f) : '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">Aún no hay información cargada.</div>') +
+            (oculto ? '<div class="ex-lock">🔒 Oculto al cliente</div>' : '') +
+            (esAdmin ? '<div class="pr-acc"><button type="button" data-x="editar-ficha" data-s="' + key + '">✏️ Editar</button></div>' : '');
+    }
+    return envolverEx(c, key, cuerpo, 0);
+}
+
+function pintarExtras() {
+    const tiene = !!exState.usuario;
+    const poner = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+    poner('ex-info', tiene ? htmlProximaAudiencia() + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlContacto() : '');
+    poner('ex-seg-top', tiene ? htmlSeccion('plazos') : '');
+    poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + htmlSeccion('honorarios') + htmlFicha('visitas') : '') + htmlSeccion('glosario'));
+    poner('ex-computos', tiene ? htmlSeccion('requisitos') : '');
+}
+
+/* ---------- Formularios ---------- */
+function formEx(key, i, it) {
+    const c = exDef(key); it = it || {};
+    let h = '<div class="pr-form" data-s="' + key + '" data-i="' + i + '">';
+    c.campos.forEach(f => {
+        const v = it[f.k] != null ? it[f.k] : '';
+        h += '<label>' + esc(f.l) + (f.req ? ' *' : '') + '</label>';
+        if (f.t === 'sel') h += '<select data-k="' + f.k + '">' + f.o.map(o => '<option' + ((v || f.o[0]) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+        else if (f.t === 'area') h += '<textarea data-k="' + f.k + '">' + esc(v) + '</textarea>';
+        else if (f.t === 'file') h += '<input type="file" data-k="' + f.k + '" accept="application/pdf,image/*">' + (it.url ? '<small>Ya tiene un archivo; si sube otro, lo reemplaza.</small>' : '');
+        else h += '<input type="' + (f.t || 'text') + '" data-k="' + f.k + '"' + (f.t === 'number' ? ' step="0.01" min="0"' : '') + ' value="' + esc(v) + '">';
+    });
+    if (!c.global) h += '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-k="visible"' + (it.visible === false ? '' : ' checked') + ' style="width:auto;margin:0"> Mostrar al cliente</label>';
+    return h + '<div class="pr-acc"><button type="button" class="gd" data-x="guardar">💾 Guardar</button><button type="button" data-x="cancelar">Cancelar</button></div></div>';
+}
+
+async function persistirEx(key, valor) {
+    const c = exDef(key);
+    if (!c.global && !exState.usuario) { alert('Cargue primero un cliente desde la pestaña Admin.'); return false; }
+    const vacio = Array.isArray(valor) ? !valor.length : !valor;
+    try {
+        await db.ref(rutaEx(key)).set(vacio ? null : valor);
+        if (c.global) exCfg[key] = valor;
+        else { exState.datos.extras = exState.datos.extras || {}; exState.datos.extras[key] = valor; }
+        exEdit = null; pintarExtras();
+        return true;
+    } catch (e) { alert('No se pudo guardar: ' + e.message + '\nRevise las reglas de Firebase para esa ruta.'); return false; }
+}
+
+async function guardarEx(form, btn) {
+    const key = form.dataset.s, i = +form.dataset.i, c = exDef(key);
+    const prev = c.ficha ? (getFicha(key) || {}) : (getLista(key)[i] || {});
+    const item = Object.assign({}, (c.ficha || i >= 0) ? prev : {});
+    let campoArchivo = null;
+    for (const f of c.campos) {
+        const el = form.querySelector('[data-k="' + f.k + '"]'); if (!el) continue;
+        if (f.t === 'file') { campoArchivo = el; continue; }
+        const val = (el.value || '').trim();
+        if (f.req && !val) { alert('Complete: ' + f.l); return; }
+        item[f.k] = f.t === 'number' ? (parseFloat(val) || 0) : val;
+    }
+    if (!c.global) { const cb = form.querySelector('[data-k="visible"]'); item.visible = cb ? cb.checked : true; }
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    if (campoArchivo && campoArchivo.files[0]) {
+        try {
+            const file = campoArchivo.files[0];
+            const ref = firebase.storage().ref('documentos_clientes/ex_' + Date.now() + '_' + file.name);
+            const snap = await ref.put(file);
+            item.url = await snap.ref.getDownloadURL(); item.nombreArchivo = file.name;
+        } catch (e) { alert('No se pudo subir el archivo (' + e.message + '). Se guarda sin el archivo nuevo.'); }
+    }
+    let ok;
+    if (c.ficha) ok = await persistirEx(key, item);
+    else {
+        const arr = getLista(key).slice();
+        if (i >= 0) arr[i] = item; else arr.push(item);
+        ok = await persistirEx(key, arr);
+    }
+    if (!ok) { btn.disabled = false; btn.textContent = '💾 Guardar'; } else avisoRapido('✅ Guardado');
+}
+
+function exClick(ev) {
+    const b = ev.target.closest('button[data-x]'); if (!b) return;
+    const x = b.dataset.x;
+    if (x === 'cancelar') { exEdit = null; pintarExtras(); return; }
+    if (x === 'guardar') { guardarEx(b.closest('.pr-form'), b); return; }
+    if (!exState.esAdmin) return;
+    const cont = b.closest('[data-s]'), s = b.dataset.s || (cont && cont.dataset.s);
+    if (!s) return;
+    if (x === 'nueva') { exEdit = { s: s, i: -1 }; pintarExtras(); return; }
+    if (x === 'editar-ficha') { exEdit = { s: s, i: 0 }; pintarExtras(); return; }
+    if (x === 'sugerido') { const arr = getLista(s).slice(); arr.push({ titulo: b.dataset.t, estado: 'Pendiente', visible: true }); persistirEx(s, arr); return; }
+    const i = +(b.closest('.ex-card') || { dataset: {} }).dataset.i;
+    if (x === 'editar') { exEdit = { s: s, i: i }; pintarExtras(); return; }
+    const arr = getLista(s).slice();
+    if (x === 'rapido') { const r = EX_SECC[s].rapido[+b.dataset.r]; arr[i] = Object.assign({}, arr[i], r.set); persistirEx(s, arr); return; }
+    if (x === 'borrar') { if (confirm('¿Quitar este elemento?')) { arr.splice(i, 1); persistirEx(s, arr); } }
+}
+
+(function () {
+    ['ex-info', 'ex-seg-top', 'ex-seg-bottom', 'ex-computos'].forEach(id => {
+        const e = document.getElementById(id); if (!e) return;
+        e.onclick = exClick;
+        e.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.s) exAbiertos[d.dataset.s] = d.open; }, true);
+    });
 })();
 </script>
 
