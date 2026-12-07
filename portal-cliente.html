@@ -82,7 +82,7 @@ body{font-size:15px;line-height:1.45}
 .btn-regresar{float:none;white-space:nowrap}
 
 /* Pestañas: una sola barra deslizable, fija arriba */
-.tab-menu{position:sticky;top:0;z-index:20;background:var(--white);flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 -12px 12px;padding:8px 12px;border-bottom:1px solid #e5e7eb;scrollbar-width:none}
+.tab-menu{position:sticky;top:var(--barra-h,0px);z-index:20;background:var(--white);flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 -12px 12px;padding:8px 12px;border-bottom:1px solid #e5e7eb;scrollbar-width:none}
 .tab-menu::-webkit-scrollbar{display:none}
 .tab-btn{flex:0 0 auto;flex-grow:0;white-space:nowrap;padding:9px 14px;border-radius:999px;font-size:.88em}
 #btn-tab-consultas{display:none;background:#e3f2fd;color:#0d47a1}
@@ -235,6 +235,56 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .bus-item:hover,.bus-item:focus{background:#e8eaf6}
 .bus-vacio,.bus-mas{padding:10px 12px;font-size:.85em;color:#78909c}
 .bus-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:.82em;color:#607d8b}
+
+/* ===================== BARRA SUPERIOR ADMIN (BUSCADOR) ===================== */
+#barra-admin-cliente{position:sticky;top:0;z-index:25;background:#e3f2fd;border:1px solid #90caf9;border-radius:12px;padding:8px 10px;margin:0 -4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+#barra-admin-cliente[hidden]{display:none}
+.bac-fila{display:flex;gap:8px;align-items:flex-start}
+.bac-campo{position:relative;flex:1;min-width:0}
+.bac-campo .input-field{width:100%;box-sizing:border-box}
+.bac-lista{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:4px;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.bac-nuevo{flex:0 0 auto;background:#1976d2;color:#fff;border:0;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.bac-pie{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:.78em;color:#37474f}
+.bac-pie #cliente-activo{font-weight:700;color:#0d47a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bac-pie #bus-total{color:#607d8b;white-space:nowrap}
+
+/* ===================== AGENDA DEL DESPACHO ===================== */
+#btn-tab-agenda{display:none;background:#e8f5e9;color:#1b5e20}
+#btn-tab-agenda.active{background:var(--primary);color:#fff}
+.ag-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.ag-stat{background:#fff;border-radius:12px;padding:10px 6px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ag-stat b{display:block;font-size:1.5em;color:var(--primary)}
+.ag-stat small{color:#607d8b;font-size:.72em}
+.ag-stat.rojo b{color:#c62828}
+.ag-vistas{display:flex;gap:6px;margin-bottom:10px}
+.ag-vistas button{flex:1;border:0;border-radius:999px;padding:10px 6px;font-weight:700;background:#e0e0e0;color:#555;cursor:pointer;font-size:.86em}
+.ag-vistas button.on{background:var(--primary);color:#fff}
+.ag-ctl{background:#fff;border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ag-ctl select,.ag-ctl input[type=date]{width:100%;box-sizing:border-box;border:1px solid #cfd8dc;border-radius:8px;padding:10px;font:inherit;font-size:15px;background:#fff}
+.ag-nav{display:flex;gap:6px;align-items:center}
+.ag-nav input{flex:1;min-width:0}
+.ag-nav button,.ag-ctl .ag-btn{border:0;background:#e8eaf6;color:#283593;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ag-ctl .ag-btn{margin-top:8px;width:100%}
+.ag-fecha{font-weight:800;color:var(--primary);margin:2px 0 8px;text-transform:capitalize}
+.ag-sec{margin:14px 0 6px;font-weight:800;color:var(--primary);font-size:.95em}
+.ag-card{background:#fff;border:1px solid #e0e3f0;border-left:5px solid #9fa8da;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.ag-card.aud{border-left-color:#1a237e}
+.ag-card.act{border-left-color:#2e7d32}
+.ag-card.late{border-left-color:#e53935}
+.ag-card.hecha{opacity:.65}
+.ag-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:3px}
+.ag-top b{overflow-wrap:anywhere}
+.ag-fila{font-size:.86em;color:#455a64;margin:2px 0;overflow-wrap:anywhere}
+.ag-nota{font-size:.84em;color:#37474f;margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ag-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ag-acc button{border:1px solid #c5cae9;background:#f3f4fb;border-radius:8px;padding:7px 10px;font-size:.8em;font-weight:700;cursor:pointer;color:#283593}
+.ag-acc button.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}
+.ag-acc button.del{background:#ffebee;color:#c62828;border-color:#ffcdd2}
+.ag-lug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.ag-lug button{border:0;background:#e3f2fd;color:#0d47a1;border-radius:999px;padding:6px 11px;font-size:.78em;font-weight:700;cursor:pointer}
+.ag-vacio{background:#fff;border-radius:10px;padding:14px;text-align:center;color:#78909c;font-size:.9em}
+.ag-hist{margin-top:12px}
+.ag-hist summary{cursor:pointer;font-weight:700;color:#607d8b;font-size:.88em;padding:6px 0}
 #aviso-rapido{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 16px;border-radius:999px;font-size:.88em;z-index:99;display:none;max-width:90%;text-align:center}
 #lista-cuentas-admin{max-height:320px;overflow-y:auto}
 
@@ -402,11 +452,25 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <button onclick="cerrarSesion()" class="btn-regresar">Cerrar Sesión</button>
         </div>
 
+        <!-- BARRA SUPERIOR DEL ADMIN: BUSCADOR DE CLIENTES (solo visible para el administrador) -->
+        <div id="barra-admin-cliente" hidden>
+            <div class="bac-fila">
+                <div class="bac-campo">
+                    <input type="text" id="buscador-cliente" class="input-field" placeholder="🔎 Cambiar de cliente: nombre, usuario o cédula (3 letras)…" autocomplete="off" oninput="sugerirClientes()" onkeydown="teclaBuscador(event)" style="margin-bottom:0;">
+                    <div id="sugerencias-cliente" class="bus-lista bac-lista" hidden></div>
+                </div>
+                <button type="button" onclick="nuevoRegistroCliente()" class="bac-nuevo" title="Crear un registro nuevo">➕ Nuevo</button>
+            </div>
+            <input type="hidden" id="select-cargar-cliente" value="">
+            <div class="bac-pie"><span id="cliente-activo">Ningún cliente cargado</span><span id="bus-total"></span></div>
+        </div>
+
         <!-- Menú de Pestañas -->
         <div class="tab-menu">
             <button class="tab-btn active" id="btn-tab-info" onclick="cambiarPestaña(event, 'tab-info')">📁 Información</button>
             <button class="tab-btn" id="btn-tab-computos" onclick="cambiarPestaña(event, 'tab-computos')">⚖️ Cómputos</button>
             <button class="tab-btn" id="btn-tab-monitoreo" onclick="cambiarPestaña(event, 'tab-monitoreo')">📊 Seguimiento</button>
+            <button class="tab-btn" id="btn-tab-agenda" onclick="cambiarPestaña(event, 'tab-agenda'); renderAgenda();">🗓️ Agenda</button>
             <button class="tab-btn" id="btn-tab-consultas" onclick="cambiarPestaña(event, 'tab-consultas')">💬 Consultas</button>
             <button class="tab-btn" id="btn-tab-moderacion" onclick="cambiarPestaña(event, 'tab-moderacion')">✅ Moderación</button>
             <button class="tab-btn" id="btn-tab-admin" onclick="cambiarPestaña(event, 'tab-admin')">🛠️ Admin</button>
@@ -439,21 +503,37 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <h4 style="color:var(--primary); margin-top:0;">📊 Seguimiento y Control del Expediente</h4>
             <p style="font-size:0.9em; color:#666; margin-bottom: 15px;">Pruebas del juicio, actas, actuaciones y notas de control del caso.</p>
             
-            <!-- Panel de pruebas: se llena con renderizarMonitoreoPruebasTab3 -->
+            <!-- 1) Plazos, documentos, honorarios y demás -->
             <div id="ex-seg-top"></div>
-            <div id="panel-pruebas"></div>
             <div id="ex-seg-bottom"></div>
 
-            <!-- Contenedor Único del Historial -->
-            <div style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #c5cae9; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
+            <!-- 2) Caja de notas de seguimiento (historial) -->
+            <div style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #c5cae9; box-shadow: 0 2px 5px rgba(0,0,0,0.02); margin-bottom: 14px;">
                 <h5 style="margin-top: 0; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 8px;">📋 Aqui puedes ver todos los reportes de avance y gestion de su expediente penal, tambien puede descargar todos los documentos en formato pdf relacionados con su caso</h5>
                 <div id="contenedor-historial-notas" style="max-height: 450px; overflow-y: auto; margin-top: 10px; font-size: 0.9em;">
                     <em style="color: #666;">Cargando historial de notas...</em>
                 </div>
             </div>
+
+            <!-- 3) Pruebas y etapa de juicio (al final): se llena con renderizarMonitoreoPruebasTab3 -->
+            <div id="panel-pruebas"></div>
         </div>
 
 
+
+        <!-- PESTAÑA: AGENDA DEL DESPACHO (solo administrador) -->
+        <div id="tab-agenda" class="tab-content">
+            <h4 style="color:#1b5e20; margin-top:0;">🗓️ Agenda del despacho</h4>
+            <datalist id="dl-lugares"></datalist>
+            <div id="ag-resumen"></div>
+            <div class="ag-vistas" id="ag-vistas">
+                <button type="button" data-ag="vista" data-v="dia">📆 Día</button>
+                <button type="button" data-ag="vista" data-v="caso">📁 Caso</button>
+                <button type="button" data-ag="vista" data-v="lugar">📍 Lugar</button>
+            </div>
+            <div id="ag-controles"></div>
+            <div id="ag-contenido"></div>
+        </div>
 
         <!-- PESTAÑA: CONSULTAS DEL CHAT -->
         <div id="tab-consultas" class="tab-content">
@@ -563,26 +643,17 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 </div>
 
             
-            <!-- BUSCADOR INTELIGENTE DE CLIENTES -->
-            <div class="seccion-form" data-abierto="1" style="background: #e3f2fd; border-color: #90caf9;">
-                <h5 style="color: #0d47a1;">🔎 Buscar y cargar cliente</h5>
-                <label style="font-size:0.85em; font-weight:bold;">Escriba las 3 primeras letras del nombre, usuario o cédula:</label>
-                <input type="text" id="buscador-cliente" class="input-field" placeholder="Ej: mar, pér, 12345…" autocomplete="off" oninput="sugerirClientes()" onkeydown="teclaBuscador(event)" style="margin-bottom:0;">
-                <div id="sugerencias-cliente" class="bus-lista" hidden></div>
-                <input type="hidden" id="select-cargar-cliente" value="">
-                <div class="bus-pie"><span id="bus-total"></span><button type="button" onclick="nuevoRegistroCliente()" class="btn-secundario" style="margin:0; background:#1976d2;">➕ Nuevo registro</button></div>
-            </div>
   <!-- Formulario simple para subir imagen individual y nota -->
 <div style="background: #fff8e1; padding: 15px; border-radius: 8px; border: 1px solid #ffe082; margin-top: 15px; margin-bottom: 15px;">
-    <h6 style="color: #f57f17; margin-top: 0;">📸 Subir Imagen Única y Nota al Storage</h6>
+    <h6 style="color: #f57f17; margin-top: 0;">📸 Subir foto o archivo y nota al Storage</h6>
     
-    <label style="font-size: 0.85em; font-weight: bold;">Seleccionar una imagen:</label>
-    <input type="file" id="input-imagen-unica" accept="image/*" class="input-field" style="background: white;">
+    <label style="font-size: 0.85em; font-weight: bold;">Seleccionar foto o archivo (imagen, PDF, Word, Excel):</label>
+    <input type="file" id="input-imagen-unica" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" class="input-field" style="background: white;">
 
     <label style="font-size: 0.85em; font-weight: bold;">Nota relacionada con la imagen:</label>
     <textarea id="input-nota-imagen" class="input-field" placeholder="Escribe una nota para acompañar la imagen..." style="height: 60px; resize: vertical;"></textarea>
 
-    <button type="button" onclick="guardarImagenYNotaStorage()" style="background-color: #f57f17; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%;">
+    <button type="button" id="btn-guardar-imagen-nota" onclick="guardarImagenYNotaStorage()" style="background-color: #f57f17; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%;">
         💾 Guardar en Storage y Base de Datos
     </button>
 </div>
@@ -1101,6 +1172,7 @@ function agregarOtraFechaDetencion(btn) {
             const idCasoBusqueda = d.cedulaCliente ? d.cedulaCliente.trim() : (d.nombreCliente ? d.nombreCliente.trim() : usuarioSel);
             cargarHistorialNotas(idCasoBusqueda);
 
+            marcarClienteActivo(d.nombreCliente || usuarioSel);
             avisoRapido('✅ Cliente cargado: ' + (d.nombreCliente || usuarioSel));
         } else {
             alert("No se encontraron los datos del cliente seleccionado.");
@@ -1264,6 +1336,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
         document.getElementById('titulo-usuario').innerText = 'Panel de Abogado';
         document.getElementById('subtitulo-rol').innerText = (datos.nombreCliente || usuario);
         ['btn-tab-info', 'btn-tab-computos', 'btn-tab-monitoreo', 'btn-tab-admin', 'btn-tab-moderacion'].forEach(i => document.getElementById(i).style.display = 'none');
+        mostrarBarraAdmin(false);
         iniciarPanelConsultas(usuario, datos, false);
         return;
     }
@@ -1280,6 +1353,8 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
         const btnTabAdmin = document.getElementById('btn-tab-admin');
         if (esAdmin) {
             btnTabAdmin.style.display = 'block';
+            mostrarBarraAdmin(true);
+            document.getElementById('btn-tab-agenda').style.display = 'block';
             cargarListaCuentasAdmin();
             cargarRegistroVisitasAdmin();
             iniciarPanelConsultas(usuario, datos, true);
@@ -1287,6 +1362,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
             acordeonizarAdmin();
         } else {
             btnTabAdmin.style.display = 'none';
+            mostrarBarraAdmin(false);
         }
 
         renderizarInformacionGeneral(usuario, datos, esAdmin);
@@ -1318,6 +1394,8 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
             
             contenedor.innerHTML = "";
             clientesIndice = [];
+            agendaCuentas = snapshot.exists() ? (snapshot.val() || {}) : {};
+            try { agendaDatosCambiaron(); } catch (e) { console.warn('Agenda:', e); }
 
             if (!snapshot.exists()) {
                 contenedor.innerHTML = "<p style='color:#666; font-size:0.9em;'>No hay cuentas registradas aún.</p>";
@@ -1791,7 +1869,7 @@ function notificarLoginTelegram(usuario) {
     fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(texto)}&parse_mode=Markdown`);
 }
 
-  function guardarImagenYNotaStorage() {
+  async function guardarImagenYNotaStorage() {
     let idCaso = document.getElementById('adm-cedula-cliente').value.trim();
     if (!idCaso) {
         idCaso = document.getElementById('adm-nombre-cliente').value.trim();
@@ -1805,33 +1883,97 @@ function notificarLoginTelegram(usuario) {
     const archivoInput = document.getElementById('input-imagen-unica');
     const textoNota = document.getElementById('input-nota-imagen').value.trim();
     const archivo = archivoInput.files[0];
+    const btn = document.getElementById('btn-guardar-imagen-nota');
 
     const abogadoActual = document.getElementById('adm-abogado') ? document.getElementById('adm-abogado').value : "Dr. Charles Reyes";
     const fechaActual = new Date().toLocaleString();
 
-    // Permitir guardar nota sin imagen, o imagen con/sin nota
+    // Permitir guardar nota sin archivo, o archivo con/sin nota
     if (!archivo && !textoNota) {
-        alert("Debe seleccionar una imagen o escribir una nota antes de guardar.");
+        alert("Debe seleccionar un archivo o escribir una nota antes de guardar.");
         return;
     }
 
-    if (archivo) {
-        // Subir a Firebase Storage usando la ruta permitida en tus reglas: documentos_clientes/
-        const storageRef = firebase.storage().ref(`documentos_clientes/${idCaso}_${Date.now()}_${archivo.name}`);
-        
-        storageRef.put(archivo).then(snapshot => {
-            return snapshot.ref.getDownloadURL();
-        }).then(downloadURL => {
-            // Guardar en la Realtime Database incluyendo el enlace de la imagen
-            const notaCompleta = textoNota ? `${textoNota}\n${downloadURL}` : downloadURL;
-            guardarNotaEnDB(idCaso, notaCompleta, abogadoActual, fechaActual);
-        }).catch(error => {
-            alert("Error al subir la imagen a Storage: " + error.message);
-        });
-    } else {
-        // Guardar solo la nota si no se seleccionó ninguna imagen
+    if (!archivo) {
         guardarNotaEnDB(idCaso, textoNota, abogadoActual, fechaActual);
+        return;
     }
+
+    const textoBtn = btn ? btn.textContent : '';
+    if (btn) btn.disabled = true;
+    try {
+        const r = await subirArchivoStorage(archivo, nombreSeguroArchivo(idCaso), pc => { if (btn) btn.textContent = '⏳ Subiendo… ' + pc + '%'; });
+        const notaCompleta = textoNota ? `${textoNota}\n${r.url}` : r.url;
+        guardarNotaEnDB(idCaso, notaCompleta, abogadoActual, fechaActual);
+    } catch (error) {
+        alert("No se pudo subir el archivo a Storage:\n\n" + error.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = textoBtn || '💾 Guardar en Storage y Base de Datos'; }
+    }
+}
+
+/* ===================== SUBIDA ROBUSTA A FIREBASE STORAGE ===================== */
+const STORAGE_BUCKETS = ['privadosayuda-f01f1.firebasestorage.app', 'privadosayuda-f01f1.appspot.com'];
+let _authAnonPromesa = null;
+
+// El portal usa login propio (no Firebase Auth). Si las reglas de Storage exigen "request.auth != null",
+// se inicia sesion anonima en segundo plano (requiere activar "Anonymous" en Authentication > Sign-in method).
+function asegurarAuthFirebase() {
+    try {
+        if (firebase.auth().currentUser) return Promise.resolve(true);
+        if (!_authAnonPromesa) {
+            _authAnonPromesa = firebase.auth().signInAnonymously().then(() => true).catch(e => {
+                console.warn('Auth anonima no disponible:', e.code || e.message);
+                _authAnonPromesa = null;
+                return false;
+            });
+        }
+        return _authAnonPromesa;
+    } catch (e) { return Promise.resolve(false); }
+}
+
+function nombreSeguroArchivo(n) {
+    return String(n || 'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/_+/g, '_').slice(-90);
+}
+
+function mensajeErrorStorage(e) {
+    const c = (e && e.code) || '';
+    if (c === 'storage/unauthorized') return 'Firebase Storage rechazó la subida (permisos). Revise las Reglas de Storage en la consola de Firebase: la ruta documentos_clientes/ debe permitir escritura. Si sus reglas piden usuario autenticado, active "Anonymous" en Authentication > Sign-in method.';
+    if (c === 'storage/unauthenticated') return 'Storage exige sesión de Firebase y no se pudo iniciar. Active el método "Anonymous" en Authentication > Sign-in method, o ajuste las reglas de Storage.';
+    if (c === 'storage/quota-exceeded') return 'Se agotó la cuota de Storage del proyecto.';
+    if (c === 'storage/retry-limit-exceeded' || c === 'storage/network-request-failed') return 'Problema de conexión. Revise su internet e intente de nuevo.';
+    if (c === 'storage/canceled') return 'La subida fue cancelada.';
+    if (c === 'storage/bucket-not-found' || c === 'storage/project-not-found') return 'No se encontró el bucket de Storage. Verifique que Storage esté activado en el proyecto y el nombre del bucket.';
+    if (c === 'storage/invalid-checksum') return 'El archivo se dañó al subir. Intente de nuevo.';
+    return ((e && e.message) || 'Error desconocido') + (c ? ' [' + c + ']' : '');
+}
+
+// Sube un archivo y devuelve { url, nombre }. Prueba el bucket configurado y, si no existe, el alterno.
+async function subirArchivoStorage(file, prefijo, onProgreso) {
+    if (!file) throw new Error('No hay archivo seleccionado.');
+    if (file.size > 25 * 1024 * 1024) throw new Error('El archivo supera 25 MB. Comprímalo e intente de nuevo.');
+    await asegurarAuthFirebase();
+    const ruta = 'documentos_clientes/' + (prefijo || 'archivo') + '_' + Date.now() + '_' + nombreSeguroArchivo(file.name);
+    const meta = { contentType: file.type || 'application/octet-stream' };
+    let ultimoError = null;
+    for (const bucket of STORAGE_BUCKETS) {
+        try {
+            const st = firebase.app().storage('gs://' + bucket);
+            const task = st.ref(ruta).put(file, meta);
+            const snap = await new Promise((ok, ko) => {
+                task.on('state_changed', sn => { if (onProgreso && sn.totalBytes) onProgreso(Math.round(sn.bytesTransferred * 100 / sn.totalBytes)); }, ko, () => ok(task.snapshot));
+            });
+            const url = await snap.ref.getDownloadURL();
+            return { url: url, nombre: file.name };
+        } catch (e) {
+            ultimoError = e;
+            console.error('Storage [' + bucket + ']:', e.code, e.message, e.serverResponse_ || '');
+            const c = e && e.code;
+            // Solo reintenta con otro bucket si el problema parece ser el bucket
+            if (!(c === 'storage/bucket-not-found' || c === 'storage/unknown' || c === 'storage/object-not-found' || c === 'storage/project-not-found')) break;
+        }
+    }
+    const err = new Error(mensajeErrorStorage(ultimoError)); err.original = ultimoError; throw err;
 }
 
 function guardarNotaEnDB(idCaso, texto, abogado, fecha) {
@@ -2485,11 +2627,31 @@ function seleccionarClienteBuscador(id) {
     cargarClienteEnFormulario();
 }
 
+
+function mostrarBarraAdmin(visible) {
+    const b = document.getElementById('barra-admin-cliente'); if (!b) return;
+    b.hidden = !visible;
+    medirBarraAdmin();
+}
+function medirBarraAdmin() {
+    const b = document.getElementById('barra-admin-cliente');
+    const h = (b && !b.hidden) ? (b.offsetHeight + 8) : 0;
+    document.documentElement.style.setProperty('--barra-h', h + 'px');
+}
+window.addEventListener('resize', medirBarraAdmin);
+function marcarClienteActivo(nombre) {
+    const e = document.getElementById('cliente-activo');
+    if (e) e.textContent = nombre ? '👤 Cliente activo: ' + nombre : 'Ningún cliente cargado';
+    medirBarraAdmin();
+}
+
 function nuevoRegistroCliente() {
     document.getElementById('buscador-cliente').value = '';
     document.getElementById('select-cargar-cliente').value = '';
     document.getElementById('sugerencias-cliente').hidden = true;
     cargarClienteEnFormulario();
+    marcarClienteActivo('');
+    cambiarPestaña({ currentTarget: document.getElementById('btn-tab-admin') }, 'tab-admin');
 }
 
 function avisoRapido(t) {
@@ -2583,7 +2745,7 @@ function pintarPanelPruebas() {
     const d = monCliente.datos || {}, esAdmin = monCliente.esAdmin;
     const exps = Array.isArray(d.expedientes) ? d.expedientes : [];
     if (!exps.length) {
-        box.innerHTML = esAdmin ? '<div class="pr-vacio">⚖️ Busque y cargue un cliente en la pestaña 🛠️ Admin para ver y gestionar sus pruebas aquí.</div>' : '';
+        box.innerHTML = esAdmin ? '<div class="pr-vacio">⚖️ Busque y cargue un cliente con el buscador superior para ver y gestionar sus pruebas aquí.</div>' : '';
         return;
     }
     const visibles = exps.map((exp, ei) => ({ exp: exp, ei: ei, pruebas: Array.isArray(exp.pruebasJuicio) ? exp.pruebasJuicio : [] }))
@@ -2653,10 +2815,9 @@ async function guardarPruebaForm(form, btn) {
     btn.disabled = true; btn.textContent = 'Guardando…';
     if (file) {
         try {
-            const ref = firebase.storage().ref('documentos_clientes/prueba_' + Date.now() + '_' + file.name);
-            const snap = await ref.put(file);
-            p.pdfUrl = await snap.ref.getDownloadURL();
-        } catch (e) { alert('No se pudo subir el PDF (' + e.message + '). Se guarda la prueba sin el archivo nuevo.'); }
+            const r = await subirArchivoStorage(file, 'prueba', pc => { btn.textContent = '⏳ Subiendo… ' + pc + '%'; });
+            p.pdfUrl = r.url;
+        } catch (e) { alert('No se pudo subir el PDF:\n\n' + e.message + '\n\nSe guarda la prueba sin el archivo nuevo.'); }
     }
     if (pi >= 0) arr[pi] = p; else arr.push(p);
     const ok = await persistirPruebas(ei, arr);
@@ -2704,7 +2865,7 @@ const GLOSARIO_BASE = [
     { termino: 'Fórmulas de libertad (destacamento, régimen abierto, libertad condicional)', definicion: 'Maneras de cumplir parte de la pena fuera del centro, bajo condiciones, cuando se alcanza la parte de la condena que la ley exige.' }
 ];
 const REQUISITOS_SUGERIDOS = ['Copia de la cédula de identidad', 'Constancia de residencia', 'Carta de buena conducta', 'Constancia de trabajo o estudio', 'Informe del equipo técnico del centro'];
-const EX_ESTADO_CLASE = { 'Listo': 'ok', 'Pagado': 'ok', 'Cumplido': 'ok', 'Realizada': 'ok', 'Pendiente': 'warn', 'Corriendo': 'warn', 'En trámite': 'warn', 'Diferida': 'warn', 'No aplica': 'na' };
+const EX_ESTADO_CLASE = { 'Listo': 'ok', 'Pagado': 'ok', 'Cumplido': 'ok', 'Realizada': 'ok', 'Cumplida': 'ok', 'Pendiente': 'warn', 'Corriendo': 'warn', 'En trámite': 'warn', 'Diferida': 'warn', 'No aplica': 'na' };
 
 let exState = { usuario: '', datos: {}, esAdmin: false };
 let exCfg = { glosario: null, contacto: null }, exAbogados = {}, exEdit = null, exAbiertos = {}, exCfgCargado = false;
@@ -2727,7 +2888,7 @@ const EX_SECC = {
             { k: 'tipo', l: 'Tipo de audiencia', t: 'sel', o: ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Apelación', 'Otra'] },
             { k: 'fecha', l: 'Fecha', t: 'date', req: 1 },
             { k: 'hora', l: 'Hora', t: 'time' },
-            { k: 'lugar', l: 'Tribunal / sala', t: 'text' },
+            { k: 'lugar', l: 'Tribunal / sala (aparece en la Agenda)', t: 'text', lista: 'lugares' },
             { k: 'modalidad', l: 'Modalidad', t: 'sel', o: ['Presencial', 'Telemática', 'Traslado desde el centro'] },
             { k: 'espera', l: 'Qué se espera en esta audiencia', t: 'area' },
             { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Realizada', 'Diferida'] }
@@ -2748,6 +2909,41 @@ const EX_SECC = {
                 (a.espera ? '<p class="ex-txt"><b>Qué se espera:</b> ' + esc(a.espera) + '</p>' : '');
         },
         rapido: [{ et: '✔ Realizada', set: { estado: 'Realizada' }, si: a => (a.estado || 'Pendiente') !== 'Realizada' }, { et: '↻ Diferida', set: { estado: 'Diferida' }, si: a => (a.estado || 'Pendiente') === 'Pendiente' }]
+    },
+    actividades: {
+        cont: 'ex-info', acordeon: true, soloAdmin: true, titulo: '🛠️ Actividades pendientes (solo usted)', add: '➕ Agregar actividad pendiente', vacio: 'No hay actividades pendientes en este caso.',
+        campos: [
+            { k: 'titulo', l: 'Diligencia o actividad (ej: retirar copias, visitar al cliente)', t: 'text', req: 1 },
+            { k: 'lugar', l: 'Lugar donde se hace (ej: Control 5, Palacio de Justicia)', t: 'text', lista: 'lugares' },
+            { k: 'fecha', l: 'Fecha de ejecución (opcional: sin fecha se arrastra cada día)', t: 'date' },
+            { k: 'prioridad', l: 'Prioridad', t: 'sel', o: ['Normal', 'Alta', 'Urgente'] },
+            { k: 'nota', l: 'Detalle', t: 'area' },
+            { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Cumplida'] }
+        ],
+        alGuardar: (it) => {
+            if (!it.creada) it.creada = isoHoy();
+            if (it.estado === 'Cumplida') { if (!it.cumplidaEl) it.cumplidaEl = isoHoy(); } else it.cumplidaEl = '';
+        },
+        cls: a => a.prioridad === 'Urgente' && a.estado !== 'Cumplida' ? 'urgente' : '',
+        orden: (a, b) => {
+            const ca = a.estado === 'Cumplida' ? 1 : 0, cb = b.estado === 'Cumplida' ? 1 : 0;
+            if (ca !== cb) return ca - cb;
+            return String(a.fecha || '0000').localeCompare(String(b.fecha || '0000'));
+        },
+        tarjeta: a => {
+            const est = a.estado || 'Pendiente', n = a.fecha ? diasHasta(a.fecha) : null;
+            const chip = est === 'Cumplida' ? chipEx('Cumplida', 'ok') : (a.fecha ? (n < 0 ? chipEx('Vencida', 'bad') : chipEx(textoDias(n), 'warn')) : chipEx('Sin fecha · se arrastra', 'warn'));
+            const pr = (a.prioridad && a.prioridad !== 'Normal' && est !== 'Cumplida') ? ' ' + chipEx(a.prioridad, a.prioridad === 'Urgente' ? 'bad' : 'warn') : '';
+            return '<div class="ex-top"><b>' + esc(a.titulo || 'Actividad') + '</b><span>' + chip + pr + '</span></div>' +
+                (a.lugar ? '<div class="ex-fila">📍 ' + esc(a.lugar) + '</div>' : '') +
+                (a.fecha ? '<div class="ex-fila">📅 Ejecutar: ' + esc(fmtFechaPr(a.fecha)) + '</div>' : '') +
+                ((a.creada && est !== 'Cumplida' && !a.fecha) ? '<div class="ex-fila">⏱️ Pendiente desde ' + esc(fmtFechaPr(a.creada)) + '</div>' : '') +
+                (a.nota ? '<p class="ex-txt">' + esc(a.nota) + '</p>' : '');
+        },
+        rapido: [
+            { et: '✔ Cumplida', set: a => ({ estado: 'Cumplida', cumplidaEl: isoHoy() }), si: a => a.estado !== 'Cumplida' },
+            { et: '↩ Reabrir', set: { estado: 'Pendiente', cumplidaEl: '' }, si: a => a.estado === 'Cumplida' }
+        ]
     },
     plazos: {
         cont: 'ex-seg-top', titulo: '⏳ Plazos y fechas límite', add: '➕ Agregar plazo', vacio: 'No hay plazos registrados.',
@@ -2958,7 +3154,7 @@ function envolverEx(c, key, cuerpo, n) {
 function tarjetaEx(key, it, esAdmin) {
     const c = EX_SECC[key];
     let h = '<article class="ex-card ' + (c.cls ? c.cls(it) : '') + (it.visible === false ? ' oculto' : '') + '" data-s="' + key + '" data-i="' + it._i + '">' + c.tarjeta(it);
-    if (it.visible === false) h += '<div class="ex-lock">🔒 Oculto al cliente</div>';
+    if (it.visible === false && !c.soloAdmin) h += '<div class="ex-lock">🔒 Oculto al cliente</div>';
     if (esAdmin) {
         h += '<div class="pr-acc" style="flex-wrap:wrap">';
         (c.rapido || []).forEach((r, ri) => { if (r.si(it)) h += '<button type="button" class="gd" data-x="rapido" data-r="' + ri + '">' + r.et + '</button>'; });
@@ -2969,6 +3165,7 @@ function tarjetaEx(key, it, esAdmin) {
 
 function htmlSeccion(key) {
     const c = EX_SECC[key], esAdmin = exState.esAdmin;
+    if (c.soloAdmin && !esAdmin) return '';
     if (!c.global && !exState.usuario) return '';
     const indexed = getLista(key).map((it, i) => Object.assign({ _i: i }, it));
     const vis = (esAdmin || c.global ? indexed : indexed.filter(it => it.visible !== false));
@@ -3004,7 +3201,7 @@ function htmlFicha(key) {
 function pintarExtras() {
     const tiene = !!exState.usuario;
     const poner = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
-    poner('ex-info', tiene ? htmlProximaAudiencia() + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlContacto() : '');
+    poner('ex-info', tiene ? htmlProximaAudiencia() + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlContacto() : '');
     poner('ex-seg-top', tiene ? htmlSeccion('plazos') : '');
     poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + htmlSeccion('honorarios') + htmlFicha('visitas') : '') + htmlSeccion('glosario'));
     poner('ex-computos', tiene ? htmlSeccion('requisitos') : '');
@@ -3020,9 +3217,9 @@ function formEx(key, i, it) {
         if (f.t === 'sel') h += '<select data-k="' + f.k + '">' + f.o.map(o => '<option' + ((v || f.o[0]) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
         else if (f.t === 'area') h += '<textarea data-k="' + f.k + '">' + esc(v) + '</textarea>';
         else if (f.t === 'file') h += '<input type="file" data-k="' + f.k + '" accept="application/pdf,image/*">' + (it.url ? '<small>Ya tiene un archivo; si sube otro, lo reemplaza.</small>' : '');
-        else h += '<input type="' + (f.t || 'text') + '" data-k="' + f.k + '"' + (f.t === 'number' ? ' step="0.01" min="0"' : '') + ' value="' + esc(v) + '">';
+        else h += '<input type="' + (f.t || 'text') + '" data-k="' + f.k + '"' + (f.t === 'number' ? ' step="0.01" min="0"' : '') + (f.lista ? ' list="dl-' + f.lista + '" autocomplete="off"' : '') + ' value="' + esc(v) + '">';
     });
-    if (!c.global) h += '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-k="visible"' + (it.visible === false ? '' : ' checked') + ' style="width:auto;margin:0"> Mostrar al cliente</label>';
+    if (!c.global && !c.soloAdmin) h += '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-k="visible"' + (it.visible === false ? '' : ' checked') + ' style="width:auto;margin:0"> Mostrar al cliente</label>';
     return h + '<div class="pr-acc"><button type="button" class="gd" data-x="guardar">💾 Guardar</button><button type="button" data-x="cancelar">Cancelar</button></div></div>';
 }
 
@@ -3051,15 +3248,15 @@ async function guardarEx(form, btn) {
         if (f.req && !val) { alert('Complete: ' + f.l); return; }
         item[f.k] = f.t === 'number' ? (parseFloat(val) || 0) : val;
     }
-    if (!c.global) { const cb = form.querySelector('[data-k="visible"]'); item.visible = cb ? cb.checked : true; }
+    if (!c.global) { const cb = form.querySelector('[data-k="visible"]'); item.visible = c.soloAdmin ? false : (cb ? cb.checked : true); }
+    if (c.alGuardar) c.alGuardar(item, prev);
     btn.disabled = true; btn.textContent = 'Guardando…';
     if (campoArchivo && campoArchivo.files[0]) {
         try {
             const file = campoArchivo.files[0];
-            const ref = firebase.storage().ref('documentos_clientes/ex_' + Date.now() + '_' + file.name);
-            const snap = await ref.put(file);
-            item.url = await snap.ref.getDownloadURL(); item.nombreArchivo = file.name;
-        } catch (e) { alert('No se pudo subir el archivo (' + e.message + '). Se guarda sin el archivo nuevo.'); }
+            const r = await subirArchivoStorage(file, 'ex', pc => { btn.textContent = '⏳ Subiendo… ' + pc + '%'; });
+            item.url = r.url; item.nombreArchivo = file.name;
+        } catch (e) { alert('No se pudo subir el archivo:\n\n' + e.message + '\n\nSe guarda sin el archivo nuevo.'); }
     }
     let ok;
     if (c.ficha) ok = await persistirEx(key, item);
@@ -3085,7 +3282,7 @@ function exClick(ev) {
     const i = +(b.closest('.ex-card') || { dataset: {} }).dataset.i;
     if (x === 'editar') { exEdit = { s: s, i: i }; pintarExtras(); return; }
     const arr = getLista(s).slice();
-    if (x === 'rapido') { const r = EX_SECC[s].rapido[+b.dataset.r]; arr[i] = Object.assign({}, arr[i], r.set); persistirEx(s, arr); return; }
+    if (x === 'rapido') { const r = EX_SECC[s].rapido[+b.dataset.r]; arr[i] = Object.assign({}, arr[i], typeof r.set === 'function' ? r.set(arr[i]) : r.set); persistirEx(s, arr); return; }
     if (x === 'borrar') { if (confirm('¿Quitar este elemento?')) { arr.splice(i, 1); persistirEx(s, arr); } }
 }
 
@@ -3097,6 +3294,301 @@ function exClick(ev) {
     });
 })();
 
+/* ===================== AGENDA DEL DESPACHO ===================== */
+let agendaCuentas = {}, agVista = 'dia', agDia = '', agCaso = '', agLugar = '';
+
+function isoLocal(d) { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function isoHoy() { return isoLocal(new Date()); }
+function isoSumar(iso, n) { const d = parseFechaEx(iso); if (!d) return iso; d.setDate(d.getDate() + n); return isoLocal(d); }
+function difDias(a, b) { const x = parseFechaEx(a), y = parseFechaEx(b); return (x && y) ? Math.round((y - x) / 86400000) : null; }
+function agArr(v) { if (v && !Array.isArray(v) && typeof v === 'object') v = Object.keys(v).map(k => v[k]); return Array.isArray(v) ? v : []; }
+function agKey(t) { return normTxt(t).replace(/\s+/g, ' ').trim(); }
+function agMismoLugar(a, k) { const x = agKey(a); return !!x && !!k && (x === k || x.includes(k) || k.includes(x)); }
+const AG_PRIO = { 'Urgente': 0, 'Alta': 1, 'Normal': 2 };
+
+function agEsCuentaCaso(id, c) { return !!c && id !== ADMIN_TEMPORAL_USER && c.rol !== 'abogado' && c.rol !== 'admin'; }
+
+// Aplana audiencias y actividades de TODOS los clientes en una sola lista
+function agItems() {
+    const out = [];
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id]; if (!agEsCuentaCaso(id, c)) return;
+        const ex = c.extras || {}, nombre = c.nombreCliente || id;
+        const expN = agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ');
+        agArr(ex.audiencias).forEach((a, i) => {
+            if (!a) return;
+            out.push({ t: 'aud', id: id, nombre: nombre, centro: c.centroReclusion || '', exp: expN, k: 'audiencias', i: i, titulo: a.tipo || 'Audiencia', fecha: a.fecha || '', hora: a.hora || '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.espera || '', extra: a.modalidad || '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
+        });
+        agArr(ex.actividades).forEach((a, i) => {
+            if (!a) return;
+            out.push({ t: 'act', id: id, nombre: nombre, centro: c.centroReclusion || '', exp: expN, k: 'actividades', i: i, titulo: a.titulo || 'Actividad', fecha: a.fecha || '', hora: '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.nota || '', extra: '', prioridad: a.prioridad || 'Normal', creada: a.creada || '', cumplidaEl: a.cumplidaEl || '' });
+        });
+    });
+    return out;
+}
+
+// ¿Está pendiente hoy?
+function agAbierta(x) { return x.t === 'aud' ? x.estado === 'Pendiente' : x.estado !== 'Cumplida'; }
+// ¿Estaba abierta esa actividad en el día D? (permite navegar a días pasados)
+function agActAbiertaEn(x, D) {
+    if (x.creada && x.creada > D) return false;
+    if (x.estado === 'Cumplida') return x.cumplidaEl ? x.cumplidaEl > D : false;
+    return true;
+}
+function agOrdenar(a, b) {
+    return String(a.fecha || '0000').localeCompare(String(b.fecha || '0000')) || String(a.hora || '').localeCompare(String(b.hora || '')) ||
+        (AG_PRIO[a.prioridad] != null ? AG_PRIO[a.prioridad] : 2) - (AG_PRIO[b.prioridad] != null ? AG_PRIO[b.prioridad] : 2);
+}
+function agOrdenarDia(a, b) {
+    const ha = a.estado === 'Realizada' || a.estado === 'Cumplida' ? 1 : 0, hb = b.estado === 'Realizada' || b.estado === 'Cumplida' ? 1 : 0;
+    if (ha !== hb) return ha - hb;
+    return String(a.hora || '99:99').localeCompare(String(b.hora || '99:99')) || ((AG_PRIO[a.prioridad] != null ? AG_PRIO[a.prioridad] : 2) - (AG_PRIO[b.prioridad] != null ? AG_PRIO[b.prioridad] : 2));
+}
+
+// Todo lo que hay para un día concreto
+function agDiaDatos(D) {
+    const items = agItems(), hoy = isoHoy();
+    const aud = items.filter(x => x.t === 'aud' && x.fecha === D).sort(agOrdenarDia);
+    const act = items.filter(x => x.t === 'act' && x.fecha === D && (x.estado === 'Cumplida' || agActAbiertaEn(x, D))).sort(agOrdenarDia);
+    const arr = items.filter(x => x.t === 'act' && agActAbiertaEn(x, D) && (!x.fecha || x.fecha < D))
+        .sort((a, b) => String(a.fecha || a.creada || '0000').localeCompare(String(b.fecha || b.creada || '0000')));
+    const venc = D >= hoy ? items.filter(x => x.t === 'aud' && x.estado === 'Pendiente' && x.fecha && x.fecha < D).sort(agOrdenar) : [];
+    return { aud: aud, act: act, arr: arr, venc: venc };
+}
+
+function agChipsItem(x, D) {
+    let c = '';
+    if (x.t === 'aud') {
+        if (x.estado !== 'Pendiente') c += chipEx(x.estado);
+        else if (x.fecha) { const n = diasHasta(x.fecha); c += n !== null && n < 0 ? chipEx('Fecha pasada', 'bad') : chipEx(textoDias(n), 'warn'); }
+    } else {
+        if (x.estado === 'Cumplida') c += chipEx('Cumplida', 'ok');
+        else {
+            if (x.prioridad && x.prioridad !== 'Normal') c += chipEx(x.prioridad, x.prioridad === 'Urgente' ? 'bad' : 'warn');
+            const ref = D || isoHoy();
+            if (x.fecha && x.fecha < ref) { const n = difDias(x.fecha, ref); c += ' ' + chipEx('Venció hace ' + n + (n === 1 ? ' día' : ' días'), 'bad'); }
+            else if (!x.fecha) {
+                const n = x.creada ? difDias(x.creada, ref) : null;
+                c += ' ' + chipEx(n === null ? 'Sin fecha' : (n <= 0 ? 'Sin fecha · desde hoy' : 'Arrastra ' + n + (n === 1 ? ' día' : ' días')), n !== null && n >= 3 ? 'bad' : 'warn');
+            }
+        }
+    }
+    return c;
+}
+
+function agCard(x, D, opts) {
+    opts = opts || {};
+    const cerrada = x.estado === 'Realizada' || x.estado === 'Cumplida';
+    const tarde = !cerrada && ((x.t === 'aud' && x.fecha && x.fecha < isoHoy()) || (x.t === 'act' && ((x.fecha && x.fecha < (D || isoHoy())) || (!x.fecha && x.creada && difDias(x.creada, D || isoHoy()) >= 3))));
+    let h = '<article class="ag-card ' + x.t + (tarde ? ' late' : '') + (cerrada ? ' hecha' : '') + '">';
+    h += '<div class="ag-top"><b>' + (x.t === 'aud' ? '⚖️ ' : '🛠️ ') + esc(x.titulo) + '</b><span>' + agChipsItem(x, D) + '</span></div>';
+    if (!opts.sinCliente) h += '<div class="ag-fila">👤 <b>' + esc(x.nombre) + '</b>' + (x.exp ? ' · Exp. ' + esc(x.exp) : '') + '</div>';
+    if (x.fecha || x.hora) h += '<div class="ag-fila">📅 ' + esc(x.fecha ? fmtFechaPr(x.fecha) : 'Sin fecha') + (x.hora ? ' · 🕒 ' + esc(x.hora) : '') + '</div>';
+    if (x.lugar && !opts.sinLugar) h += '<div class="ag-fila">📍 ' + esc(x.lugar) + '</div>';
+    if (x.extra) h += '<div class="ag-fila">Modalidad: ' + esc(x.extra) + '</div>';
+    if (x.nota) h += '<p class="ag-nota">' + esc(x.nota) + '</p>';
+    const d = 'data-id="' + esc(x.id) + '" data-k="' + x.k + '" data-i="' + x.i + '"';
+    h += '<div class="ag-acc">';
+    if (x.t === 'aud') {
+        if (x.estado === 'Pendiente') h += '<button type="button" class="ok" data-ag="realizada" ' + d + '>✔ Realizada</button><button type="button" data-ag="diferida" ' + d + '>↻ Diferida</button>';
+        h += '<button type="button" data-ag="mover" ' + d + '>📆 Reprogramar</button>';
+    } else {
+        if (x.estado !== 'Cumplida') h += '<button type="button" class="ok" data-ag="cumplida" ' + d + '>✔ Cumplida</button><button type="button" data-ag="mover" ' + d + '>📆 ' + (x.fecha ? 'Mover fecha' : 'Fijar fecha') + '</button>';
+        else h += '<button type="button" data-ag="reabrir" ' + d + '>↩ Reabrir</button>';
+        h += '<button type="button" class="del" data-ag="borrar" ' + d + '>🗑</button>';
+    }
+    h += '<button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button></div></article>';
+    return h;
+}
+
+function agBloque(titulo, lista, D, opts, vacio) {
+    let h = '<div class="ag-sec">' + titulo + (lista.length ? ' (' + lista.length + ')' : '') + '</div>';
+    if (!lista.length) return h + (vacio ? '<div class="ag-vacio">' + vacio + '</div>' : '');
+    return h + lista.map(x => agCard(x, D, opts)).join('');
+}
+
+/* ---------- Opciones de casos y lugares ---------- */
+function agCasosOpciones() {
+    const m = {};
+    agItems().forEach(x => { if (!agAbierta(x)) return; (m[x.id] = m[x.id] || { id: x.id, nombre: x.nombre, n: 0 }).n++; });
+    if (agCaso && !m[agCaso] && agendaCuentas[agCaso]) m[agCaso] = { id: agCaso, nombre: agendaCuentas[agCaso].nombreCliente || agCaso, n: 0 };
+    return Object.keys(m).map(k => m[k]).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+}
+function agLugaresOpciones() {
+    const m = {};
+    const add = (nom, n) => { const k = agKey(nom); if (!k) return; (m[k] = m[k] || { k: k, nombre: String(nom).trim(), n: 0 }).n += n; };
+    agItems().forEach(x => { if (agAbierta(x)) add(x.lugar, 1); });
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id];
+        if (!agEsCuentaCaso(id, c) || !c.centroReclusion) return;
+        if (Object.keys(m).some(k => agMismoLugar(c.centroReclusion, k))) return; // ya está agrupado con otro nombre
+        add(c.centroReclusion, 0);
+    });
+    return Object.keys(m).map(k => m[k]).sort((a, b) => (b.n - a.n) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+function agActualizarDatalist() {
+    const dl = document.getElementById('dl-lugares'); if (!dl) return;
+    const vistos = {}, nombres = [];
+    const add = t => { const k = agKey(t); if (k && !vistos[k]) { vistos[k] = 1; nombres.push(String(t).trim()); } };
+    agItems().forEach(x => add(x.lugar));
+    Object.keys(agendaCuentas).forEach(id => { const c = agendaCuentas[id]; if (agEsCuentaCaso(id, c)) add(c.centroReclusion); });
+    nombres.sort((a, b) => a.localeCompare(b, 'es'));
+    dl.innerHTML = nombres.map(n => '<option value="' + esc(n) + '"></option>').join('');
+}
+
+function agendaDatosCambiaron() {
+    agActualizarDatalist();
+    const t = document.getElementById('tab-agenda');
+    if (t && t.classList.contains('active')) renderAgenda();
+}
+
+/* ---------- Pintado ---------- */
+function renderAgenda() {
+    const tab = document.getElementById('tab-agenda'); if (!tab) return;
+    if (!agDia) agDia = isoHoy();
+    const hoy = isoHoy(), dh = agDiaDatos(hoy);
+    document.getElementById('ag-resumen').innerHTML =
+        '<div class="ag-stats"><div class="ag-stat"><b>' + dh.aud.filter(x => x.estado === 'Pendiente').length + '</b><small>Audiencias hoy</small></div>' +
+        '<div class="ag-stat"><b>' + dh.act.filter(x => x.estado !== 'Cumplida').length + '</b><small>Actividades hoy</small></div>' +
+        '<div class="ag-stat ' + ((dh.arr.length + dh.venc.length) ? 'rojo' : '') + '"><b>' + (dh.arr.length + dh.venc.length) + '</b><small>Arrastradas / vencidas</small></div></div>';
+    document.querySelectorAll('#ag-vistas button').forEach(b => b.classList.toggle('on', b.dataset.v === agVista));
+    if (agVista === 'dia') pintarAgDia(); else if (agVista === 'caso') pintarAgCaso(); else pintarAgLugar();
+}
+
+function agPorLugar(lista) {
+    const m = {};
+    lista.forEach(x => { const k = agKey(x.lugar); if (!k) return; (m[k] = m[k] || { nombre: x.lugar, n: 0, k: k }).n++; });
+    const arr = Object.keys(m).map(k => m[k]).sort((a, b) => b.n - a.n);
+    if (!arr.length) return '';
+    return '<div class="ag-lug">' + arr.map(l => '<button type="button" data-ag="lugar" data-k="' + esc(l.k) + '">📍 ' + esc(l.nombre) + ' (' + l.n + ')</button>').join('') + '</div>';
+}
+
+function pintarAgDia() {
+    const D = agDia, hoy = isoHoy(), dd = agDiaDatos(D);
+    document.getElementById('ag-controles').innerHTML =
+        '<div class="ag-ctl"><div class="ag-nav"><button type="button" data-ag="dia-ant">◀</button><input type="date" id="ag-dia" value="' + esc(D) + '"><button type="button" data-ag="dia-sig">▶</button><button type="button" data-ag="hoy">Hoy</button></div></div>';
+    const pend = dd.aud.concat(dd.act, dd.arr, dd.venc).filter(x => agAbierta(x) || x.estado === 'Realizada' || x.estado === 'Cumplida');
+    let h = '<div class="ag-fecha">' + esc(fechaLarga(D)) + (D === hoy ? ' · Hoy' : '') + '</div>';
+    const lug = agPorLugar(dd.aud.concat(dd.act, dd.arr, dd.venc).filter(x => x.estado !== 'Realizada' && x.estado !== 'Cumplida'));
+    if (lug) h += '<div style="font-size:.78em;color:#607d8b">Lugares con pendientes este día (toque para ver todo lo de ese lugar):</div>' + lug;
+    h += agBloque('⚖️ Audiencias del día', dd.aud, D, null, 'No hay audiencias para este día.');
+    h += agBloque('🛠️ Actividades programadas para el día', dd.act, D, null, 'No hay actividades con fecha para este día.');
+    h += agBloque('🔁 Arrastradas: pendientes sin cumplir', dd.arr, D, null, 'No hay actividades arrastradas. ✅');
+    if (dd.venc.length) h += agBloque('⚠️ Audiencias vencidas sin cerrar', dd.venc, D);
+    document.getElementById('ag-contenido').innerHTML = h;
+}
+
+function pintarAgCaso() {
+    const ops = agCasosOpciones();
+    if (!agCaso && exState && exState.usuario && agendaCuentas[exState.usuario]) agCaso = exState.usuario;
+    document.getElementById('ag-controles').innerHTML =
+        '<div class="ag-ctl"><select id="ag-sel-caso"><option value="">— Elegir caso (cliente con pendientes) —</option>' +
+        ops.map(o => '<option value="' + esc(o.id) + '"' + (o.id === agCaso ? ' selected' : '') + '>' + esc(o.nombre) + ' (' + o.n + ')</option>').join('') + '</select>' +
+        ((exState && exState.usuario && exState.usuario !== agCaso && agendaCuentas[exState.usuario]) ? '<button type="button" class="ag-btn" data-ag="caso-activo">👤 Usar el cliente cargado arriba</button>' : '') + '</div>';
+    const cont = document.getElementById('ag-contenido');
+    if (!agCaso || !agendaCuentas[agCaso]) { cont.innerHTML = '<div class="ag-vacio">Elija un caso para ver todas sus audiencias y actividades pendientes.</div>'; return; }
+    const c = agendaCuentas[agCaso], todos = agItems().filter(x => x.id === agCaso);
+    const aud = todos.filter(x => x.t === 'aud' && x.estado === 'Pendiente').sort(agOrdenar);
+    const actF = todos.filter(x => x.t === 'act' && agAbierta(x) && x.fecha).sort(agOrdenar);
+    const actS = todos.filter(x => x.t === 'act' && agAbierta(x) && !x.fecha).sort((a, b) => String(a.creada || '0000').localeCompare(String(b.creada || '0000')));
+    const hist = todos.filter(x => !agAbierta(x)).sort((a, b) => String(b.fecha || b.cumplidaEl || '').localeCompare(String(a.fecha || a.cumplidaEl || ''))).slice(0, 15);
+    const o = { sinCliente: true };
+    let h = '<div class="ag-fecha" style="text-transform:none">👤 ' + esc(c.nombreCliente || agCaso) + '</div>';
+    const info = [c.centroReclusion ? '🏛️ ' + esc(c.centroReclusion) : '', agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).length ? 'Exp. ' + esc(agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ')) : ''].filter(Boolean).join(' · ');
+    if (info) h += '<div class="ag-fila" style="margin-bottom:6px">' + info + '</div>';
+    h += '<div class="ag-acc" style="margin:0 0 4px"><button type="button" data-ag="abrir" data-id="' + esc(agCaso) + '">📂 Abrir expediente</button></div>';
+    h += agBloque('⚖️ Audiencias pendientes', aud, null, o, 'No hay audiencias pendientes.');
+    h += agBloque('🛠️ Actividades con fecha', actF, null, o, 'No hay actividades con fecha.');
+    h += agBloque('🔁 Actividades sin fecha (se arrastran)', actS, null, o, 'No hay actividades sin fecha. ✅');
+    if (hist.length) h += '<details class="ag-hist"><summary>✔ Historial reciente (' + hist.length + ')</summary>' + hist.map(x => agCard(x, null, o)).join('') + '</details>';
+    cont.innerHTML = h;
+}
+
+function pintarAgLugar() {
+    const ops = agLugaresOpciones();
+    document.getElementById('ag-controles').innerHTML =
+        '<div class="ag-ctl"><select id="ag-sel-lugar"><option value="">— Elegir lugar (Control 5, tribunal, etc.) —</option>' +
+        ops.map(o => '<option value="' + esc(o.k) + '"' + (o.k === agLugar ? ' selected' : '') + '>' + esc(o.nombre) + ' (' + o.n + ')</option>').join('') + '</select></div>';
+    const cont = document.getElementById('ag-contenido');
+    if (!agLugar) { cont.innerHTML = '<div class="ag-vacio">Elija un lugar para ver todo lo pendiente allí y aprovechar un solo viaje.</div>'; return; }
+    const op = ops.find(o => o.k === agLugar);
+    const items = agItems().filter(x => agAbierta(x) && agMismoLugar(x.lugar, agLugar));
+    const conF = items.filter(x => x.fecha).sort(agOrdenar);
+    const sinF = items.filter(x => !x.fecha).sort((a, b) => String(a.creada || '0000').localeCompare(String(b.creada || '0000')));
+    const o = { sinLugar: true };
+    let h = '<div class="ag-fecha" style="text-transform:none">📍 ' + esc(op ? op.nombre : agLugar) + ' · ' + items.length + ' pendiente' + (items.length === 1 ? '' : 's') + '</div>';
+    h += agBloque('📅 Agenda en este lugar', conF, null, o, 'No hay audiencias ni actividades con fecha en este lugar.');
+    h += agBloque('🔁 Sin fecha (se arrastran)', sinF, null, o, 'No hay actividades sin fecha en este lugar. ✅');
+    // Clientes recluidos en este lugar (vinculados al viaje)
+    const aqui = Object.keys(agendaCuentas).filter(id => agEsCuentaCaso(id, agendaCuentas[id]) && agMismoLugar(agendaCuentas[id].centroReclusion, agLugar));
+    if (aqui.length) {
+        const todos = agItems();
+        h += '<div class="ag-sec">👥 Clientes recluidos aquí (' + aqui.length + ')</div>';
+        h += aqui.map(id => {
+            const c = agendaCuentas[id], n = todos.filter(x => x.id === id && agAbierta(x)).length;
+            return '<div class="ag-card"><div class="ag-top"><b>👤 ' + esc(c.nombreCliente || id) + '</b><span>' + chipEx(n + ' pendiente' + (n === 1 ? '' : 's'), n ? 'warn' : 'ok') + '</span></div><div class="ag-acc"><button type="button" data-ag="ver-caso" data-id="' + esc(id) + '">📁 Ver su agenda</button><button type="button" data-ag="abrir" data-id="' + esc(id) + '">📂 Abrir caso</button></div></div>';
+        }).join('');
+    }
+    cont.innerHTML = h;
+}
+
+/* ---------- Acciones ---------- */
+async function agMutar(id, key, i, fn) {
+    const c = agendaCuentas[id]; if (!c) return;
+    const arr = agArr((c.extras || {})[key]).slice();
+    if (!arr[i]) { alert('No se encontró ese elemento; la agenda se actualizó. Intente de nuevo.'); return; }
+    fn(arr);
+    try {
+        await db.ref('portal_independiente/' + id + '/extras/' + key).set(arr.length ? arr : null);
+        if (exState && exState.usuario === id) { exState.datos.extras = exState.datos.extras || {}; exState.datos.extras[key] = arr; try { pintarExtras(); } catch (e) { } }
+        avisoRapido('✅ Agenda actualizada');
+    } catch (e) { alert('No se pudo guardar: ' + e.message); }
+}
+
+function agClick(ev) {
+    const b = ev.target.closest('[data-ag]'); if (!b) return;
+    const a = b.dataset.ag, id = b.dataset.id, k = b.dataset.k, i = +b.dataset.i;
+    if (a === 'vista') { agVista = b.dataset.v; renderAgenda(); return; }
+    if (a === 'dia-ant') { agDia = isoSumar(agDia || isoHoy(), -1); renderAgenda(); return; }
+    if (a === 'dia-sig') { agDia = isoSumar(agDia || isoHoy(), 1); renderAgenda(); return; }
+    if (a === 'hoy') { agDia = isoHoy(); renderAgenda(); return; }
+    if (a === 'lugar') { agLugar = k; agVista = 'lugar'; renderAgenda(); return; }
+    if (a === 'ver-caso') { agCaso = id; agVista = 'caso'; renderAgenda(); return; }
+    if (a === 'caso-activo') { agCaso = exState.usuario; renderAgenda(); return; }
+    if (a === 'abrir') {
+        try { seleccionarClienteBuscador(id); } catch (e) { }
+        cambiarPestaña({ currentTarget: document.getElementById('btn-tab-info') }, 'tab-info');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    if (a === 'realizada') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Realizada' }); });
+    if (a === 'diferida') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Diferida' }); });
+    if (a === 'cumplida') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Cumplida', cumplidaEl: isoHoy() }); });
+    if (a === 'reabrir') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Pendiente', cumplidaEl: '' }); });
+    if (a === 'borrar') { if (confirm('¿Quitar esta actividad de la agenda?')) agMutar(id, k, i, arr => { arr.splice(i, 1); }); return; }
+    if (a === 'mover') {
+        const esAud = k === 'audiencias';
+        const actual = (agArr(((agendaCuentas[id] || {}).extras || {})[k])[i] || {}).fecha || '';
+        const r = prompt(esAud ? 'Nueva fecha de la audiencia (AAAA-MM-DD):' : 'Nueva fecha de ejecución (AAAA-MM-DD). Déjela vacía para quitar la fecha:', actual);
+        if (r === null) return;
+        const f = r.trim();
+        if (f !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(f)) { alert('Use el formato AAAA-MM-DD, por ejemplo 2026-12-15.'); return; }
+        if (esAud && !f) { alert('La audiencia necesita una fecha.'); return; }
+        agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { fecha: f }, esAud ? { estado: 'Pendiente' } : {}); });
+    }
+}
+function agChange(ev) {
+    const t = ev.target;
+    if (t.id === 'ag-dia') { agDia = t.value || isoHoy(); renderAgenda(); }
+    else if (t.id === 'ag-sel-caso') { agCaso = t.value; renderAgenda(); }
+    else if (t.id === 'ag-sel-lugar') { agLugar = t.value; renderAgenda(); }
+}
+(function () {
+    const t = document.getElementById('tab-agenda'); if (!t) return;
+    t.addEventListener('click', agClick);
+    t.addEventListener('change', agChange);
+})();
+
 /* ===================== VISITAS Y ACTIVIDAD (INDEX + PORTAL) ===================== */
 const EV_INFO = {
     chat_abierto: ['💬', 'Abrió el chat'], chat_iniciado: ['🗨️', 'Inició una consulta'], whatsapp: ['📲', 'WhatsApp'],
@@ -3105,7 +3597,7 @@ const EV_INFO = {
     solicitud_app: ['💻', 'Pidió propuesta de app'], consulta_abogado: ['👤', 'Consulta a abogado'], seccion: ['👁️', 'Vio sección']
 };
 const EV_RESUMEN = ['chat_abierto', 'chat_iniciado', 'whatsapp', 'curriculo', 'solicitud_app', 'testimonio_enviado', 'instagram', 'portal_clientes', 'mapa', 'llamada'];
-const TAB_NOMBRES = { 'tab-info': '📁 Información', 'tab-computos': '⚖️ Cómputos', 'tab-monitoreo': '📊 Seguimiento', 'tab-consultas': '💬 Consultas', 'tab-moderacion': '✅ Moderación', 'tab-admin': '🛠️ Admin' };
+const TAB_NOMBRES = { 'tab-info': '📁 Información', 'tab-computos': '⚖️ Cómputos', 'tab-monitoreo': '📊 Seguimiento', 'tab-consultas': '💬 Consultas', 'tab-moderacion': '✅ Moderación', 'tab-agenda': '🗓️ Agenda', 'tab-admin': '🛠️ Admin' };
 
 let visVista = 'index', visPeriodo = 'hoy', visIncluirAdmin = false, anData = [], anError = '', anTimer = null, anCargando = false;
 let visPortalDatos = [], visPortalSoloClientes = false;
