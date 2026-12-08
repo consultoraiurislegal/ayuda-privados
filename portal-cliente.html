@@ -364,6 +364,24 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .e-admitida{background:#e1bee7;color:#6a1b9a}
 .ag-card.lap{border-left-color:#8e24aa}
 .imprimiendo #pdf-computos .pr-acc,.imprimiendo #pdf-computos .pr-nueva,.imprimiendo #pdf-computos .ex-chips,.imprimiendo #pdf-computos .pr-form{display:none!important}
+
+/* ===================== CALENDARIO DE DESPACHO ===================== */
+.dp-nav{display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px}
+.dp-nav button{border:0;background:#e8eaf6;color:#283593;border-radius:10px;padding:10px 18px;font-weight:700;font-size:1em;cursor:pointer}
+.dp-nav b{text-transform:capitalize;color:var(--primary)}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dp-h{text-align:center;font-size:.72em;font-weight:700;color:#607d8b;padding:2px 0}
+.dp-c{aspect-ratio:1;border:1px solid #c5cae9;border-radius:10px;background:#fff;font:inherit;font-size:.95em;font-weight:700;color:#1a237e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer;box-sizing:border-box}
+.dp-c small{font-size:.5em;line-height:1.1;font-weight:600;text-align:center}
+.dp-no{background:#ffcdd2;border-color:#e53935;color:#b71c1c}
+.dp-gen{background:#eceff1;color:#90a4ae;cursor:default;border-color:#cfd8dc}
+.dp-off{background:repeating-linear-gradient(45deg,#f5f5f5,#f5f5f5 4px,#eeeeee 4px,#eeeeee 8px);color:#b0bec5;border-color:#e0e0e0;cursor:default}
+.dp-hoy{box-shadow:0 0 0 2px #1a237e inset}
+.dp-sem{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.dp-sd{border:1px solid #c5cae9;background:#fff;color:#607d8b;border-radius:999px;padding:7px 11px;font-weight:700;font-size:.8em;cursor:pointer}
+.dp-sd.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.dp-leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72em;color:#607d8b;margin:8px 0}
+.dp-pend{background:#fff3e0;border:1px solid #ffcc80;border-radius:10px;padding:10px;margin:10px 0;font-size:.85em}
 </style>
 </head>
 <body>
@@ -534,6 +552,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
         <div id="tab-agenda" class="tab-content">
             <h4 style="color:#1b5e20; margin-top:0;">🗓️ Agenda del despacho</h4>
             <datalist id="dl-lugares"></datalist>
+            <datalist id="dl-tribunales"></datalist>
             <div id="ag-resumen"></div>
             <div class="ag-vistas" id="ag-vistas">
                 <button type="button" data-ag="vista" data-v="dia">📆 Día</button>
@@ -984,7 +1003,7 @@ function agregarOtraFechaDetencion(btn) {
     /* ===================== MATERIAS (penal, civil, familia, laboral...) ===================== */
     const MATERIAS = ['Penal', 'Civil', 'Familia', 'Laboral', 'Mercantil', 'Inquilinato / Arrendamiento', 'Otra'];
     const FASES_CIVIL = ['Introducción de la demanda', 'Admisión', 'Citación', 'Contestación', 'Lapso probatorio', 'Informes', 'Sentencia', 'Apelación', 'Ejecución'];
-    const TIPOS_JUICIO = ['Ordinario', 'Breve', 'Oral', 'Ejecutivo', 'Divorcio', 'Desalojo', 'Cobro de bolívares', 'Partición', 'Interdicto', 'Medida cautelar / preventiva', 'Otro'];
+    const TIPOS_JUICIO = ['Ordinario', 'Breve', 'Oral', 'Ejecutivo', 'Divorcio', 'Desalojo', 'Cobro de bolívares', 'Intimación al pago', 'Partición', 'Interdicto', 'Medida cautelar / preventiva', 'Otro'];
 
     // Un expediente es penal si no tiene materia (casos anteriores) o si dice "Penal"
     function esPenal(exp) { return !exp || !exp.materia || exp.materia === 'Penal'; }
@@ -1037,7 +1056,7 @@ function agregarOtraFechaDetencion(btn) {
                 </div>
 
                 <input type="text" class="input-field exp-juez" placeholder="Nombre del Juez" value="${esc(datos.juez)}">
-                <input type="text" class="input-field exp-tipo-tribunal" placeholder="Tribunal (Ej: 3ro de Control, Juzgado 2do de Primera Instancia Civil)" value="${esc(datos.tipoTribunal)}">
+                <input type="text" class="input-field exp-tipo-tribunal" list="dl-tribunales" autocomplete="off" onchange="canonizarTribunal(this)" placeholder="Tribunal: elija de la lista o escriba (Ej: Juzgado 2do de Primera Instancia Civil)" value="${esc(datos.tipoTribunal)}">
                 <input type="text" class="input-field exp-circuito" placeholder="Circuito / Circunscripción Judicial (Ej: Circuito Judicial Penal Táchira)" value="${esc(datos.circuito)}">
 
                 <div class="bloque-penal" style="display:${dP};">
@@ -1318,7 +1337,7 @@ function agregarOtraFechaDetencion(btn) {
                 numFis: card.querySelector('.exp-num-fis').value.trim(),
                 nombreFiscal: card.querySelector('.exp-nombre-fiscal').value.trim(),
                 juez: card.querySelector('.exp-juez').value.trim(),
-                tipoTribunal: card.querySelector('.exp-tipo-tribunal').value.trim(),
+                tipoTribunal: tribCanonico(card.querySelector('.exp-tipo-tribunal').value),
                 circuito: card.querySelector('.exp-circuito').value.trim(),
                 delito: card.querySelector('.exp-delito').value.trim(),
                 tipoDroga: card.querySelector('.exp-tipo-droga').value.trim(),
@@ -1361,6 +1380,7 @@ function agregarOtraFechaDetencion(btn) {
         };
 
         db.ref("portal_independiente/" + usuario).update(payload).then(() => {
+            tribGuardarCatalogo();
             alert("¡Expediente guardado / actualizado y sincronizado exitosamente!");
             cargarListaCuentasAdmin();
         }).catch(error => {
@@ -3291,7 +3311,7 @@ function reglaDespacho(tribunal) {
     const c = despachoCfg();
     let dias = c.dias;
     const sin = expandirFechas(c.general);
-    const t = c.tribunales.find(x => x && x.nombre && tribunal && agMismoLugar(tribunal, agKey(x.nombre)));
+    const t = c.tribunales.find(x => x && x.nombre && tribunal && tribKey(tribunal) === tribKey(x.nombre));
     if (t) {
         const td = agArr(t.dias).map(Number);
         if (td.length) dias = td;
@@ -3330,40 +3350,243 @@ function recalcLapsos(arr, exps) {
     });
 }
 
-function filaTribunalDespacho(t) {
-    t = t || {};
-    const dias = agArr(t.dias).map(Number);
-    const cb = DIAS_SEMANA.map(d => '<label style="display:inline-flex;gap:4px;align-items:center;margin:0 10px 6px 0;font-weight:400"><input type="checkbox" class="dt-d" data-d="' + d[0] + '"' + (dias.indexOf(d[0]) >= 0 ? ' checked' : '') + ' style="width:auto;margin:0"> ' + d[1] + '</label>').join('');
-    return '<div class="dt-row" style="border-top:1px dashed #cfd8dc;padding:8px 0">' +
-        '<label>Tribunal (escríbalo como aparece en el expediente)</label><input type="text" class="dt-nombre" list="dl-trib-desp" value="' + esc(t.nombre || '') + '" placeholder="Ej: Juzgado 2do de Primera Instancia Civil">' +
-        '<label>Días que despacha este tribunal (si no marca ninguno, usa los generales)</label><div>' + cb + '</div>' +
-        '<label>Días sin despacho de este tribunal</label><textarea class="dt-fechas" placeholder="AAAA-MM-DD, una por línea">' + esc(t.fechas || '') + '</textarea>' +
-        '<div class="pr-acc"><button type="button" class="del" data-x="desp-quitar" data-s="despacho">🗑 Quitar tribunal</button></div></div>';
+/* ===================== CATÁLOGO DE TRIBUNALES (un solo nombre por tribunal) ===================== */
+const TRIB_STOP = new Set(['juzgado', 'tribunal', 'de', 'del', 'la', 'el', 'en', 'lo', 'y', 'con', 'competencia']);
+const TRIB_ORD = { '1': 'primero', '1ro': 'primero', '1ero': 'primero', '1er': 'primero', 'primer': 'primero', '2': 'segundo', '2do': 'segundo', '3': 'tercero', '3ro': 'tercero', '3er': 'tercero', 'tercer': 'tercero', '4': 'cuarto', '4to': 'cuarto', '5': 'quinto', '5to': 'quinto', '6': 'sexto', '6to': 'sexto', '7': 'septimo', '7mo': 'septimo', '8': 'octavo', '8vo': 'octavo', '9': 'noveno', '9no': 'noveno', '10': 'decimo', '10mo': 'decimo' };
+let tribDirty = false;
+
+// Clave para reconocer que dos escrituras son el mismo tribunal ("1ro de Primera Instancia Civil" = "Juzgado Primero de Primera Instancia en lo Civil")
+function tribKey(n) {
+    return normTxt(n).replace(/[º°ª.,;:()\/\-]/g, ' ').split(/\s+/).filter(t => t && !TRIB_STOP.has(t)).map(t => TRIB_ORD[t] || t).sort().join(' ');
+}
+function tribCatalogo() { return agArr(exCfg.tribunales).map(x => String(x || '').trim()).filter(Boolean); }
+function tribLimpiar(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
+// Devuelve el nombre oficial del catálogo; si es nuevo, lo agrega al catálogo
+function tribCanonico(v) {
+    v = tribLimpiar(v); if (!v) return '';
+    const k = tribKey(v), lista = tribCatalogo(), hit = lista.find(x => tribKey(x) === k);
+    if (hit) return hit;
+    lista.push(v); exCfg.tribunales = lista; tribDirty = true;
+    return v;
+}
+function tribGuardarCatalogo() {
+    if (!tribDirty) return; tribDirty = false;
+    db.ref('portal_config/tribunales').set(tribCatalogo()).catch(() => { });
+}
+function canonizarTribunal(inp) {
+    const v = tribLimpiar(inp.value); if (!v) return;
+    const k = tribKey(v), hit = tribCatalogo().find(x => tribKey(x) === k);
+    if (hit && hit !== v) { inp.value = hit; avisoRapido('Se usó el nombre registrado: ' + hit); } else inp.value = v;
+}
+function tribActualizarDatalist() {
+    const dl = document.getElementById('dl-tribunales'); if (!dl) return;
+    const m = {}, add = n => { n = tribLimpiar(n); const k = tribKey(n); if (k && !m[k]) m[k] = n; };
+    tribCatalogo().forEach(add);
+    Object.keys(agendaCuentas || {}).forEach(id => agArr((agendaCuentas[id] || {}).expedientes).forEach(e => { if (e && e.tipoTribunal) add(e.tipoTribunal); }));
+    dl.innerHTML = Object.keys(m).map(k => m[k]).sort((a, b) => a.localeCompare(b, 'es')).map(n => '<option value="' + esc(n) + '"></option>').join('');
+}
+
+// Une las entradas del calendario de despacho que son el mismo tribunal y les pone el nombre oficial
+function despNormalizar(cfg) {
+    const cat = tribCatalogo(), por = {};
+    cfg.tribunales.forEach(t => {
+        const k = tribKey(t.nombre), nombre = cat.find(x => tribKey(x) === k) || t.nombre;
+        if (!por[k]) por[k] = { nombre: nombre, dias: [], fechas: new Set() };
+        agArr(t.dias).map(Number).forEach(d => { if (por[k].dias.indexOf(d) < 0) por[k].dias.push(d); });
+        expandirFechas(t.fechas).forEach(f => por[k].fechas.add(f));
+    });
+    cfg.tribunales = Object.keys(por).map(k => ({ nombre: por[k].nombre, dias: por[k].dias, fechas: setATexto(por[k].fechas) }));
+    return cfg;
+}
+
+function tribConteos() {
+    const m = {};
+    Object.keys(agendaCuentas || {}).forEach(id => {
+        const c = agendaCuentas[id]; if (id === ADMIN_TEMPORAL_USER || !c) return;
+        agArr(c.expedientes).forEach(e => {
+            const n = tribLimpiar(e && e.tipoTribunal); if (!n) return;
+            const k = tribKey(n); m[k] = m[k] || { exp: 0, cli: {} }; m[k].exp++; m[k].cli[id] = 1;
+        });
+    });
+    return m;
+}
+// Agrupa los nombres escritos de distintas maneras y propone uno solo por tribunal
+function tribPlanUnificar() {
+    const cat = tribCatalogo(), cl = {};
+    Object.keys(agendaCuentas || {}).forEach(id => {
+        const c = agendaCuentas[id]; if (id === ADMIN_TEMPORAL_USER || !c) return;
+        agArr(c.expedientes).forEach((e, i) => {
+            const n = tribLimpiar(e && e.tipoTribunal); if (!n) return;
+            const k = tribKey(n); const g = cl[k] = cl[k] || { k: k, vars: {}, items: [] };
+            g.vars[n] = (g.vars[n] || 0) + 1; g.items.push({ id: id, i: i, n: n });
+        });
+    });
+    return Object.keys(cl).map(k => {
+        const g = cl[k], oficial = cat.find(x => tribKey(x) === k);
+        g.canon = oficial || Object.keys(g.vars).sort((a, b) => (g.vars[b] - g.vars[a]) || (b.length - a.length))[0];
+        g.cambios = g.items.filter(it => it.n !== g.canon);
+        return g;
+    });
+}
+async function tribAplicar(ups, catalogo, ocultarAviso) {
+    ups['portal_config/tribunales'] = catalogo;
+    const cfg = despNormalizar(dpCfgActual());
+    ups['portal_config/despacho'] = cfg;
+    await db.ref().update(ups);
+    exCfg.tribunales = catalogo; exCfg.despacho = cfg; dpCal.trib = '';
+    await new Promise(r => setTimeout(r, 500));
+    const r = await recalcularTodosLosLapsos();
+    // refrescar el cliente cargado para que el formulario no reponga el nombre viejo
+    try { if ((document.getElementById('select-cargar-cliente') || {}).value) cargarClienteEnFormulario(); } catch (e) { }
+    tribActualizarDatalist(); pintarExtras();
+    return r;
+}
+async function tribUnificar() {
+    const plan = tribPlanUnificar(), cambios = plan.filter(g => g.cambios.length);
+    const cat = tribCatalogo(), nuevoCat = cat.slice();
+    plan.forEach(g => { if (!nuevoCat.some(x => tribKey(x) === g.k)) nuevoCat.push(g.canon); });
+    if (!cambios.length && nuevoCat.length === cat.length) { alert('Todos los tribunales ya tienen un solo nombre. ✅'); return; }
+    const lin = cambios.slice(0, 10).map(g => '• ' + g.cambios.length + ' expediente(s) → “' + g.canon + '”').join('\n');
+    if (!confirm('Se unificarán los nombres de tribunales.\n' + (lin || 'Solo se completará el catálogo.') + '\n\nLuego se recalcularán los lapsos con el calendario de cada tribunal. ¿Continuar?')) return;
+    const ups = {};
+    cambios.forEach(g => g.cambios.forEach(it => { ups['portal_independiente/' + it.id + '/expedientes/' + it.i + '/tipoTribunal'] = g.canon; }));
+    try { const r = await tribAplicar(ups, nuevoCat); avisoRapido('✅ Tribunales unificados · ' + r.lapsos + ' lapso(s) recalculados en ' + r.clientes + ' cliente(s)'); } catch (e) { alert('No se pudo unificar: ' + e.message); }
+}
+async function tribRenombrar(viejo, nuevo) {
+    nuevo = tribLimpiar(nuevo); if (!nuevo) return;
+    const kv = tribKey(viejo), kn = tribKey(nuevo), ups = {};
+    Object.keys(agendaCuentas || {}).forEach(id => {
+        const c = agendaCuentas[id]; if (id === ADMIN_TEMPORAL_USER || !c) return;
+        agArr(c.expedientes).forEach((e, i) => { const n = tribLimpiar(e && e.tipoTribunal); if (n && (tribKey(n) === kv || tribKey(n) === kn) && n !== nuevo) ups['portal_independiente/' + id + '/expedientes/' + i + '/tipoTribunal'] = nuevo; });
+    });
+    const cat = tribCatalogo().filter(x => tribKey(x) !== kv && tribKey(x) !== kn); cat.push(nuevo);
+    try { const r = await tribAplicar(ups, cat); avisoRapido('✅ Renombrado en ' + Object.keys(ups).length + ' expediente(s) · ' + r.lapsos + ' lapso(s) recalculados'); } catch (e) { alert('No se pudo renombrar: ' + e.message); }
+}
+async function tribQuitar(nombre) {
+    const k = tribKey(nombre), c = tribConteos()[k];
+    if (c && c.exp) { alert('Ese tribunal tiene ' + c.exp + ' expediente(s). Use “Renombrar” para unirlo con otro nombre.'); return; }
+    if (!confirm('¿Quitar “' + nombre + '” del catálogo?')) return;
+    exCfg.tribunales = tribCatalogo().filter(x => tribKey(x) !== k);
+    db.ref('portal_config/tribunales').set(tribCatalogo()).catch(() => { });
+    tribActualizarDatalist(); pintarExtras();
+}
+
+async function recalcularTodosLosLapsos() {
+    const ids = Object.keys(agendaCuentas).filter(id => agEsCuentaCaso(id, agendaCuentas[id]) && agArr((agendaCuentas[id].extras || {}).lapsos).length);
+    let cl = 0, lp = 0; const ups = {};
+    ids.forEach(id => {
+        const c = agendaCuentas[id], antes = agArr((c.extras || {}).lapsos), des = recalcLapsos(antes, c.expedientes);
+        let ch = 0; des.forEach((l, i) => { const a = antes[i] || {}; if (a.vence !== l.vence || a.inicio !== l.inicio) ch++; });
+        if (ch) {
+            ups['portal_independiente/' + id + '/extras/lapsos'] = des; cl++; lp += ch;
+            if (exState.usuario === id) { exState.datos.extras = exState.datos.extras || {}; exState.datos.extras.lapsos = des; }
+        }
+    });
+    if (Object.keys(ups).length) await db.ref().update(ups);
+    dpPendiente = false;
+    return { clientes: cl, lapsos: lp, total: ids.length };
+}
+
+function htmlCatalogoTribunales() {
+    if (!exState.esAdmin || !exState.usuario || !materiasEx().otra) return '';
+    const cat = tribCatalogo(), cont = tribConteos(), plan = tribPlanUnificar();
+    const porCorregir = plan.reduce((a, g) => a + g.cambios.length, 0) + plan.filter(g => !cat.some(x => tribKey(x) === g.k)).length;
+    let h = '<div class="ex-nota">Cada tribunal debe tener <b>un solo nombre</b>. Así el calendario de despacho se aplica a todos los clientes de ese tribunal. Al guardar un expediente, el nombre se ajusta solo al del catálogo.</div>';
+    h += cat.length ? cat.slice().sort((a, b) => a.localeCompare(b, 'es')).map(n => {
+        const c = cont[tribKey(n)] || { exp: 0, cli: {} }, e = encodeURIComponent(n);
+        return '<div class="cq-eq"><b>' + esc(n) + '</b><small>' + c.exp + ' expediente(s) · ' + Object.keys(c.cli).length + ' cliente(s)</small><div class="cq-acciones"><button type="button" data-x="trib-ren" data-s="tribunales" data-n="' + e + '">✏️ Renombrar</button>' + (c.exp ? '' : '<button type="button" class="cq-del" data-x="trib-del" data-s="tribunales" data-n="' + e + '">🗑</button>') + '</div></div>';
+    }).join('') : '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">El catálogo está vacío. Toque “Unificar nombres” para crearlo con los tribunales que ya tienen sus clientes.</div>';
+    h += '<div class="pr-acc" style="flex-wrap:wrap"><button type="button" class="gd" data-x="trib-unif" data-s="tribunales">🔧 Unificar nombres' + (porCorregir ? ' (' + porCorregir + ' por corregir)' : '') + '</button><button type="button" data-x="trib-add" data-s="tribunales">➕ Agregar tribunal</button></div>';
+    return '<details class="acordeon" data-s="tribunales"' + (exAbiertos.tribunales ? ' open' : '') + '><summary>🏛️ Catálogo de tribunales' + (cat.length ? ' (' + cat.length + ')' : '') + '</summary><div class="acordeon-body"><div class="pr-form">' + h + '</div></div></details>';
+}
+
+/* ---------- Calendario de despacho (toque cada día) ---------- */
+let dpCal = { trib: '', mes: '' }, dpPendiente = false;
+
+function setATexto(set) {
+    const a = Array.from(set).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort(), out = [];
+    let i = 0;
+    while (i < a.length) { let j = i; while (j + 1 < a.length && isoSumar(a[j], 1) === a[j + 1]) j++; out.push(j > i ? a[i] + ' a ' + a[j] : a[i]); i = j + 1; }
+    return out.join('\n');
+}
+function dpCfgActual() {
+    const c = despachoCfg();
+    return { dias: c.dias.slice(), general: c.general, tribunales: c.tribunales.map(t => ({ nombre: t.nombre, dias: agArr(t.dias).map(Number), fechas: t.fechas || '' })) };
+}
+function dpTribDe(cfg, nombre) { return cfg.tribunales.find(x => tribKey(x.nombre) === tribKey(nombre)); }
+function dpNombresTribunales() {
+    const m = {}, add = n => { n = tribLimpiar(n); const k = tribKey(n); if (k && !m[k]) m[k] = n; };
+    tribCatalogo().forEach(add);
+    despachoCfg().tribunales.forEach(t => add(t.nombre));
+    Object.keys(agendaCuentas || {}).forEach(id => agArr((agendaCuentas[id] || {}).expedientes).forEach(e => { if (e && !esPenal(e) && e.tipoTribunal) add(e.tipoTribunal); }));
+    agArr((exState.datos || {}).expedientes).forEach(e => { if (e && !esPenal(e) && e.tipoTribunal) add(e.tipoTribunal); });
+    return Object.keys(m).map(k => m[k]).sort((a, b) => a.localeCompare(b, 'es'));
+}
+function dpGuardar(cfg) {
+    exCfg.despacho = cfg; dpPendiente = true; dpRepintar();
+    db.ref('portal_config/despacho').set(cfg).catch(e => alert('No se pudo guardar el calendario: ' + e.message + '\nRevise las reglas de Firebase para portal_config.'));
+}
+function dpRepintar() {
+    const e = document.getElementById('dp-wrap');
+    if (e) e.innerHTML = htmlDespachoCuerpo(); else pintarExtras();
+}
+// Marca o desmarca fechas en el calendario que se está viendo (general o de un tribunal)
+function dpAplicarFechas(fechas, marcar) {
+    const cfg = dpCfgActual();
+    let t = null;
+    if (dpCal.trib) { t = dpTribDe(cfg, dpCal.trib); if (!t) { t = { nombre: dpCal.trib, dias: [], fechas: '' }; cfg.tribunales.push(t); } }
+    const set = expandirFechas(t ? t.fechas : cfg.general);
+    fechas.forEach(f => { if (marcar === null) { if (set.has(f)) set.delete(f); else set.add(f); } else if (marcar) set.add(f); else set.delete(f); });
+    if (t) t.fechas = setATexto(set); else cfg.general = setATexto(set);
+    dpGuardar(cfg);
+}
+
+function htmlDespachoCuerpo() {
+    if (!dpCal.mes) dpCal.mes = isoHoy().slice(0, 7);
+    const c = despachoCfg(), trib = dpCal.trib;
+    const t = trib ? c.tribunales.find(x => tribKey(x.nombre) === tribKey(trib)) : null;
+    const propios = !!(t && agArr(t.dias).length);
+    const dias = new Set(propios ? agArr(t.dias).map(Number) : c.dias);
+    const sinG = expandirFechas(c.general), sinT = t ? expandirFechas(t.fechas) : new Set();
+    const nombres = dpNombresTribunales();
+    const Y = +dpCal.mes.slice(0, 4), M = +dpCal.mes.slice(5, 7);
+    const nombreMes = new Date(Y, M - 1, 1).toLocaleDateString('es-VE', { month: 'long', year: 'numeric' });
+    const off = (new Date(Y, M - 1, 1).getDay() + 6) % 7, nd = new Date(Y, M, 0).getDate(), hoy = isoHoy();
+    let h = '<div class="ex-nota">Todos los días hábiles cuentan como <b>despacho</b>. <b>Toque un día</b> para marcarlo <b>sin despacho</b> (rojo); tóquelo otra vez para devolverlo. Se guarda solo.</div>';
+    h += '<label>Calendario de</label><select id="dp-trib"><option value="">Todos los tribunales</option>' + nombres.map(n => '<option value="' + esc(n) + '"' + (tribKey(n) === tribKey(trib) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>';
+    h += '<div class="dp-sem"><span style="font-size:.8em;color:#455a64">Días de la semana que despacha:</span>' + DIAS_SEMANA.map(d => '<button type="button" class="dp-sd' + (dias.has(d[0]) ? ' on' : '') + '" data-x="dp-semana" data-s="despacho" data-d="' + d[0] + '">' + d[1] + '</button>').join('') +
+        (propios ? '<button type="button" class="dp-sd" data-x="dp-semana-gen" data-s="despacho">↺ Usar los generales</button>' : '') + '</div>';
+    h += '<div class="dp-nav"><button type="button" data-x="dp-mes" data-s="despacho" data-m="-1">◀</button><b>' + esc(nombreMes) + '</b><button type="button" data-x="dp-mes" data-s="despacho" data-m="1">▶</button></div>';
+    let g = '<div class="dp-grid">' + ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => '<div class="dp-h">' + x + '</div>').join('');
+    for (let i = 0; i < off; i++) g += '<div></div>';
+    let nSin = 0;
+    for (let d = 1; d <= nd; d++) {
+        const f = dpCal.mes + '-' + String(d).padStart(2, '0'), wd = new Date(Y, M - 1, d).getDay(), hc = f === hoy ? ' dp-hoy' : '';
+        if (!dias.has(wd)) g += '<div class="dp-c dp-off' + hc + '">' + d + '</div>';
+        else if (trib && sinG.has(f)) { nSin++; g += '<div class="dp-c dp-gen' + hc + '" title="Sin despacho para todos los tribunales">' + d + '<small>general</small></div>'; }
+        else if ((trib ? sinT : sinG).has(f)) { nSin++; g += '<button type="button" class="dp-c dp-no' + hc + '" data-x="dp-dia" data-s="despacho" data-f="' + f + '">' + d + '<small>✕ sin despacho</small></button>'; }
+        else g += '<button type="button" class="dp-c dp-ok' + hc + '" data-x="dp-dia" data-s="despacho" data-f="' + f + '">' + d + '</button>';
+    }
+    h += g + '</div><div class="dp-leyenda"><span>⬜ Despacho</span><span>🟥 Sin despacho (toque para quitar)</span>' + (trib ? '<span>▫️ Tachado: sin despacho general</span>' : '') + '<span>▨ No es día de despacho</span></div>';
+    h += '<div class="ex-nota">Este mes: <b>' + nSin + '</b> día(s) sin despacho' + (trib ? ' (incluye los generales)' : '') + '.</div>';
+    h += '<details class="ag-hist"><summary>📅 Marcar varios días seguidos (vacaciones, suspensión)</summary><div class="pr-form"><label>Desde</label><input type="date" id="dp-r-d"><label>Hasta</label><input type="date" id="dp-r-h">' +
+        '<div class="pr-acc" style="flex-wrap:wrap"><button type="button" class="gd" data-x="dp-rango" data-s="despacho" data-v="1">Marcar sin despacho</button><button type="button" data-x="dp-rango" data-s="despacho" data-v="0">Quitar marca</button></div></div></details>';
+    h += dpPendiente
+        ? '<div class="dp-pend">⚠️ Cambió el calendario. Para que los lapsos ya cargados lo tomen en cuenta: <div class="pr-acc"><button type="button" class="gd" data-x="desp-recalc-todos" data-s="despacho">🔄 Aplicar a los lapsos de todos los clientes</button></div></div>'
+        : '<div class="pr-acc"><button type="button" data-x="desp-recalc-todos" data-s="despacho">🔄 Recalcular lapsos de todos los clientes</button></div>';
+    return '<div class="pr-form">' + h + '</div>';
 }
 
 function htmlDespacho() {
     if (!exState.esAdmin || !exState.usuario || !materiasEx().otra) return '';
-    const c = despachoCfg();
-    const nombres = {};
-    Object.keys(agendaCuentas || {}).forEach(id => agArr((agendaCuentas[id] || {}).expedientes).forEach(e => { if (e && !esPenal(e) && e.tipoTribunal) nombres[agKey(e.tipoTribunal)] = e.tipoTribunal; }));
-    agArr(exState.datos.expedientes).forEach(e => { if (e && !esPenal(e) && e.tipoTribunal) nombres[agKey(e.tipoTribunal)] = e.tipoTribunal; });
-    const dl = '<datalist id="dl-trib-desp">' + Object.keys(nombres).map(k => '<option value="' + esc(nombres[k]) + '"></option>').join('') + '</datalist>';
-    const dg = DIAS_SEMANA.map(d => '<label style="display:inline-flex;gap:4px;align-items:center;margin:0 10px 6px 0;font-weight:400"><input type="checkbox" class="dg" data-d="' + d[0] + '"' + (c.dias.indexOf(d[0]) >= 0 ? ' checked' : '') + ' style="width:auto;margin:0"> ' + d[1] + '</label>').join('');
-    const cuerpo = '<div class="pr-form" id="desp-form">' + dl +
-        '<div class="ex-nota">Los lapsos en “días de despacho” se cuentan solo en los días de la semana que marque aquí y saltan las fechas sin despacho. Defina lo general y, si un tribunal despacha distinto, agréguelo abajo con su propia configuración.</div>' +
-        '<label>Días de la semana en que despachan los tribunales (general)</label><div>' + dg + '</div>' +
-        '<label>Fechas sin despacho para todos los tribunales (feriados, vacaciones judiciales…). Una por línea: AAAA-MM-DD, o un rango: AAAA-MM-DD a AAAA-MM-DD</label><textarea id="desp-general" placeholder="2026-12-24 a 2027-01-06">' + esc(c.general) + '</textarea>' +
-        '<div class="vis-sub">Tribunales con calendario propio</div><div id="desp-trib">' + c.tribunales.map(filaTribunalDespacho).join('') + '</div>' +
-        '<div class="pr-acc" style="flex-wrap:wrap"><button type="button" data-x="desp-agregar" data-s="despacho">➕ Agregar tribunal</button><button type="button" class="gd" data-x="desp-guardar" data-s="despacho">💾 Guardar calendario</button></div>' +
-        '<div class="pr-acc" style="flex-wrap:wrap"><button type="button" data-x="desp-recalc-todos" data-s="despacho">🔄 Recalcular los lapsos de todos los clientes</button></div>' +
-        '</div>';
-    return '<details class="acordeon" data-s="despacho"' + (exAbiertos.despacho ? ' open' : '') + '><summary>🗓️ Calendario de despacho de los tribunales</summary><div class="acordeon-body">' + cuerpo + '</div></details>';
+    return '<details class="acordeon" data-s="despacho"' + (exAbiertos.despacho ? ' open' : '') + '><summary>🗓️ Calendario de despacho de los tribunales</summary><div class="acordeon-body"><div id="dp-wrap">' + htmlDespachoCuerpo() + '</div></div></details>';
 }
+
 
 EX_SECC.lapsos = {
     cont: 'ex-computos', soloNoPenal: true, titulo: '⏳ Lapsos procesales', add: '➕ Agregar lapso', vacio: 'No hay lapsos registrados.',
     campos: [
-        { k: 'titulo', l: 'Lapso', t: 'sel', o: ['Citación', 'Contestación de la demanda', 'Promoción de pruebas', 'Oposición a las pruebas', 'Admisión de pruebas', 'Evacuación de pruebas', 'Informes', 'Observaciones a los informes', 'Sentencia', 'Apelación', 'Formalización / contestación de la apelación', 'Cumplimiento voluntario', 'Otro'] },
+        { k: 'titulo', l: 'Lapso', t: 'sel', o: ['Citación', 'Intimación', 'Contestación de la demanda', 'Promoción de pruebas', 'Oposición a las pruebas', 'Admisión de pruebas', 'Evacuación de pruebas', 'Informes', 'Observaciones a los informes', 'Sentencia', 'Apelación', 'Formalización / contestación de la apelación', 'Cumplimiento voluntario', 'Otro'] },
         { k: 'detalle', l: 'Descripción (obligatoria si elige "Otro"; si no, es una nota)', t: 'text' },
         { k: 'exp', l: 'Nº de expediente (vacío si el cliente tiene un solo caso)', t: 'text' },
         { k: 'inicio', l: 'Fecha desde la cual corre el lapso (notificación, auto…)', t: 'date', req: 1 },
@@ -3425,7 +3648,29 @@ const PLANTILLA_BASE = [
     'Apelación (alzada) | Promoción de pruebas | 8 | despacho',
     'Apelación (alzada) | Informes | 20 | despacho',
     'Apelación (alzada) | Observaciones a los informes | 8 | despacho',
-    'Apelación (alzada) | Sentencia | 60 | calendario'
+    'Apelación (alzada) | Sentencia | 60 | calendario',
+    '# --- Intimación al pago (vía intimatoria, arts. 640 y ss. CPC). VERIFIQUE cada plazo con el CPC. Si el intimado no hace oposición, el decreto queda firme: elimine las líneas posteriores a la intimación. ---',
+    'Intimación al pago | Intimación | 10 | despacho',
+    'Intimación al pago | Contestación de la demanda | 5 | despacho',
+    'Intimación al pago | Promoción de pruebas | 15 | despacho',
+    'Intimación al pago | Oposición a las pruebas | 3 | despacho',
+    'Intimación al pago | Admisión de pruebas | 3 | despacho',
+    'Intimación al pago | Evacuación de pruebas | 30 | despacho',
+    'Intimación al pago | Informes | 15 | despacho',
+    'Intimación al pago | Observaciones a los informes | 8 | despacho',
+    'Intimación al pago | Sentencia | 60 | calendario',
+    'Intimación al pago | Apelación | 5 | despacho',
+    '# --- Cobro de bolívares por vía intimatoria. Si el caso va por juicio breve u ordinario, cambie estas líneas. ---',
+    'Cobro de bolívares | Intimación | 10 | despacho',
+    'Cobro de bolívares | Contestación de la demanda | 5 | despacho',
+    'Cobro de bolívares | Promoción de pruebas | 15 | despacho',
+    'Cobro de bolívares | Oposición a las pruebas | 3 | despacho',
+    'Cobro de bolívares | Admisión de pruebas | 3 | despacho',
+    'Cobro de bolívares | Evacuación de pruebas | 30 | despacho',
+    'Cobro de bolívares | Informes | 15 | despacho',
+    'Cobro de bolívares | Observaciones a los informes | 8 | despacho',
+    'Cobro de bolívares | Sentencia | 60 | calendario',
+    'Cobro de bolívares | Apelación | 5 | despacho'
 ].join('\n');
 
 function plantillasTexto() { return (exCfg.plantillaslapsos && exCfg.plantillaslapsos.texto) || PLANTILLA_BASE; }
@@ -3460,19 +3705,40 @@ function generarLapsos(tipo, inicio, expNum, pasos) {
     });
 }
 
-EX_SECC.lapsos.extraAdmin = () => {
+function htmlGenLapsos(n) {
     const exps = (exState.datos.expedientes || []).filter(e => !esPenal(e));
     const tipos = tiposConPlantilla();
     const def = exps[0] && exps[0].tipoJuicio;
     const opts = tipos.map(t => '<option' + (normTxt(t) === normTxt(def) ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
-    const expDef = exps.length === 1 ? (exps[0].numExpediente || '') : '';
-    return '<div class="ex-nota" style="margin-top:10px">Los días de despacho se cuentan según el calendario de despacho que configure más abajo (días de la semana por tribunal y fechas sin despacho). Es un cálculo orientativo: confirme cada lapso con el expediente y el calendario del tribunal.</div>' +
-        '<div class="pr-form" id="lap-gen"><b>⚡ Generar lapsos desde una plantilla</b>' +
+    const sinPlantilla = def && tipos.length && !tipos.some(t => normTxt(t) === normTxt(def));
+    let campoExp;
+    if (exps.length > 1) {
+        campoExp = '<label>Expediente</label><select id="lap-gen-exp">' + exps.map(e => '<option value="' + esc(e.numExpediente || '') + '" data-tipo="' + esc(e.tipoJuicio || '') + '">' + esc((e.numExpediente || 'Sin número') + (e.tipoJuicio ? ' — ' + e.tipoJuicio : '')) + '</option>').join('') + '</select>';
+    } else {
+        campoExp = '<label>Nº de expediente (opcional si el cliente tiene un solo caso)</label><input type="text" id="lap-gen-exp" value="' + esc(exps.length === 1 ? (exps[0].numExpediente || '') : '') + '">';
+    }
+    const abierto = exAbiertos.lapgen !== undefined ? exAbiertos.lapgen : !n;
+    return '<details class="acordeon" data-s="lapgen"' + (abierto ? ' open' : '') + '><summary>⚡ Crear lapsos desde una plantilla</summary><div class="acordeon-body"><div class="pr-form" id="lap-gen">' +
+        '<div class="ex-nota"><b>Cómo se usa:</b> 1) Elija el tipo de juicio y la fecha de inicio → 2) ⚡ Crear lapsos → 3) Revise los borradores → 4) 👁️ Publicar todos.</div>' +
+        campoExp +
         '<label>Tipo de juicio</label><select id="lap-gen-tipo">' + (opts || '<option value="">(no hay plantillas cargadas)</option>') + '</select>' +
+        (sinPlantilla ? '<div class="ex-nota">El tipo de juicio del expediente (“' + esc(def) + '”) no tiene plantilla de lapsos. Elija otro o agréguelo en Configuración → Plantillas de lapsos.</div>' : '') +
         '<label>Fecha desde la cual corre el primer lapso (ej: última citación)</label><input type="date" id="lap-gen-inicio">' +
-        '<label>Nº de expediente (opcional si el cliente tiene un solo caso)</label><input type="text" id="lap-gen-exp" value="' + esc(expDef) + '">' +
-        '<div class="ex-nota">Los lapsos se crean en cadena, en borrador y ocultos al cliente. Revíselos uno por uno y publíquelos cuando los confirme. En la práctica algunos lapsos arrancan por un auto del tribunal y no al terminar el anterior: edite la fecha de inicio de los que lo requieran.</div>' +
-        '<div class="pr-acc"><button type="button" class="gd" data-x="generar" data-s="lapsos">⚡ Generar</button><button type="button" data-x="publicar-lapsos" data-s="lapsos">👁️ Publicar borradores</button><button type="button" data-x="recalcular" data-s="lapsos">🔄 Recalcular lapsos</button></div></div>';
+        '<div class="ex-nota">Los lapsos se crean en cadena, en borrador y ocultos al cliente. En la práctica algunos arrancan por un auto del tribunal y no al terminar el anterior: edite la fecha de inicio de los que lo requieran.</div>' +
+        '<div class="pr-acc"><button type="button" class="gd" data-x="generar" data-s="lapsos">⚡ Crear lapsos</button></div></div></div></details>';
+}
+
+EX_SECC.lapsos.resumen = vis => {
+    let h = '';
+    if (exState.esAdmin) {
+        const bor = vis.filter(l => l.visible === false).length;
+        if (bor) h += '<div class="pr-form"><b>📝 ' + bor + ' lapso(s) en borrador (ocultos al cliente)</b>' +
+            '<div class="ex-nota">Revíselos abajo, corrija la fecha de inicio de los que arranquen por un auto del tribunal y luego publíquelos.</div>' +
+            '<div class="pr-acc" style="flex-wrap:wrap"><button type="button" class="gd" data-x="publicar-lapsos" data-s="lapsos">👁️ Publicar todos</button><button type="button" class="del" data-x="descartar-borradores" data-s="lapsos">🗑 Descartar borradores</button></div></div>';
+        h += htmlGenLapsos(vis.length);
+    }
+    if (vis.length) h += '<p class="ex-nota">Fechas calculadas por su equipo jurídico. Pueden variar si el tribunal cambia su calendario o dicta nuevos autos.</p>';
+    return h;
 };
 EX_SECC.lapsos.rapido.push({ et: '👁️ Mostrar al cliente', set: { visible: true }, si: l => l.visible === false });
 {
@@ -3486,13 +3752,14 @@ EX_SECC.lapsos.rapido.push({ et: '👁️ Mostrar al cliente', set: { visible: t
 }
 
 EX_FICHAS.plantillaslapsos = {
-    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de lapsos por tipo de juicio',
+    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de lapsos (editar tipos de juicio)',
     defecto: { texto: PLANTILLA_BASE },
     campos: [{ k: 'texto', l: 'Una línea por lapso: Tipo de juicio | Lapso | Días | despacho o calendario. Las líneas que empiezan con # son comentarios.', t: 'area' }],
     tarjeta: f => {
         const n = tiposConPlantilla().length;
         return '<div class="ex-fila">Tipos de juicio con plantilla: <b>' + n + '</b> (' + esc(tiposConPlantilla().join(', ') || '—') + ')</div>' +
-            '<p class="ex-nota">' + (f && f.texto ? 'Plantilla propia guardada.' : 'Se está usando la plantilla base del juicio ordinario. Edítela y guárdela para dejarla como suya.') + '</p>';
+            '<p class="ex-nota">' + (f && f.texto ? 'Plantilla propia guardada.' : 'Se está usando la plantilla base. Edítela y guárdela para dejarla como suya.') + '</p>' +
+            '<div class="pr-acc"><button type="button" data-x="tipos-faltantes" data-s="plantillaslapsos">➕ Agregar tipos sugeridos que falten</button></div>';
     }
 };
 EX_FICHAS.sindespacho.soloNoPenal = true;
@@ -3529,7 +3796,11 @@ const PLANTILLA_REQ_BASE = [
     'Partición | Acta de defunción y declaración sucesoral | Solo si es una herencia',
     'Partición | Avalúo de los bienes | Si ya existe',
     'Medida cautelar / preventiva | Prueba del derecho que se reclama | Documento que muestre apariencia de buen derecho',
-    'Medida cautelar / preventiva | Prueba del riesgo de que la sentencia no se cumpla | Documentos o testigos'
+    'Medida cautelar / preventiva | Prueba del riesgo de que la sentencia no se cumpla | Documentos o testigos',
+    'Intimación al pago | Prueba escrita del derecho reclamado | Instrumento de la deuda líquida y exigible: pagaré, letra de cambio, factura aceptada o contrato',
+    'Intimación al pago | Cálculo de la deuda | Capital, intereses y costas, con las fechas',
+    'Intimación al pago | Datos de ubicación del intimado | Dirección donde practicar la intimación',
+    'Intimación al pago | Gestiones de cobro previas | Cartas, mensajes o notificaciones, si existen'
 ].join('\n');
 
 GLOSARIO_CIVIL.push(
@@ -3695,12 +3966,13 @@ EX_FICHAS.reglascivil = {
 };
 
 EX_FICHAS.plantillasrequisitos = {
-    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de requisitos por tipo de juicio',
+    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de requisitos (editar tipos de juicio)',
     defecto: { texto: PLANTILLA_REQ_BASE },
     campos: [{ k: 'texto', l: 'Una línea por requisito: Tipo de juicio | Documento o trámite | Indicaciones. Las líneas con # son comentarios.', t: 'area' }],
     tarjeta: f => {
         const l = plantillaReqParse(), tipos = {}; l.forEach(x => { tipos[x.tipo] = 1; });
-        return '<div class="ex-fila">Requisitos en la plantilla: <b>' + l.length + '</b> (' + esc(Object.keys(tipos).join(', ') || '—') + ')</div><p class="ex-nota">' + (f && f.texto ? 'Plantilla propia guardada.' : 'Se usa la plantilla base. Edítela y guárdela para dejarla como suya.') + '</p>';
+        return '<div class="ex-fila">Requisitos en la plantilla: <b>' + l.length + '</b> (' + esc(Object.keys(tipos).join(', ') || '—') + ')</div><p class="ex-nota">' + (f && f.texto ? 'Plantilla propia guardada.' : 'Se usa la plantilla base. Edítela y guárdela para dejarla como suya.') + '</p>' +
+            '<div class="pr-acc"><button type="button" data-x="tipos-faltantes" data-s="plantillasrequisitos">➕ Agregar tipos sugeridos que falten</button></div>';
     }
 };
 
@@ -3753,7 +4025,7 @@ function renderizarExtras(d, esAdmin, usuario) {
 function cargarConfigGlobal() {
     db.ref('portal_config').once('value').then(s => {
         const v = s.val() || {};
-        exCfg = Object.assign({ glosario: null, contacto: null }, v);
+        exCfg = Object.assign({ glosario: null, contacto: null }, v); try { agActualizarDatalist(); } catch (e) { }
         if (!exEdit) pintarExtras();
     }).catch(() => { });
     db.ref('config_iuris/abogados').once('value').then(s => { exAbogados = s.val() || {}; if (!exEdit) pintarExtras(); }).catch(() => { });
@@ -3882,13 +4154,23 @@ function htmlFicha(key) {
     return envolverEx(c, key, cuerpo, 0);
 }
 
+function htmlConfigCivil() {
+    if (!exState.esAdmin || !exState.usuario || !materiasEx().otra) return '';
+    const inner = htmlCatalogoTribunales() + htmlDespacho() + htmlFicha('plantillaslapsos') + htmlFicha('reglascivil') + htmlFicha('plantillasrequisitos');
+    if (!inner) return '';
+    const claves = ['tribunales', 'despacho', 'plantillaslapsos', 'reglascivil', 'plantillasrequisitos'];
+    const abierto = exAbiertos.config || (exEdit && claves.indexOf(exEdit.s) >= 0);
+    return '<details class="acordeon" data-s="config"' + (abierto ? ' open' : '') + '><summary>⚙️ Configuración (se usa pocas veces)</summary><div class="acordeon-body">' +
+        '<div class="ex-nota">Aquí se definen los tribunales, su calendario de despacho, las reglas civiles y las plantillas de lapsos y requisitos. Para el trabajo diario use las secciones de arriba.</div>' + inner + '</div></details>';
+}
+
 function pintarExtras() {
     const tiene = !!exState.usuario;
     const poner = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
     poner('ex-info', tiene ? htmlProximaAudiencia() + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlFicha('poder') + htmlFicha('familia') + htmlContacto() : '');
     poner('ex-seg-top', tiene ? htmlSeccion('plazos') + htmlSeccion('notificaciones') + htmlSeccion('incidencias') + htmlSeccion('medidas') : '');
     poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + htmlSeccion('honorarios') + htmlSeccion('bienes') + htmlFicha('visitas') : '') + htmlSeccion('glosario') + htmlSeccion('glosarioCivil'));
-    poner('ex-computos', tiene ? htmlSeccion('lapsos') + htmlDespacho() + htmlFicha('plantillaslapsos') + htmlFicha('reglascivil') + htmlFicha('plantillasrequisitos') + htmlSeccion('requisitos') : '');
+    poner('ex-computos', tiene ? htmlSeccion('lapsos') + htmlSeccion('requisitos') + htmlConfigCivil() : '');
 }
 
 /* ---------- Formularios ---------- */
@@ -3965,13 +4247,38 @@ function exClick(ev) {
     if (x === 'editar-ficha') { exEdit = { s: s, i: 0 }; pintarExtras(); return; }
     if (x === 'generar') {
         const tipo = (document.getElementById('lap-gen-tipo') || {}).value, ini = (document.getElementById('lap-gen-inicio') || {}).value, exn = ((document.getElementById('lap-gen-exp') || {}).value || '').trim();
-        if (!tipo) { alert('No hay plantillas cargadas. Defínalas en “Plantillas de lapsos”.'); return; }
+        if (!tipo) { alert('No hay plantillas cargadas. Defínalas en Configuración → Plantillas de lapsos.'); return; }
         if (!parseFechaEx(ini)) { alert('Indique la fecha desde la cual corre el primer lapso.'); return; }
         const pasos = plantillaDe(tipo);
         if (!pasos.length) { alert('No hay plantilla para “' + tipo + '”.'); return; }
         if (!confirm('Se agregarán ' + pasos.length + ' lapsos en borrador (ocultos al cliente) para que usted los verifique. ¿Continuar?')) return;
         const nuevos = generarLapsos(tipo, ini, exn, pasos);
         persistirEx('lapsos', getLista('lapsos').concat(nuevos)).then(ok => { if (ok) avisoRapido('✅ ' + nuevos.length + ' lapsos generados (borrador)'); });
+        return;
+    }
+    if (x === 'descartar-borradores') {
+        const arr = getLista('lapsos'), n = arr.filter(l => l.visible === false).length;
+        if (!n) { alert('No hay lapsos en borrador.'); return; }
+        if (!confirm('Se eliminarán ' + n + ' lapsos en borrador. Los lapsos ya publicados no se tocan. ¿Continuar?')) return;
+        persistirEx('lapsos', arr.filter(l => l.visible !== false)).then(ok => { if (ok) avisoRapido('🗑 Borradores descartados'); });
+        return;
+    }
+    if (x === 'tipos-faltantes') {
+        const esLap = s === 'plantillaslapsos';
+        const base = esLap ? PLANTILLA_BASE : PLANTILLA_REQ_BASE;
+        const actual = esLap ? plantillasTexto() : ((exCfg.plantillasrequisitos && exCfg.plantillasrequisitos.texto) || PLANTILLA_REQ_BASE);
+        const tiene = {};
+        actual.split('\n').forEach(l => { l = l.trim(); if (l && l[0] !== '#') tiene[normTxt(l.split('|')[0].trim())] = 1; });
+        const add = [], tiposNuevos = {};
+        base.split('\n').forEach(l => {
+            const t = l.trim(); if (!t || t[0] === '#') return;
+            const k = normTxt(t.split('|')[0].trim());
+            if (!tiene[k]) { add.push(t); tiposNuevos[t.split('|')[0].trim()] = 1; }
+        });
+        if (!add.length) { alert('Su plantilla ya tiene todos los tipos sugeridos.'); return; }
+        if (!confirm('Se agregarán al final de su plantilla estos tipos: ' + Object.keys(tiposNuevos).join(', ') + '. Verifique los plazos antes de usarlos. ¿Continuar?')) return;
+        const prev = getFicha(s) || {};
+        persistirEx(s, Object.assign({}, prev, { texto: actual.replace(/\s+$/, '') + '\n# --- Agregado desde las plantillas sugeridas ---\n' + add.join('\n') })).then(ok => { if (ok) avisoRapido('✅ Tipos agregados'); });
         return;
     }
     if (x === 'publicar-lapsos') {
@@ -3985,38 +4292,39 @@ function exClick(ev) {
         persistirEx('lapsos', recalcLapsos(getLista('lapsos'), exState.datos.expedientes)).then(ok => { if (ok) avisoRapido('✅ Lapsos recalculados'); });
         return;
     }
-    if (x === 'desp-agregar') { const cont2 = document.getElementById('desp-trib'); if (cont2) cont2.insertAdjacentHTML('beforeend', filaTribunalDespacho({})); return; }
-    if (x === 'desp-quitar') { const fila = b.closest('.dt-row'); if (fila) fila.remove(); return; }
-    if (x === 'desp-guardar') {
-        const dias = Array.from(document.querySelectorAll('#desp-form .dg:checked')).map(c => +c.dataset.d);
-        if (!dias.length) { alert('Marque al menos un día de despacho general.'); return; }
-        const tribunales = Array.from(document.querySelectorAll('#desp-form .dt-row')).map(r => ({
-            nombre: r.querySelector('.dt-nombre').value.trim(),
-            dias: Array.from(r.querySelectorAll('.dt-d:checked')).map(c => +c.dataset.d),
-            fechas: r.querySelector('.dt-fechas').value.trim()
-        })).filter(t => t.nombre);
-        const cfg = { dias: dias, general: document.getElementById('desp-general').value.trim(), tribunales: tribunales };
-        db.ref('portal_config/despacho').set(cfg).then(() => {
-            exCfg.despacho = cfg; exAbiertos.despacho = true; pintarExtras();
-            avisoRapido('✅ Calendario guardado. Use “Recalcular” para actualizar los lapsos ya cargados.');
-        }).catch(e => alert('No se pudo guardar: ' + e.message + '\nRevise las reglas de Firebase para portal_config.'));
-        return;
+    if (x === 'dp-dia') { dpAplicarFechas([b.dataset.f], null); return; }
+    if (x === 'dp-mes') { const y = +dpCal.mes.slice(0, 4), m = +dpCal.mes.slice(5, 7) - 1 + (+b.dataset.m), d = new Date(y, m, 1); dpCal.mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); dpRepintar(); return; }
+    if (x === 'dp-semana' || x === 'dp-semana-gen') {
+        const cfg = dpCfgActual(); let lista;
+        if (!dpCal.trib) lista = cfg.dias;
+        else {
+            let t = dpTribDe(cfg, dpCal.trib); if (!t) { t = { nombre: dpCal.trib, dias: [], fechas: '' }; cfg.tribunales.push(t); }
+            if (x === 'dp-semana-gen') { t.dias = []; dpGuardar(cfg); return; }
+            if (!t.dias.length) t.dias = cfg.dias.slice();
+            lista = t.dias;
+        }
+        const d = +b.dataset.d, i = lista.indexOf(d);
+        if (i >= 0) { if (lista.length === 1) { alert('Debe quedar al menos un día de despacho a la semana.'); return; } lista.splice(i, 1); } else lista.push(d);
+        dpGuardar(cfg); return;
+    }
+    if (x === 'dp-rango') {
+        const d1 = (document.getElementById('dp-r-d') || {}).value, d2 = (document.getElementById('dp-r-h') || {}).value;
+        if (!parseFechaEx(d1) || !parseFechaEx(d2) || d2 < d1) { alert('Indique las fechas “Desde” y “Hasta” (la segunda no puede ser anterior).'); return; }
+        const f = []; let c = d1, g = 0; while (c <= d2 && g < 400) { f.push(c); c = isoSumar(c, 1); g++; }
+        dpAplicarFechas(f, b.dataset.v === '1'); return;
     }
     if (x === 'desp-recalc-todos') {
-        const ids = Object.keys(agendaCuentas).filter(id => agEsCuentaCaso(id, agendaCuentas[id]) && agArr((agendaCuentas[id].extras || {}).lapsos).length);
-        if (!ids.length) { alert('Ningún cliente tiene lapsos cargados.'); return; }
-        if (!confirm('Se recalcularán los lapsos de ' + ids.length + ' cliente(s) con el calendario de despacho guardado. Los vencimientos fijados a mano se respetan. ¿Continuar?')) return;
-        const res = {};
-        Promise.all(ids.map(id => {
-            const c = agendaCuentas[id];
-            res[id] = recalcLapsos((c.extras || {}).lapsos, c.expedientes);
-            return db.ref('portal_independiente/' + id + '/extras/lapsos').set(res[id]);
-        })).then(() => {
-            if (res[exState.usuario]) { exState.datos.extras = exState.datos.extras || {}; exState.datos.extras.lapsos = res[exState.usuario]; }
-            pintarExtras(); avisoRapido('✅ Lapsos de ' + ids.length + ' cliente(s) recalculados');
+        if (!confirm('Se recalcularán los lapsos de todos los clientes según el calendario de despacho de cada tribunal. Los vencimientos fijados a mano se respetan. ¿Continuar?')) return;
+        recalcularTodosLosLapsos().then(r => {
+            pintarExtras();
+            avisoRapido(r.total ? ('✅ ' + r.lapsos + ' lapso(s) cambiaron de fecha en ' + r.clientes + ' cliente(s) (de ' + r.total + ' con lapsos)') : 'Ningún cliente tiene lapsos cargados.');
         }).catch(e => alert('No se pudo recalcular: ' + e.message));
         return;
     }
+    if (x === 'trib-unif') { tribUnificar(); return; }
+    if (x === 'trib-add') { const v = prompt('Nombre oficial del tribunal (ej: Juzgado Primero de Primera Instancia en lo Civil):'); if (v && tribLimpiar(v)) { tribCanonico(v); tribGuardarCatalogo(); tribActualizarDatalist(); pintarExtras(); } return; }
+    if (x === 'trib-ren') { const viejo = decodeURIComponent(b.dataset.n || ''); const v = prompt('Nuevo nombre para este tribunal (se cambiará en todos los expedientes):', viejo); if (v && tribLimpiar(v) && tribLimpiar(v) !== viejo) tribRenombrar(viejo, v); return; }
+    if (x === 'trib-del') { tribQuitar(decodeURIComponent(b.dataset.n || '')); return; }
     if (x === 'req-generar') {
         const tipo = (document.getElementById('req-gen-tipo') || {}).value;
         const arr = getLista('requisitos').slice(), ya = {}; arr.forEach(r => { ya[normTxt(r.titulo)] = 1; });
@@ -4038,6 +4346,13 @@ function exClick(ev) {
     ['ex-info', 'ex-seg-top', 'ex-seg-bottom', 'ex-computos'].forEach(id => {
         const e = document.getElementById(id); if (!e) return;
         e.onclick = exClick;
+        e.addEventListener('change', ev => {
+            if (ev.target && ev.target.id === 'dp-trib') { dpCal.trib = ev.target.value; dpRepintar(); }
+            if (ev.target && ev.target.id === 'lap-gen-exp' && ev.target.selectedOptions && ev.target.selectedOptions[0]) {
+                const t = ev.target.selectedOptions[0].dataset.tipo, sel = document.getElementById('lap-gen-tipo');
+                if (t && sel) for (let i = 0; i < sel.options.length; i++) if (normTxt(sel.options[i].value) === normTxt(t)) { sel.value = sel.options[i].value; break; }
+            }
+        });
         e.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.s) exAbiertos[d.dataset.s] = d.open; }, true);
     });
 })();
@@ -4215,7 +4530,10 @@ function agActualizarDatalist() {
     agItems().forEach(x => add(x.lugar));
     Object.keys(agendaCuentas).forEach(id => { const c = agendaCuentas[id]; if (agEsCuentaCaso(id, c)) centrosDe(c).forEach(n => add(n)); });
     nombres.sort((a, b) => a.localeCompare(b, 'es'));
+    tribCatalogo().forEach(add);
+    nombres.sort((a, b) => a.localeCompare(b, 'es'));
     dl.innerHTML = nombres.map(n => '<option value="' + esc(n) + '"></option>').join('');
+    tribActualizarDatalist();
 }
 
 function agendaDatosCambiaron() {
