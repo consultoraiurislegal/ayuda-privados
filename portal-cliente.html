@@ -356,6 +356,14 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .vp-l2{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px}
 .vp-l2 span{background:#e8eaf6;border-radius:999px;padding:2px 8px;font-size:.9em;color:#303f9f}
 .vis-nota{font-size:.78em;color:#78909c;margin:6px 0}
+
+/* ===================== MATERIAS Y LAPSOS ===================== */
+.mat-badge{display:inline-block;font-size:.68em;font-weight:700;padding:3px 10px;border-radius:999px;background:#e8eaf6;color:#1a237e;margin-left:6px;vertical-align:middle}
+.e-por-promover{background:#ffe0b2;color:#e65100}
+.e-promovida{background:#fff9c4;color:#827717}
+.e-admitida{background:#e1bee7;color:#6a1b9a}
+.ag-card.lap{border-left-color:#8e24aa}
+.imprimiendo #pdf-computos .pr-acc,.imprimiendo #pdf-computos .pr-nueva,.imprimiendo #pdf-computos .ex-chips,.imprimiendo #pdf-computos .pr-form{display:none!important}
 </style>
 </head>
 <body>
@@ -387,8 +395,8 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
         <div style="display: flex; align-items: flex-start; gap: 12px; background: #ffffff; padding: 12px 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: transform 0.2s;">
             <span style="font-size: 1.8rem; line-height: 1;">⚡</span>
             <div>
-                <strong style="color: #2c3e50; font-size: 0.95rem; display: block; margin-bottom: 2px;">1. Cómputo de pena en tiempo real</strong>
-                <span style="color: #6c757d; font-size: 0.85rem;">Consulte el cálculo actualizado de su condena, rebajas y tiempos procesales al instante.</span>
+                <strong style="color: #2c3e50; font-size: 0.95rem; display: block; margin-bottom: 2px;">1. Cómputos y lapsos en tiempo real</strong>
+                <span style="color: #6c757d; font-size: 0.85rem;">Consulte al instante el cómputo de su pena y beneficios (casos penales) o los lapsos y vencimientos de su juicio (casos civiles).</span>
             </div>
         </div>
 
@@ -397,7 +405,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <span style="font-size: 1.8rem; line-height: 1;">📄</span>
             <div>
                 <strong style="color: #2c3e50; font-size: 0.95rem; display: block; margin-bottom: 2px;">2. Acceso a documentos en PDF</strong>
-                <span style="color: #6c757d; font-size: 0.85rem;">Podrá consultar y descargar todos los documentos y escritos de su caso penal en PDF para tener la información a la mano.</span>
+                <span style="color: #6c757d; font-size: 0.85rem;">Podrá consultar y descargar todos los documentos y escritos de su caso en PDF para tener la información a la mano.</span>
             </div>
         </div>
 
@@ -488,13 +496,14 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
         <!-- PESTAÑA 2: CÓMPUTOS Y LAPSOS -->
         <div id="tab-computos" class="tab-content">
         
-<button onclick="descargarTab2PDF()" style="background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 15px; width: 100%;">📥 Descargar Cómputos y Lapsos en PDF</button>
+<button id="btn-pdf-computos" onclick="descargarTab2PDF()" style="background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 15px; width: 100%;">📥 Descargar Cómputos y Lapsos en PDF</button>
 
-            <h4 style="color:var(--primary); margin-top:0;">⚖️ Cómputos de Pena y Lapsos Procesales</h4>
+            <div id="pdf-computos">
+            <h4 id="titulo-computos" style="color:var(--primary); margin-top:0;">⚖️ Cómputos de Pena y Lapsos Procesales</h4>
             <div id="contenido-computos">
-                <p style="color:#777;">Calculando cómputos, redenciones y beneficios...</p>
+                <p style="color:#777;">Cargando información del expediente...</p>
             </div>
-            <div id="ex-computos"></div>
+            <div id="ex-computos"></div></div>
         </div>
 
         <!-- PESTAÑA 3: MONITOREO -->
@@ -509,7 +518,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 
             <!-- 2) Caja de notas de seguimiento (historial) -->
             <div style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #c5cae9; box-shadow: 0 2px 5px rgba(0,0,0,0.02); margin-bottom: 14px;">
-                <h5 style="margin-top: 0; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 8px;">📋 Aqui puedes ver todos los reportes de avance y gestion de su expediente penal, tambien puede descargar todos los documentos en formato pdf relacionados con su caso</h5>
+                <h5 style="margin-top: 0; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 8px;">📋 Aqui puedes ver todos los reportes de avance y gestion de su expediente, tambien puede descargar todos los documentos en formato pdf relacionados con su caso</h5>
                 <div id="contenedor-historial-notas" style="max-height: 450px; overflow-y: auto; margin-top: 10px; font-size: 0.9em;">
                     <em style="color: #666;">Cargando historial de notas...</em>
                 </div>
@@ -692,7 +701,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                     <option value="Dr. Equipo Penal">Dr. Equipo Penal</option>
                 </select>
 
-                <label style="font-size:0.85em; font-weight:bold;">Nombre del Cliente / Privado de Libertad:</label>
+                <label style="font-size:0.85em; font-weight:bold;">Nombre del Cliente:</label>
                 <input type="text" id="adm-nombre-cliente" class="input-field" placeholder="Nombre completo">
 
                 <label style="font-size:0.85em; font-weight:bold;">Cédula de Identidad:</label>
@@ -704,9 +713,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                 <label style="font-size:0.85em; font-weight:bold;">Teléfono:</label>
                 <input type="text" id="adm-tel-cliente" class="input-field" placeholder="Número telefónico">
 
-                <!-- NUEVO CAMPO EN PESTAÑA 1 -->
-                <label style="font-size:0.85em; font-weight:bold;">Centro de Reclusión Actual:</label>
-                <input type="text" id="adm-centro-reclusion" class="input-field" placeholder="Ej: CPO Politáchira, CEPRT, etc.">
+                
             </div>
 
             <!-- BLOQUE 3: APOYO FAMILIAR -->
@@ -974,117 +981,184 @@ function agregarOtraFechaDetencion(btn) {
     }
 
     // Función para añadir bloques de expedientes dinámicamente en el Admin
+    /* ===================== MATERIAS (penal, civil, familia, laboral...) ===================== */
+    const MATERIAS = ['Penal', 'Civil', 'Familia', 'Laboral', 'Mercantil', 'Inquilinato / Arrendamiento', 'Otra'];
+    const FASES_CIVIL = ['Introducción de la demanda', 'Admisión', 'Citación', 'Contestación', 'Lapso probatorio', 'Informes', 'Sentencia', 'Apelación', 'Ejecución'];
+    const TIPOS_JUICIO = ['Ordinario', 'Breve', 'Oral', 'Ejecutivo', 'Divorcio', 'Desalojo', 'Cobro de bolívares', 'Partición', 'Interdicto', 'Medida cautelar / preventiva', 'Otro'];
+
+    // Un expediente es penal si no tiene materia (casos anteriores) o si dice "Penal"
+    function esPenal(exp) { return !exp || !exp.materia || exp.materia === 'Penal'; }
+    // Centro de reclusión de un expediente (los clientes antiguos lo tenían a nivel de cliente)
+    function centroDeExp(exp, d) { return (exp && exp.centroReclusion) || (esPenal(exp) ? ((d && d.centroReclusion) || '') : ''); }
+    function centrosDe(c) {
+        const out = [], seen = {}, exps = Array.isArray(c && c.expedientes) ? c.expedientes : [];
+        exps.forEach(e => { if (!esPenal(e)) return; const n = centroDeExp(e, c), k = normTxt(n); if (n && !seen[k]) { seen[k] = 1; out.push(n); } });
+        return out;
+    }
+    function materiasDe(d) {
+        const exps = (d && Array.isArray(d.expedientes)) ? d.expedientes : [];
+        return { penal: exps.some(esPenal), otra: exps.some(e => !esPenal(e)), n: exps.length };
+    }
+    function cambiarMateria(sel) {
+        const card = sel.closest('.expediente-card'); if (!card) return;
+        const p = sel.value === 'Penal';
+        card.querySelectorAll('.bloque-penal').forEach(e => { e.style.display = p ? '' : 'none'; });
+        card.querySelectorAll('.bloque-civil').forEach(e => { e.style.display = p ? 'none' : ''; });
+    }
+
     function agregarCampoExpediente(datos = {}) {
         const contenedor = document.getElementById('contenedor-expedientes-dinamicos');
         const idUnico = 'exp_' + Date.now() + Math.random().toString(36).substring(2, 7);
-
+        const esP = esPenal(datos);
+        const dP = esP ? '' : 'none', dC = esP ? 'none' : '';
         const htmlFechas = renderizarBloqueFechasDetencion(datos.fechasDetencion);
         const htmlRedenciones = renderizarBloqueRedenciones(datos.redenciones);
-        const mostrarJuicioInicial = datos.fase === 'Juicio';
-        const htmlPruebasJuicio = renderizarBloquePruebasJuicio(datos.pruebasJuicio);
+        const opt = (lista, actual, def) => lista.map(o => '<option value="' + esc(o) + '"' + ((actual || def) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
 
         const html = `
             <div class="expediente-card" id="${idUnico}">
                 <button type="button" class="btn-eliminar-exp" onclick="document.getElementById('${idUnico}').remove()">🗑️ Quitar Expediente</button>
                 <h6 style="margin:0 0 10px 0; color:var(--primary); font-size:1em;">Causa / Expediente Judicial</h6>
-                
-                <input type="text" class="input-field exp-num" placeholder="Número de Expediente Judicial" value="${datos.numExpediente || ''}">
-                <input type="text" class="input-field exp-mp" placeholder="Número de Expediente Ministerio Público" value="${datos.numFiscalia || ''}">
-                <input type="text" class="input-field exp-carcelario" placeholder="Número de Expediente Carcelario (si aplica)" value="${datos.numCarcelario || ''}">
-                
-                <div class="grid-2">
-                    <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Fiscalía Nº:</label><input type="text" class="input-field exp-num-fis" placeholder="Ej: 21" value="${datos.numFis || ''}"></div>
-                    <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Nombre del Fiscal:</label><input type="text" class="input-field exp-nombre-fiscal" placeholder="Ej: Dr. Juan Pérez" value="${datos.nombreFiscal || ''}"></div>
+
+                <label style="font-size:0.8em; font-weight:bold; color:#444;">Materia de este expediente:</label>
+                <select class="input-field exp-materia" onchange="cambiarMateria(this)">${opt(MATERIAS, datos.materia, 'Penal')}</select>
+
+                <input type="text" class="input-field exp-num" placeholder="Número de Expediente Judicial" value="${esc(datos.numExpediente)}">
+
+                <div class="bloque-penal" style="display:${dP};">
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Centro de reclusión actual:</label>
+                    <input type="text" class="input-field exp-centro" list="dl-lugares" autocomplete="off" placeholder="Ej: CPO Politáchira, CEPRT, etc." value="${esc(datos.centroReclusion)}">
+                    <input type="text" class="input-field exp-mp" placeholder="Número de Expediente Ministerio Público" value="${esc(datos.numFiscalia)}">
+                    <input type="text" class="input-field exp-carcelario" placeholder="Número de Expediente Carcelario (si aplica)" value="${esc(datos.numCarcelario)}">
+                    <div class="grid-2">
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Fiscalía Nº:</label><input type="text" class="input-field exp-num-fis" placeholder="Ej: 21" value="${esc(datos.numFis)}"></div>
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Nombre del Fiscal:</label><input type="text" class="input-field exp-nombre-fiscal" placeholder="Ej: Dr. Juan Pérez" value="${esc(datos.nombreFiscal)}"></div>
+                    </div>
                 </div>
 
-                <input type="text" class="input-field exp-juez" placeholder="Nombre del Juez" value="${datos.juez || ''}">
-                <input type="text" class="input-field exp-tipo-tribunal" placeholder="Tribunal (Ej: 3ro de Control, 2do de Ejecución)" value="${datos.tipoTribunal || ''}">
-                <input type="text" class="input-field exp-circuito" placeholder="Circuito Judicial Penal (Ej: Circuito Judicial Penal Táchira)" value="${datos.circuito || ''}">
-                
-                <input type="text" class="input-field exp-delito" placeholder="Delito(s) Imputados" value="${datos.delito || ''}">
-                
-                <div style="background: #f1f8e9; padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px dashed #c8e6c9;">
-                    <label style="font-size:0.8em; font-weight:bold; color:#2e7d32;">Si aplica (Drogas/Sustancias):</label>
-                    <input type="text" class="input-field exp-tipo-droga" placeholder="Tipo de sustancia" value="${datos.tipoDroga || ''}" style="margin-top:5px; margin-bottom:5px;">
-                    <input type="text" class="input-field exp-cant-droga" placeholder="Cantidad de droga" value="${datos.cantDroga || ''}" style="margin-bottom:0;">
+                <input type="text" class="input-field exp-juez" placeholder="Nombre del Juez" value="${esc(datos.juez)}">
+                <input type="text" class="input-field exp-tipo-tribunal" placeholder="Tribunal (Ej: 3ro de Control, Juzgado 2do de Primera Instancia Civil)" value="${esc(datos.tipoTribunal)}">
+                <input type="text" class="input-field exp-circuito" placeholder="Circuito / Circunscripción Judicial (Ej: Circuito Judicial Penal Táchira)" value="${esc(datos.circuito)}">
+
+                <div class="bloque-penal" style="display:${dP};">
+                    <input type="text" class="input-field exp-delito" placeholder="Delito(s) Imputados" value="${esc(datos.delito)}">
+
+                    <div style="background: #f1f8e9; padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px dashed #c8e6c9;">
+                        <label style="font-size:0.8em; font-weight:bold; color:#2e7d32;">Si aplica (Drogas/Sustancias):</label>
+                        <input type="text" class="input-field exp-tipo-droga" placeholder="Tipo de sustancia" value="${esc(datos.tipoDroga)}" style="margin-top:5px; margin-bottom:5px;">
+                        <input type="text" class="input-field exp-cant-droga" placeholder="Cantidad de droga" value="${esc(datos.cantDroga)}" style="margin-bottom:0;">
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Fechas de Detención:</label>
+                    ${htmlFechas}
+
+                    <div class="grid-3" style="margin-top: 10px;">
+                        <div><label style="font-size: 11px; color: #666;">Audiencia Present./Flagrancia</label><input type="date" class="input-field exp-f-pres" value="${datos.fPresentacion || ''}"></div>
+                        <div><label style="font-size: 11px; color: #666;">Audiencia Preliminar</label><input type="date" class="input-field exp-f-prel" value="${datos.fPreliminar || ''}"></div>
+                        <div><label style="font-size: 11px; color: #666;">Audiencia Apertura Juicio</label><input type="date" class="input-field exp-f-juicio" value="${datos.fJuicio || ''}"></div>
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Condena Impuesta:</label>
+                    <div class="grid-3" style="margin-bottom: 12px;">
+                        <div><label style="font-size: 11px; color: #666;">Años</label><input type="number" class="input-field exp-cano" placeholder="0" min="0" value="${datos.cAno || 0}"></div>
+                        <div><label style="font-size: 11px; color: #666;">Meses</label><input type="number" class="input-field exp-cmes" placeholder="0" min="0" max="11" value="${datos.cMes || 0}"></div>
+                        <div><label style="font-size: 11px; color: #666;">Días</label><input type="number" class="input-field exp-cdia" placeholder="0" min="0" max="30" value="${datos.cDia || 0}"></div>
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Fase Procesal Actual:</label>
+                    <select class="input-field exp-fase" onchange="manejarCambioFaseJuicio(this)">${opt(['Preparatoria', 'Intermedia', 'Juicio', 'Ejecución'], datos.fase, 'Preparatoria')}</select>
                 </div>
 
-                <label style="font-size:0.8em; font-weight:bold; color:#444;">Fechas de Detención:</label>
-                ${htmlFechas}
+                <!-- ====== BLOQUE CIVIL / NO PENAL ====== -->
+                <div class="bloque-civil" style="display:${dC}; background:#e3f2fd; padding:12px; border-radius:8px; margin:10px 0; border:1px solid #90caf9;">
+                    <h6 style="margin:0 0 8px 0; color:var(--primary);">📘 Datos del caso (materia no penal)</h6>
 
-                <div class="grid-3" style="margin-top: 10px;">
-                    <div><label style="font-size: 11px; color: #666;">Audiencia Present./Flagrancia</label><input type="date" class="input-field exp-f-pres" value="${datos.fPresentacion || ''}"></div>
-                    <div><label style="font-size: 11px; color: #666;">Audiencia Preliminar</label><input type="date" class="input-field exp-f-prel" value="${datos.fPreliminar || ''}"></div>
-                    <div><label style="font-size: 11px; color: #666;">Audiencia Apertura Juicio</label><input type="date" class="input-field exp-f-juicio" value="${datos.fJuicio || ''}"></div>
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Tipo de juicio o procedimiento:</label>
+                    <select class="input-field exp-tipo-juicio">${opt(TIPOS_JUICIO, datos.tipoJuicio, 'Ordinario')}</select>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Nuestro cliente actúa como:</label>
+                    <select class="input-field exp-rol-cliente">${opt(['Demandante', 'Demandado', 'Solicitante', 'Tercero interviniente'], datos.rolCliente, 'Demandante')}</select>
+
+                    <div class="grid-2">
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Parte demandante / solicitante:</label><input type="text" class="input-field exp-demandante" value="${esc(datos.demandante)}"></div>
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Parte demandada:</label><input type="text" class="input-field exp-demandado" value="${esc(datos.demandado)}"></div>
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Abogado de la parte contraria:</label>
+                    <input type="text" class="input-field exp-abogado-contrario" value="${esc(datos.abogadoContrario)}">
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Domicilio procesal o dirección de la parte contraria:</label>
+                    <input type="text" class="input-field exp-dom-contrario" value="${esc(datos.domicilioContrario)}">
+
+                    <div class="grid-2">
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Cuantía:</label><input type="number" class="input-field exp-cuantia" min="0" step="0.01" value="${datos.cuantia || ''}"></div>
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Moneda:</label><select class="input-field exp-cuantia-moneda">${opt(['USD', 'Bs', 'COP'], datos.cuantiaMoneda, 'USD')}</select></div>
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Objeto de la demanda / lo que se reclama:</label>
+                    <textarea class="input-field exp-objeto" style="height:60px; resize:vertical;">${esc(datos.objeto)}</textarea>
+
+                    <div class="grid-2">
+                        <div><label style="font-size:11px; color:#666;">Presentación de la demanda</label><input type="date" class="input-field exp-f-demanda" value="${datos.fDemanda || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Admisión</label><input type="date" class="input-field exp-f-admision" value="${datos.fAdmision || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Citación del demandado</label><input type="date" class="input-field exp-f-citacion" value="${datos.fCitacion || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Contestación</label><input type="date" class="input-field exp-f-contestacion" value="${datos.fContestacion || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Sentencia</label><input type="date" class="input-field exp-f-sentencia" value="${datos.fSentencia || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Última actuación en el expediente (control de perención)</label><input type="date" class="input-field exp-f-ultima" value="${datos.fUltimaActuacion || ''}"></div>
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Etapa actual del juicio:</label>
+                    <select class="input-field exp-fase-civil">${opt(FASES_CIVIL, datos.faseCivil, FASES_CIVIL[0])}</select>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Resultado o sentencia (opcional):</label>
+                    <textarea class="input-field exp-resultado" style="height:50px; resize:vertical; margin-bottom:6px;">${esc(datos.resultado)}</textarea>
+
+                    <div style="font-size:0.8em; color:#37474f;">⏳ Los <b>lapsos procesales</b> (citación, contestación, promoción de pruebas, etc.) se cargan en la pestaña <b>Cómputos / Lapsos</b> después de guardar el expediente.</div>
                 </div>
-
-                <label style="font-size:0.8em; font-weight:bold; color:#444;">Condena Impuesta:</label>
-                <div class="grid-3" style="margin-bottom: 12px;">
-                    <div><label style="font-size: 11px; color: #666;">Años</label><input type="number" class="input-field exp-cano" placeholder="0" min="0" value="${datos.cAno || 0}"></div>
-                    <div><label style="font-size: 11px; color: #666;">Meses</label><input type="number" class="input-field exp-cmes" placeholder="0" min="0" max="11" value="${datos.cMes || 0}"></div>
-                    <div><label style="font-size: 11px; color: #666;">Días</label><input type="number" class="input-field exp-cdia" placeholder="0" min="0" max="30" value="${datos.cDia || 0}"></div>
-                </div>
-
-                <label style="font-size:0.8em; font-weight:bold; color:#444;">Fase Procesal Actual:</label>
-                <select class="input-field exp-fase" onchange="manejarCambioFaseJuicio(this)">
-                    <option value="Preparatoria" ${datos.fase === 'Preparatoria' ? 'selected' : ''}>Preparatoria</option>
-                    <option value="Intermedia" ${datos.fase === 'Intermedia' ? 'selected' : ''}>Intermedia</option>
-                    <option value="Juicio" ${datos.fase === 'Juicio' ? 'selected' : ''}>Juicio</option>
-                    <option value="Ejecución" ${datos.fase === 'Ejecución' ? 'selected' : ''}>Ejecución</option>
-                </select>
 
                 <div class="contenedor-juicio-dinamico" style="background: #e8eaf6; padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 0.85em; color: #37474f;">
-                    ⚖️ Las <b>pruebas del juicio</b> se gestionan en la pestaña <b>📊 Seguimiento</b> (después de guardar el expediente).
+                    ⚖️ Las <b>pruebas</b> se gestionan en la pestaña <b>📊 Seguimiento</b> (después de guardar el expediente).
                 </div>
-<!-- NUEVO: Campo para la Estrategia del Asistente Virtual -->
-<div style="background: #e8f5e9; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #a5d6a7;">
-    <h6 style="margin:0 0 8px 0; color:#2e7d32;">🤖 Estrategia de Voz del Asistente (Pestaña 1)</h6>
-    <label style="font-size:0.8em; font-weight:bold; color:#444;">Escribe el resumen de la estrategia que dirá la mascota:</label>
-    <textarea class="input-field exp-estrategia-voz" placeholder="Ej: La estrategia consiste en no acumular la causa..." style="height: 70px; resize: vertical; margin-bottom:0;">${datos.estrategiaVoz || ''}</textarea>
-</div>
 
+                <div style="background: #e8f5e9; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #a5d6a7;">
+                    <h6 style="margin:0 0 8px 0; color:#2e7d32;">🤖 Estrategia de Voz del Asistente (Pestaña 1)</h6>
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Escribe el resumen de la estrategia que dirá la mascota:</label>
+                    <textarea class="input-field exp-estrategia-voz" placeholder="Ej: La estrategia consiste en no acumular la causa..." style="height: 70px; resize: vertical; margin-bottom:0;">${esc(datos.estrategiaVoz)}</textarea>
+                </div>
 
-                <!-- SECCIÓN PANEL DE CONTROL / LIBERTAD Y BENEFICIOS -->
-                <div style="background: #fff3e0; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #ffe0b2;">
-                    <h6 style="margin:0 0 8px 0; color:#e65100;">⚙️ Panel de Control y Beneficios (Pestaña 2)</h6>
-                    
-                    <label style="font-size:0.8em; font-weight:bold; color:#444;">¿Cliente en libertad o medida cautelar?</label>
-                    <select class="input-field exp-en-libertad" onchange="toggleCamposLibertad(this)">
-                        <option value="no" ${datos.enLibertad === 'no' ? 'selected' : ''}>No (Privado de libertad)</option>
-                        <option value="si" ${datos.enLibertad === 'si' ? 'selected' : ''}>Sí (Goza de medida / libertad)</option>
-                    </select>
+                <div class="bloque-penal" style="display:${dP};">
+                    <div style="background: #fff3e0; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #ffe0b2;">
+                        <h6 style="margin:0 0 8px 0; color:#e65100;">⚙️ Panel de Control y Beneficios (Pestaña 2)</h6>
 
-                    <div class="bloque-libertad-opciones" style="display: ${datos.enLibertad === 'si' ? 'block' : 'none'};">
-                        <label style="font-size:0.8em; font-weight:bold; color:#444;">Fecha de Libertad / Otorgamiento de Medida:</label>
-                        <input type="date" class="input-field exp-fecha-libertad" value="${datos.fechaLibertad || ''}">
-
-                        <label style="font-size:0.8em; font-weight:bold; color:#444;">Tipo de Libertad / Medida:</label>
-                        <select class="input-field exp-tipo-libertad">
-                            <option value="Libertad plena" ${datos.tipoLibertad === 'Libertad plena' ? 'selected' : ''}>Libertad plena</option>
-                            <option value="Destacamento trabajo" ${datos.tipoLibertad === 'Destacamento trabajo' ? 'selected' : ''}>Destacamento trabajo</option>
-                            <option value="Régimen abierto" ${datos.tipoLibertad === 'Régimen abierto' ? 'selected' : ''}>Régimen abierto</option>
-                            <option value="Libertad condicional" ${datos.tipoLibertad === 'Libertad condicional' ? 'selected' : ''}>Libertad condicional</option>
-                            <option value="Confinamiento" ${datos.tipoLibertad === 'Confinamiento' ? 'selected' : ''}>Confinamiento</option>
-                            <option value="Régimen de confianza tutelado" ${datos.tipoLibertad === 'Régimen de confianza tutelado' ? 'selected' : ''}>Régimen de confianza tutelado</option>
-                            <option value="Medida cautelar" ${datos.tipoLibertad === 'Medida cautelar' ? 'selected' : ''}>Medida cautelar</option>
+                        <label style="font-size:0.8em; font-weight:bold; color:#444;">¿Cliente en libertad o medida cautelar?</label>
+                        <select class="input-field exp-en-libertad" onchange="toggleCamposLibertad(this)">
+                            <option value="no" ${datos.enLibertad === 'no' ? 'selected' : ''}>No (Privado de libertad)</option>
+                            <option value="si" ${datos.enLibertad === 'si' ? 'selected' : ''}>Sí (Goza de medida / libertad)</option>
                         </select>
 
-                        <label style="font-size:0.8em; font-weight:bold; color:#444;">Lugar donde debe realizar sus presentaciones:</label>
-                        <input type="text" class="input-field exp-lugar-presentaciones" placeholder="Ej: Tribunal X, Destacamento Y..." value="${datos.lugarPresentaciones || ''}">
+                        <div class="bloque-libertad-opciones" style="display: ${datos.enLibertad === 'si' ? 'block' : 'none'};">
+                            <label style="font-size:0.8em; font-weight:bold; color:#444;">Fecha de Libertad / Otorgamiento de Medida:</label>
+                            <input type="date" class="input-field exp-fecha-libertad" value="${datos.fechaLibertad || ''}">
+
+                            <label style="font-size:0.8em; font-weight:bold; color:#444;">Tipo de Libertad / Medida:</label>
+                            <select class="input-field exp-tipo-libertad">${opt(['Libertad plena', 'Destacamento trabajo', 'Régimen abierto', 'Libertad condicional', 'Confinamiento', 'Régimen de confianza tutelado', 'Medida cautelar'], datos.tipoLibertad, 'Libertad plena')}</select>
+
+                            <label style="font-size:0.8em; font-weight:bold; color:#444;">Lugar donde debe realizar sus presentaciones:</label>
+                            <input type="text" class="input-field exp-lugar-presentaciones" placeholder="Ej: Tribunal X, Destacamento Y..." value="${esc(datos.lugarPresentaciones)}">
+                        </div>
+
+                        <label style="font-size:0.8em; font-weight:bold; color:#444; margin-top:8px; display:block;">Beneficios aplicables al caso (seleccione los que apliquen):</label>
+                        <div style="display:flex; flex-direction:column; gap:5px; font-size:0.85em;">
+                            <label><input type="checkbox" class="exp-ben-destacamento" ${datos.benDestacamento ? 'checked' : ''}> Destacamento de trabajo (procede al cumplir 1/2 de la pena)</label>
+                            <label><input type="checkbox" class="exp-ben-abierto" ${datos.benAbierto ? 'checked' : ''}> Régimen abierto (procede al cumplir 2/3 de la pena)</label>
+                            <label><input type="checkbox" class="exp-ben-condicional" ${datos.benCondicional ? 'checked' : ''}> Libertad condicional y confinamiento (procede al cumplir 3/4 partes de la pena)</label>
+                        </div>
                     </div>
 
-                    <label style="font-size:0.8em; font-weight:bold; color:#444; margin-top:8px; display:block;">Beneficios aplicables al caso (seleccione los que apliquen):</label>
-                    <div style="display:flex; flex-direction:column; gap:5px; font-size:0.85em;">
-                        <label><input type="checkbox" class="exp-ben-destacamento" ${datos.benDestacamento ? 'checked' : ''}> Destacamento de trabajo (procede al cumplir 1/2 de la pena)</label>
-                        <label><input type="checkbox" class="exp-ben-abierto" ${datos.benAbierto ? 'checked' : ''}> Régimen abierto (procede al cumplir 2/3 de la pena)</label>
-                        <label><input type="checkbox" class="exp-ben-condicional" ${datos.benCondicional ? 'checked' : ''}> Libertad condicional y confinamiento (procede al cumplir 3/4 partes de la pena)</label>
+                    <div style="background: #e8eaf6; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #c5cae9;">
+                        <h6 style="margin:0 0 8px 0; color:var(--primary);">⏱️ Registro de Redenciones de Pena</h6>
+                        ${htmlRedenciones}
                     </div>
-                </div>
-
-                <!-- SECCIÓN REDENCIONES -->
-                <div style="background: #e8eaf6; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #c5cae9;">
-                    <h6 style="margin:0 0 8px 0; color:var(--primary);">⏱️ Registro de Redenciones de Pena</h6>
-                    ${htmlRedenciones}
                 </div>
 
             </div>
@@ -1115,11 +1189,11 @@ function agregarOtraFechaDetencion(btn) {
         document.getElementById('adm-cedula-cliente').value = "";
         document.getElementById('adm-dir-cliente').value = "";
         document.getElementById('adm-tel-cliente').value = "";
-        document.getElementById('adm-centro-reclusion').value = "";
+        
         document.getElementById('adm-fam-nombre').value = "";
         document.getElementById('adm-fam-dir').value = "";
         document.getElementById('adm-fam-tel').value = "";
-        document.getElementById('adm-observaciones-control').value = "";
+        
         
         contenedorExpedientes.innerHTML = "";
         agregarCampoExpediente(); // Agregar un bloque vacío por defecto
@@ -1145,7 +1219,7 @@ function agregarOtraFechaDetencion(btn) {
             document.getElementById('adm-cedula-cliente').value = d.cedulaCliente || "";
             document.getElementById('adm-dir-cliente').value = d.dirCliente || "";
             document.getElementById('adm-tel-cliente').value = d.telCliente || "";
-            document.getElementById('adm-centro-reclusion').value = d.centroReclusion || "";
+            
             
             // 3. Apoyo familiar
             document.getElementById('adm-fam-nombre').value = d.famNombre || "";
@@ -1156,7 +1230,7 @@ function agregarOtraFechaDetencion(btn) {
             contenedorExpedientes.innerHTML = ""; // Limpiar antes de rellenar
             if (d.expedientes && Array.isArray(d.expedientes) && d.expedientes.length > 0) {
                 d.expedientes.forEach(exp => {
-                    agregarCampoExpediente(exp);
+                    agregarCampoExpediente((esPenal(exp) && !exp.centroReclusion && d.centroReclusion) ? Object.assign({}, exp, { centroReclusion: d.centroReclusion }) : exp);
                 });
             } else {
                 agregarCampoExpediente();
@@ -1219,6 +1293,25 @@ function agregarOtraFechaDetencion(btn) {
             expedientes.push({
               
                 numExpediente: card.querySelector('.exp-num').value.trim(),
+                materia: card.querySelector('.exp-materia').value,
+                centroReclusion: (card.querySelector('.exp-materia').value === 'Penal') ? card.querySelector('.exp-centro').value.trim() : '',
+                tipoJuicio: card.querySelector('.exp-tipo-juicio').value,
+                rolCliente: card.querySelector('.exp-rol-cliente').value,
+                demandante: card.querySelector('.exp-demandante').value.trim(),
+                demandado: card.querySelector('.exp-demandado').value.trim(),
+                abogadoContrario: card.querySelector('.exp-abogado-contrario').value.trim(),
+                cuantia: parseFloat(card.querySelector('.exp-cuantia').value) || 0,
+                cuantiaMoneda: card.querySelector('.exp-cuantia-moneda').value,
+                objeto: card.querySelector('.exp-objeto').value.trim(),
+                fDemanda: card.querySelector('.exp-f-demanda').value,
+                fAdmision: card.querySelector('.exp-f-admision').value,
+                fCitacion: card.querySelector('.exp-f-citacion').value,
+                fContestacion: card.querySelector('.exp-f-contestacion').value,
+                fSentencia: card.querySelector('.exp-f-sentencia').value,
+                fUltimaActuacion: card.querySelector('.exp-f-ultima').value,
+                domicilioContrario: card.querySelector('.exp-dom-contrario').value.trim(),
+                faseCivil: card.querySelector('.exp-fase-civil').value,
+                resultado: card.querySelector('.exp-resultado').value.trim(),
               estrategiaVoz: card.querySelector('.exp-estrategia-voz').value.trim(),
                 numFiscalia: card.querySelector('.exp-mp').value.trim(),
                 numCarcelario: card.querySelector('.exp-carcelario').value.trim(),
@@ -1260,7 +1353,7 @@ function agregarOtraFechaDetencion(btn) {
             cedulaCliente: document.getElementById('adm-cedula-cliente').value.trim(),
             dirCliente: document.getElementById('adm-dir-cliente').value.trim(),
             telCliente: document.getElementById('adm-tel-cliente').value.trim(),
-            centroReclusion: document.getElementById('adm-centro-reclusion').value.trim(),
+            centroReclusion: null, // ahora el centro se guarda dentro de cada expediente penal
             famNombre: document.getElementById('adm-fam-nombre').value.trim(),
             famDir: document.getElementById('adm-fam-dir').value.trim(),
             famTel: document.getElementById('adm-fam-tel').value.trim(),
@@ -1510,9 +1603,31 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
 
     // Renderizar Pestaña 1: Información General
         // Renderizar Pestaña 1: Información General
+    function htmlExpedienteCivil(exp, index) {
+        const fila = (t, v, def) => (v || def) ? '<p><b>' + t + ':</b> ' + esc(v || def) + '</p>' : '';
+        const fch = (t, v) => v ? '<p><b>' + t + ':</b> ' + esc(fmtFechaPr(v)) + '</p>' : '';
+        const cuantia = (+exp.cuantia > 0) ? fmtMonto(exp.cuantia) + ' ' + (exp.cuantiaMoneda || 'USD') : '';
+        return '<div style="background:#f8f9fa; border:1px solid #d1c4e9; padding:12px; border-radius:6px; margin-top:10px;">' +
+            '<h6 style="margin:0 0 8px 0; color:var(--primary);">Causa / Expediente #' + (index + 1) + ' <span class="mat-badge">' + esc(exp.materia || 'Civil') + '</span></h6>' +
+            fila('Nro. Expediente Judicial', exp.numExpediente, 'No especificado') +
+            fila('Tribunal', exp.tipoTribunal, 'No especificado') +
+            fila('Circunscripción / Circuito', exp.circuito) +
+            fila('Juez', exp.juez, 'No especificado') +
+            fila('Tipo de juicio', exp.tipoJuicio) +
+            fila('Nuestro cliente actúa como', exp.rolCliente) +
+            fila('Parte demandante / solicitante', exp.demandante) +
+            fila('Parte demandada', exp.demandado) +
+            fila('Abogado de la parte contraria', exp.abogadoContrario) + fila('Domicilio de la parte contraria', exp.domicilioContrario) +
+            fila('Cuantía', cuantia) +
+            fila('Objeto de la demanda', exp.objeto) +
+            fch('Presentación de la demanda', exp.fDemanda) + fch('Admisión', exp.fAdmision) + fch('Citación del demandado', exp.fCitacion) + fch('Contestación', exp.fContestacion) + fch('Sentencia', exp.fSentencia) + fch('Última actuación en el expediente', exp.fUltimaActuacion) +
+            fila('Resultado', exp.resultado) +
+            '<p><b>Etapa actual:</b> <span style="color:var(--secondary); font-weight:bold;">' + esc(exp.faseCivil || FASES_CIVIL[0]) + '</span></p></div>';
+    }
+
     function renderizarInformacionGeneral(usuario, d, esAdmin) {
         const contenedor = document.getElementById('contenido-info-general');
-        
+
         if (esAdmin && usuario === ADMIN_TEMPORAL_USER) {
             contenedor.innerHTML = `
                 <div class="info-bloque">
@@ -1522,17 +1637,17 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
             return;
         }
 
+        const mat = materiasDe(d);
+        const hayPenal = mat.penal || !mat.n;
         let htmlExpedientes = "";
         let htmlAsistenteGlobal = "";
 
-        // CORRECCIÓN: Validar que d.expedientes exista y sea un array válido
         if (d.expedientes && Array.isArray(d.expedientes) && d.expedientes.length > 0) {
             d.expedientes.forEach((exp, index) => {
                 const textoCondena = ((exp.cAno || 0) > 0 || (exp.cMes || 0) > 0 || (exp.cDia || 0) > 0)
                     ? `${exp.cAno || 0} año(s), ${exp.cMes || 0} mes(es), ${exp.cDia || 0} día(s)`
                     : 'Sin condena / Pendiente';
 
-                // Si el expediente tiene estrategia de voz, agregamos el reproductor de la mascota
                 if (exp.estrategiaVoz && !htmlAsistenteGlobal) {
                     const textoCodificado = encodeURIComponent(exp.estrategiaVoz);
                     htmlAsistenteGlobal = `
@@ -1540,31 +1655,32 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
                             <div id="avatar-mascota" style="font-size: 3rem; display: inline-block; transition: transform 0.2s;">🤖</div>
                             <h5 style="color: #2e7d32; margin: 5px 0;">Asistente Virtual Consultora Iuris</h5>
                             <p style="font-size: 0.85em; color: #555;">Presiona para escuchar el resumen de la estrategia jurídica de tu defensa.</p>
-                            
+
                             <button onclick="reproducirEstrategiaVoz('${textoCodificado}')" style="background: #2e7d32; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.95em;">
                                 ▶️ Escuchar Estrategia de Defensa
                             </button>
-
-                            
                         </div>
                     `;
                 }
 
+                if (!esPenal(exp)) { htmlExpedientes += htmlExpedienteCivil(exp, index); return; }
+
                 htmlExpedientes += `
                     <div style="background:#f8f9fa; border:1px solid #d1c4e9; padding:12px; border-radius:6px; margin-top:10px;">
-                        <h6 style="margin:0 0 8px 0; color:var(--primary);">Causa / Expediente #${index + 1}</h6>
-                        <p><b>Nro. Expediente Judicial:</b> ${exp.numExpediente || 'No especificado'}</p>
-                        <p><b>Nro. Ministerio Público:</b> ${exp.numFiscalia || 'No especificado'}</p>
-                        <p><b>Nro. Carcelario:</b> ${exp.numCarcelario || 'No aplica'}</p>
-                        <p><b>Fiscalía Nº:</b> ${exp.numFis || 'No especificada'}</p>
-                        <p><b>Nombre del Fiscal:</b> ${exp.nombreFiscal || 'No especificado'}</p>
-                        <p><b>Tribunal:</b> ${exp.tipoTribunal || 'No especificado'}</p>
-                        <p><b>Circuito Judicial Penal:</b> ${exp.circuito || 'No especificado'}</p>
-                        <p><b>Juez:</b> ${exp.juez || 'No especificado'}</p>
-                        <p><b>Delito(s):</b> ${exp.delito || 'No especificado'}</p>
-                        ${exp.tipoDroga ? `<p><b>Sustancia / Droga:</b> ${exp.tipoDroga} - Cantidad: ${exp.cantDroga}</p>` : ''}
+                        <h6 style="margin:0 0 8px 0; color:var(--primary);">Causa / Expediente #${index + 1} <span class="mat-badge">Penal</span></h6>
+                        <p><b>Nro. Expediente Judicial:</b> ${esc(exp.numExpediente) || 'No especificado'}</p>
+                        <p><b>Nro. Ministerio Público:</b> ${esc(exp.numFiscalia) || 'No especificado'}</p>
+                        <p><b>Nro. Carcelario:</b> ${esc(exp.numCarcelario) || 'No aplica'}</p>
+                        <p><b>Centro de Reclusión Actual:</b> <span style="color:var(--secondary); font-weight:bold;">${esc(centroDeExp(exp, d)) || 'No especificado'}</span></p>
+                        <p><b>Fiscalía Nº:</b> ${esc(exp.numFis) || 'No especificada'}</p>
+                        <p><b>Nombre del Fiscal:</b> ${esc(exp.nombreFiscal) || 'No especificado'}</p>
+                        <p><b>Tribunal:</b> ${esc(exp.tipoTribunal) || 'No especificado'}</p>
+                        <p><b>Circuito Judicial Penal:</b> ${esc(exp.circuito) || 'No especificado'}</p>
+                        <p><b>Juez:</b> ${esc(exp.juez) || 'No especificado'}</p>
+                        <p><b>Delito(s):</b> ${esc(exp.delito) || 'No especificado'}</p>
+                        ${exp.tipoDroga ? `<p><b>Sustancia / Droga:</b> ${esc(exp.tipoDroga)} - Cantidad: ${esc(exp.cantDroga)}</p>` : ''}
                         <p><b>Condena:</b> ${textoCondena}</p>
-                        <p><b>Fase Procesal:</b> <span style="color:var(--secondary); font-weight:bold;">${exp.fase || 'Preparatoria'}</span></p>
+                        <p><b>Fase Procesal:</b> <span style="color:var(--secondary); font-weight:bold;">${esc(exp.fase || 'Preparatoria')}</span></p>
                     </div>
                 `;
             });
@@ -1572,25 +1688,27 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
             htmlExpedientes = "<p style='color:#666;'>No hay expedientes registrados para este caso.</p>";
         }
 
+        const hayFam = !!(d.famNombre || d.famDir || d.famTel);
         contenedor.innerHTML = `
             ${htmlAsistenteGlobal}
             <div class="info-bloque">
                 <h5 style="margin:0 0 8px 0; color:var(--primary);">👤 Datos Generales y del Cliente</h5>
-                <p><b>Nombre del Cliente:</b> ${d.nombreCliente || 'No especificado'}</p>
-                <p><b>Cédula de Identidad:</b> ${d.cedulaCliente || 'No especificada'}</p>
-                <p><b>Dirección:</b> ${d.dirCliente || 'No especificada'}</p>
-                <p><b>Teléfono:</b> ${d.telCliente || 'No especificado'}</p>
-                <p><b>Centro de Reclusión Actual:</b> <span style="color:var(--secondary); font-weight:bold;">${d.centroReclusion || 'No especificado'}</span></p>
-                <p><b>Abogado Asignado:</b> ${d.abogadoAsignado || 'No especificado'}</p>
-                <p><b>Fecha de Recepción del Caso:</b> ${d.fechaRecepcion || 'No especificada'}</p>
+                <p><b>Nombre del Cliente:</b> ${esc(d.nombreCliente) || 'No especificado'}</p>
+                <p><b>Cédula de Identidad:</b> ${esc(d.cedulaCliente) || 'No especificada'}</p>
+                <p><b>Dirección:</b> ${esc(d.dirCliente) || 'No especificada'}</p>
+                <p><b>Teléfono:</b> ${esc(d.telCliente) || 'No especificado'}</p>
+                
+                <p><b>Abogado Asignado:</b> ${esc(d.abogadoAsignado) || 'No especificado'}</p>
+                <p><b>Fecha de Recepción del Caso:</b> ${esc(d.fechaRecepcion) || 'No especificada'}</p>
             </div>
 
+            ${(hayPenal || hayFam) ? `
             <div class="info-bloque">
                 <h5 style="margin:0 0 8px 0; color:var(--primary);">🤝 Apoyo Familiar</h5>
-                <p><b>Familiar de Contacto:</b> ${d.famNombre || 'No especificado'}</p>
-                <p><b>Dirección del Familiar:</b> ${d.famDir || 'No especificada'}</p>
-                <p><b>Teléfono del Familiar:</b> ${d.famTel || 'No especificado'}</p>
-            </div>
+                <p><b>Familiar de Contacto:</b> ${esc(d.famNombre) || 'No especificado'}</p>
+                <p><b>Dirección del Familiar:</b> ${esc(d.famDir) || 'No especificada'}</p>
+                <p><b>Teléfono del Familiar:</b> ${esc(d.famTel) || 'No especificado'}</p>
+            </div>` : ''}
 
             <div class="info-bloque">
                 <h5 style="margin:0 0 8px 0; color:var(--primary);">🏛️ Causas y Expedientes Judiciales (${d.expedientes ? d.expedientes.length : 0})</h5>
@@ -1600,9 +1718,42 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
     }
 
 
+    function ajustarTituloComputos(d) {
+        const m = materiasDe(d || {});
+        const b = document.getElementById('btn-tab-computos'), t = document.getElementById('titulo-computos');
+        let bt = '⚖️ Cómputos', tt = '⚖️ Cómputos de Pena y Lapsos Procesales';
+        if (m.n && !m.penal) { bt = '⏳ Lapsos'; tt = '⏳ Lapsos procesales'; }
+        else if (m.penal && m.otra) { bt = '⚖️ Cómputos y lapsos'; tt = '⚖️ Cómputos de pena y lapsos procesales'; }
+        if (b) b.textContent = bt;
+        if (t) t.textContent = tt;
+        const pb = document.getElementById('btn-pdf-computos');
+        if (pb) pb.textContent = (m.n && !m.penal) ? '📥 Descargar lapsos en PDF' : '📥 Descargar Cómputos y Lapsos en PDF';
+    }
+
+    function htmlResumenCivil(exp, idx, d) {
+        let tiempo = '';
+        const base = exp.fAdmision || exp.fDemanda;
+        if (base) {
+            const r = calcularDiferenciaFechas(base, null);
+            tiempo = '<p><b>Tiempo transcurrido desde ' + (exp.fAdmision ? 'la admisión' : 'la presentación de la demanda') + ':</b> ' + r.anos + ' año(s), ' + r.meses + ' mes(es), ' + r.dias + ' día(s) (' + r.diasTotales + ' días)</p>';
+        }
+        const admin = esAdministrador();
+        const hoy = isoHoy();
+        const prox = agArr(((d && d.extras) || {}).lapsos)
+            .filter(l => l && l.vence && l.estado !== 'Cumplido' && l.vence >= hoy && (admin || l.visible !== false))
+            .sort((a, b) => String(a.vence).localeCompare(String(b.vence)))[0];
+        const proxHtml = prox ? '<p><b>Próximo vencimiento:</b> ' + esc((prox.titulo === 'Otro' && prox.detalle) ? prox.detalle : prox.titulo) + ' — <span style="color:var(--secondary); font-weight:bold;">' + esc(fmtFechaPr(prox.vence)) + '</span> (' + esc(textoDias(diasHasta(prox.vence))) + ')</p>' : '';
+        return '<div class="info-bloque" style="border-left-color: var(--secondary);">' +
+            '<h5 style="margin:0 0 8px 0; color:var(--primary);">Causa / Expediente #' + (idx + 1) + ' - (' + esc(exp.numExpediente || 'Sin Nro') + ') <span class="mat-badge">' + esc(exp.materia || 'Civil') + '</span></h5>' +
+            '<p><b>Etapa actual:</b> <span style="color:var(--secondary); font-weight:bold;">' + esc(exp.faseCivil || FASES_CIVIL[0]) + '</span></p>' +
+            tiempo + htmlPerencion(exp) + proxHtml +
+            '<p style="font-size:0.85em; color:#607d8b;">El detalle de cada lapso y su fecha de vencimiento aparece más abajo.</p></div>';
+    }
+
     // Renderizar Pestaña 2: Cómputos y Lapsos
     function renderizarComputosYPena(usuario, d, esAdmin) {
         const contenedor = document.getElementById('contenido-computos');
+        ajustarTituloComputos(d);
 
         if (esAdmin && usuario === ADMIN_TEMPORAL_USER) {
             contenedor.innerHTML = `<p style="color:#666;">Seleccione o ingrese a un cliente específico para visualizar sus cómputos y lapsos.</p>`;
@@ -1616,6 +1767,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
 
         let html = "";
         d.expedientes.forEach((exp, idx) => {
+            if (!esPenal(exp)) { html += htmlResumenCivil(exp, idx, d); return; }
                  let diasTotalesPrivacion = 0;
         let desgloseDetencionesHTML = "";
         let primerInicioDetencion = null;
@@ -2034,7 +2186,7 @@ function prepararEdicionNota(idCaso, keyNota, textoUrlEncoded) {
 function descargarTab2PDF() {
     const elemento = document.getElementById('contenido-computos');
 
-    if (!elemento || elemento.innerText.includes("No hay expedientes") || elemento.innerText.includes("Calculando")) {
+    if (!elemento || elemento.innerText.includes("No hay expedientes") || elemento.innerText.includes("Cargando información")) {
         alert("No hay información de cómputos disponible para descargar.");
         return;
     }
@@ -2050,13 +2202,15 @@ function descargarTab2PDF() {
 
     const opciones = {
         margin:       10,
-        filename:     'computos_y_lapsos_penales.pdf',
+        filename:     (document.getElementById('btn-tab-computos').textContent.indexOf('Lapsos') === 0 || /Lapsos$/.test(document.getElementById('btn-tab-computos').textContent)) && document.getElementById('btn-tab-computos').textContent.indexOf('Cómputos') < 0 ? 'lapsos_procesales.pdf' : 'computos_y_lapsos.pdf',
         image:        { type: 'jpeg', quality: 0.98 },
         html2canvas:  { scale: 2, useCORS: true },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
 
-    html2pdf().from(elemento).set(opciones).save().then(() => {
+    document.body.classList.add('imprimiendo');
+    html2pdf().from(document.getElementById('pdf-computos')).set(opciones).save().then(() => {
+        document.body.classList.remove('imprimiendo');
         // Restaurar los estilos originales de los bloques tras la descarga
         bloques.forEach(bloque => {
             bloque.style.backgroundColor = "";
@@ -2666,13 +2820,18 @@ const TIPOS_PRUEBA = [
     { v: 'Testimonial', et: 'Testimonial · persona particular', ic: '👤' },
     { v: 'Testimonial experto', et: 'Testimonial · experto', ic: '🎓' },
     { v: 'Documental', et: 'Documental', ic: '📄' },
-    { v: 'Experticia', et: 'Experticia (informe)', ic: '🔬' }
+    { v: 'Experticia', et: 'Experticia (informe)', ic: '🔬' },
+    { v: 'Inspección judicial', et: 'Inspección judicial', ic: '🔎' },
+    { v: 'Posiciones juradas', et: 'Posiciones juradas (confesión)', ic: '🗣️' },
+    { v: 'Informes de terceros', et: 'Informes de terceros', ic: '🏢' }
 ];
 const ESTATUS_PRUEBA = ['Por evacuar', 'Por incorporar', 'Evacuada', 'Incorporada', 'Desistida'];
+const ESTATUS_PRUEBA_CIVIL = ['Por promover', 'Promovida', 'Admitida', 'Evacuada', 'Incorporada', 'Desistida'];
+function estatusPara(exp) { return esPenal(exp) ? ESTATUS_PRUEBA : ESTATUS_PRUEBA_CIVIL; }
 let monCliente = { usuario: '', datos: null, esAdmin: false };
 let monFiltro = 'todas', monEditando = null;
 
-function grupoPrueba(t) { return /^Testimonial/i.test(t || '') ? 'test' : 'doc'; }
+function grupoPrueba(t) { return /^(Testimonial|Posiciones)/i.test(t || '') ? 'test' : 'doc'; }
 function pruebaCumplida(p) { return p.estatus === 'Evacuada' || p.estatus === 'Incorporada'; }
 function fmtFechaPr(f) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (f || ''); }
 function slugEst(s) { return 'e-' + normTxt(s || 'por evacuar').replace(/\s+/g, '-'); }
@@ -2705,7 +2864,8 @@ function renderizarMonitoreoPruebasTab3(d, esAdmin, usuario) {
 function formPrueba(ei, pi, p) {
     p = p || {};
     const tipos = TIPOS_PRUEBA.map(t => '<option value="' + t.v + '"' + (p.tipo === t.v ? ' selected' : '') + '>' + t.et + '</option>').join('');
-    const ests = ESTATUS_PRUEBA.map(s => '<option value="' + s + '"' + ((p.estatus || 'Por evacuar') === s ? ' selected' : '') + '>' + s + '</option>').join('');
+    const _est = estatusPara((monCliente.datos.expedientes || [])[ei]);
+    const ests = _est.map(s => '<option value="' + s + '"' + ((p.estatus || _est[0]) === s ? ' selected' : '') + '>' + s + '</option>').join('');
     return '<div class="pr-form" data-e="' + ei + '" data-p="' + pi + '">' +
         '<label>Órgano de prueba (testigo, documento, experto…)</label><input type="text" class="pf-organo" maxlength="160" value="' + esc(p.organo || '') + '" placeholder="Ej: Testigo Juan Pérez / Acta de aprehensión">' +
         '<label>Tipo de prueba</label><select class="pf-tipo">' + tipos + '</select>' +
@@ -2726,7 +2886,7 @@ function tarjetaPrueba(p, ei, pi, esAdmin) {
     if (p.cuadro) h += '<p class="pr-cuadro">' + esc(p.cuadro) + '</p>';
     if (p.pdfUrl && /^https:\/\//.test(p.pdfUrl)) h += '<a class="pr-pdf" target="_blank" rel="noopener noreferrer" href="' + esc(p.pdfUrl) + '">📎 Ver anexo PDF</a>';
     if (esAdmin) {
-        h += '<div class="pr-estados">' + ESTATUS_PRUEBA.map(s => '<button type="button" data-a="estatus" data-v="' + s + '" class="' + (p.estatus === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>';
+        h += '<div class="pr-estados">' + estatusPara((monCliente.datos.expedientes || [])[ei]).map(s => '<button type="button" data-a="estatus" data-v="' + s + '" class="' + (p.estatus === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>';
         h += '<div class="pr-acc"><button type="button" data-a="editar">✏️ Editar</button><button type="button" class="del" data-a="borrar">🗑 Quitar</button></div>';
     }
     return h + '</article>';
@@ -2749,7 +2909,7 @@ function pintarPanelPruebas() {
         return;
     }
     const visibles = exps.map((exp, ei) => ({ exp: exp, ei: ei, pruebas: Array.isArray(exp.pruebasJuicio) ? exp.pruebasJuicio : [] }))
-        .filter(x => esAdmin || x.pruebas.length || x.exp.fase === 'Juicio');
+        .filter(x => esAdmin || x.pruebas.length || (esPenal(x.exp) ? x.exp.fase === 'Juicio' : x.exp.faseCivil === 'Lapso probatorio'));
     if (!visibles.length) { box.innerHTML = ''; return; }
     const hayPruebas = visibles.some(x => x.pruebas.length);
     let html = '';
@@ -2759,7 +2919,7 @@ function pintarPanelPruebas() {
     }
     visibles.forEach(x => {
         const exp = x.exp, ei = x.ei, pruebas = x.pruebas, r = resumenPruebas(pruebas);
-        html += '<section class="pr-exp"><div class="pr-head"><div><b>⚖️ Pruebas · ' + esc(exp.numExpediente ? 'Expediente ' + exp.numExpediente : 'Expediente #' + (ei + 1)) + '</b><small>Fase: ' + esc(exp.fase || '—') + (exp.tipoTribunal ? ' · ' + esc(exp.tipoTribunal) : '') + '</small></div></div>';
+        html += '<section class="pr-exp"><div class="pr-head"><div><b>⚖️ Pruebas · ' + esc(exp.numExpediente ? 'Expediente ' + exp.numExpediente : 'Expediente #' + (ei + 1)) + '</b><small>Fase: ' + esc((esPenal(exp) ? exp.fase : exp.faseCivil) || '—') + (exp.tipoTribunal ? ' · ' + esc(exp.tipoTribunal) : '') + '</small></div></div>';
         html += barraPrueba('Progreso general', r.all, 'g') + barraPrueba('Testimoniales (particulares y expertos)', r.test, 't') + barraPrueba('Documentales (documentos, experticias y demás)', r.doc, 'd') + (r.des ? '<div class="ex-nota">ℹ️ ' + r.des + (r.des === 1 ? ' prueba desistida no cuenta' : ' pruebas desistidas no cuentan') + ' en el progreso.</div>' : '');
         if (esAdmin && monEditando && monEditando.e === ei && monEditando.p === -1) html += formPrueba(ei, -1, {});
         if (!pruebas.length && !(monEditando && monEditando.e === ei)) {
@@ -2885,7 +3045,7 @@ const EX_SECC = {
     audiencias: {
         cont: 'ex-info', acordeon: true, titulo: '📅 Todas las audiencias', add: '➕ Agregar audiencia', vacio: 'No hay audiencias registradas.',
         campos: [
-            { k: 'tipo', l: 'Tipo de audiencia', t: 'sel', o: ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Apelación', 'Otra'] },
+            { k: 'tipo', l: 'Tipo de audiencia', t: 'sel', oFn: () => { const m = materiasEx(), P = ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios'], C = ['Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Inspección judicial', 'Posiciones juradas', 'Audiencia de sentencia'], X = ['Apelación', 'Otra']; return (m.penal ? P : []).concat(m.otra ? C : [], X); }, o: ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Apelación', 'Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Inspección judicial', 'Posiciones juradas', 'Audiencia de sentencia', 'Otra'] },
             { k: 'fecha', l: 'Fecha', t: 'date', req: 1 },
             { k: 'hora', l: 'Hora', t: 'time' },
             { k: 'lugar', l: 'Tribunal / sala (aparece en la Agenda)', t: 'text', lista: 'lugares' },
@@ -2970,7 +3130,7 @@ const EX_SECC = {
         campos: [
             { k: 'titulo', l: 'Documento o trámite', t: 'text', req: 1 },
             { k: 'detalle', l: 'Detalle o indicaciones', t: 'area' },
-            { k: 'beneficio', l: 'Beneficio relacionado (opcional)', t: 'text' },
+            { k: 'beneficio', l: 'Beneficio relacionado (opcional)', t: 'text', soloPenal: 1 },
             { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'En trámite', 'Listo', 'No aplica'] }
         ],
         orden: (a, b) => {
@@ -3059,6 +3219,515 @@ const EX_FICHAS = {
     }
 };
 
+/* ---------- Materias: lapsos civiles, glosario y requisitos ---------- */
+const GLOSARIO_CIVIL = [
+    { termino: 'Demanda', definicion: 'Escrito con el que una persona (el demandante) le pide al tribunal que resuelva un conflicto con otra persona (el demandado).' },
+    { termino: 'Admisión de la demanda', definicion: 'Decisión del tribunal de que la demanda cumple los requisitos y puede tramitarse.' },
+    { termino: 'Citación', definicion: 'Acto con el que se avisa formalmente al demandado que existe un juicio en su contra para que pueda defenderse.' },
+    { termino: 'Contestación de la demanda', definicion: 'Respuesta escrita del demandado: acepta o rechaza lo que se le reclama y expone sus defensas.' },
+    { termino: 'Cuestiones previas', definicion: 'Defensas que el demandado puede plantear antes de contestar el fondo, por ejemplo, que el tribunal no es el competente.' },
+    { termino: 'Reconvención', definicion: 'Demanda que el demandado presenta contra el demandante dentro del mismo juicio.' },
+    { termino: 'Promoción de pruebas', definicion: 'Presentar al tribunal las pruebas que cada parte quiere usar.' },
+    { termino: 'Admisión de pruebas', definicion: 'Decisión del tribunal sobre cuáles pruebas promovidas se aceptan en el juicio.' },
+    { termino: 'Evacuación de pruebas', definicion: 'Practicar las pruebas ya admitidas: declaraciones de testigos, inspecciones, experticias, etc.' },
+    { termino: 'Posiciones juradas', definicion: 'Preguntas que una parte le hace a la otra, bajo juramento, sobre hechos del juicio.' },
+    { termino: 'Inspección judicial', definicion: 'El juez va al lugar o revisa directamente un bien o una situación para dejar constancia de lo que observa.' },
+    { termino: 'Informes', definicion: 'Escrito final en el que cada parte resume sus argumentos y las pruebas que le favorecen.' },
+    { termino: 'Sentencia', definicion: 'Decisión del tribunal que resuelve el conflicto.' },
+    { termino: 'Apelación', definicion: 'Recurso para que un tribunal superior revise la decisión.' },
+    { termino: 'Medida cautelar', definicion: 'Medida provisional (por ejemplo, un embargo preventivo) para proteger el resultado del juicio mientras dura.' },
+    { termino: 'Días de despacho', definicion: 'Días en que el tribunal realmente atiende. Muchos lapsos se cuentan solo con esos días y no con los días del calendario.' },
+    { termino: 'Perención de la instancia', definicion: 'Extinción del juicio cuando las partes dejan de actuar durante el tiempo que fija la ley.' },
+    { termino: 'Ejecución de la sentencia', definicion: 'Etapa en la que se hace efectivo lo que ordenó la sentencia.' }
+];
+const REQUISITOS_CIVIL = ['Copia de la cédula de identidad', 'Poder otorgado al abogado', 'Documento de propiedad o contrato (según el caso)', 'Recibos, facturas o comprobantes de pago', 'Copia del auto o sentencia más reciente', 'Datos de contacto de los testigos'];
+
+function materiasEx() {
+    const d = exState.datos || {}, m = materiasDe(d);
+    if (!exState.usuario || (exState.esAdmin && !m.n)) return { penal: true, otra: true, n: m.n };
+    if (!m.n) return { penal: true, otra: false, n: 0 };
+    return m;
+}
+
+function tribunalDe(exps, l) {
+    exps = agArr(exps);
+    let e = null;
+    if (l && l.exp) e = exps.find(x => x && String(x.numExpediente || '').trim() === String(l.exp).trim());
+    if (!e) e = exps.find(x => x && !esPenal(x));
+    return (e && e.tipoTribunal) || '';
+}
+function tribunalDeLapso(l) { return tribunalDe((exState.datos || {}).expedientes, l); }
+
+// ----- Calendario de despacho (lo define el administrador) -----
+const DIAS_SEMANA = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']];
+
+// Convierte un texto con fechas AAAA-MM-DD (sueltas o en rangos "AAAA-MM-DD a AAAA-MM-DD") en un conjunto de fechas
+function expandirFechas(txt) {
+    const set = new Set();
+    let t = String(txt || '');
+    t = t.replace(/(\d{4}-\d{2}-\d{2})\s*(?:a|al|hasta)\s*(\d{4}-\d{2}-\d{2})/gi, (m, a, b) => {
+        let f = a, g = 0;
+        while (f <= b && g < 800) { set.add(f); f = isoSumar(f, 1); g++; }
+        return ' ';
+    });
+    (t.match(/\d{4}-\d{2}-\d{2}/g) || []).forEach(f => set.add(f));
+    return set;
+}
+
+function despachoCfg() {
+    const d = exCfg.despacho;
+    if (d) {
+        const dg = agArr(d.dias).map(Number);
+        return { dias: dg.length ? dg : [1, 2, 3, 4, 5], general: d.general || '', tribunales: agArr(d.tribunales).filter(Boolean) };
+    }
+    // Compatibilidad con la ficha anterior "Días sin despacho"
+    const s = exCfg.sindespacho || {}, trib = [];
+    String(s.porTribunal || '').split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) trib.push({ nombre: l.slice(0, i).trim(), dias: [], fechas: l.slice(i + 1) }); });
+    return { dias: [1, 2, 3, 4, 5], general: s.general || '', tribunales: trib };
+}
+
+// Días de la semana en que despacha el tribunal y fechas sin despacho
+function reglaDespacho(tribunal) {
+    const c = despachoCfg();
+    let dias = c.dias;
+    const sin = expandirFechas(c.general);
+    const t = c.tribunales.find(x => x && x.nombre && tribunal && agMismoLugar(tribunal, agKey(x.nombre)));
+    if (t) {
+        const td = agArr(t.dias).map(Number);
+        if (td.length) dias = td;
+        expandirFechas(t.fechas).forEach(f => sin.add(f));
+    }
+    return { dias: new Set(dias), sin: sin };
+}
+function diasTexto(dias) { return DIAS_SEMANA.filter(d => dias.has(d[0])).map(d => d[1]).join(', '); }
+
+// Devuelve la fecha del último día del lapso. El día de inicio no se cuenta.
+function calcularVencimiento(inicio, dias, modo, tribunal) {
+    const n = Math.round(+dias || 0);
+    if (!parseFechaEx(inicio) || n <= 0) return '';
+    if (modo === 'Días calendario') return isoSumar(inicio, n);
+    const r = reglaDespacho(tribunal);
+    let f = inicio, c = 0, guard = 0;
+    while (c < n && guard < 4000) {
+        f = isoSumar(f, 1); guard++;
+        if (!r.dias.has(parseFechaEx(f).getDay())) continue;
+        if (r.sin.has(f)) continue;
+        c++;
+    }
+    return f;
+}
+
+// Recalcula una lista de lapsos: los de plantilla corren en cadena y los fijados a mano se respetan
+function recalcLapsos(arr, exps) {
+    const ult = {};
+    return agArr(arr).map(l => {
+        l = Object.assign({}, l);
+        const key = String(l.exp || '') + '|' + (l.plantilla || '');
+        if (l.auto && ult[key]) l.inicio = ult[key];
+        l.vence = l.venceManual ? l.venceManual : (calcularVencimiento(l.inicio, l.dias, l.modo, tribunalDe(exps, l)) || '');
+        if (l.auto && l.vence) ult[key] = l.vence;
+        return l;
+    });
+}
+
+function filaTribunalDespacho(t) {
+    t = t || {};
+    const dias = agArr(t.dias).map(Number);
+    const cb = DIAS_SEMANA.map(d => '<label style="display:inline-flex;gap:4px;align-items:center;margin:0 10px 6px 0;font-weight:400"><input type="checkbox" class="dt-d" data-d="' + d[0] + '"' + (dias.indexOf(d[0]) >= 0 ? ' checked' : '') + ' style="width:auto;margin:0"> ' + d[1] + '</label>').join('');
+    return '<div class="dt-row" style="border-top:1px dashed #cfd8dc;padding:8px 0">' +
+        '<label>Tribunal (escríbalo como aparece en el expediente)</label><input type="text" class="dt-nombre" list="dl-trib-desp" value="' + esc(t.nombre || '') + '" placeholder="Ej: Juzgado 2do de Primera Instancia Civil">' +
+        '<label>Días que despacha este tribunal (si no marca ninguno, usa los generales)</label><div>' + cb + '</div>' +
+        '<label>Días sin despacho de este tribunal</label><textarea class="dt-fechas" placeholder="AAAA-MM-DD, una por línea">' + esc(t.fechas || '') + '</textarea>' +
+        '<div class="pr-acc"><button type="button" class="del" data-x="desp-quitar" data-s="despacho">🗑 Quitar tribunal</button></div></div>';
+}
+
+function htmlDespacho() {
+    if (!exState.esAdmin || !exState.usuario || !materiasEx().otra) return '';
+    const c = despachoCfg();
+    const nombres = {};
+    Object.keys(agendaCuentas || {}).forEach(id => agArr((agendaCuentas[id] || {}).expedientes).forEach(e => { if (e && !esPenal(e) && e.tipoTribunal) nombres[agKey(e.tipoTribunal)] = e.tipoTribunal; }));
+    agArr(exState.datos.expedientes).forEach(e => { if (e && !esPenal(e) && e.tipoTribunal) nombres[agKey(e.tipoTribunal)] = e.tipoTribunal; });
+    const dl = '<datalist id="dl-trib-desp">' + Object.keys(nombres).map(k => '<option value="' + esc(nombres[k]) + '"></option>').join('') + '</datalist>';
+    const dg = DIAS_SEMANA.map(d => '<label style="display:inline-flex;gap:4px;align-items:center;margin:0 10px 6px 0;font-weight:400"><input type="checkbox" class="dg" data-d="' + d[0] + '"' + (c.dias.indexOf(d[0]) >= 0 ? ' checked' : '') + ' style="width:auto;margin:0"> ' + d[1] + '</label>').join('');
+    const cuerpo = '<div class="pr-form" id="desp-form">' + dl +
+        '<div class="ex-nota">Los lapsos en “días de despacho” se cuentan solo en los días de la semana que marque aquí y saltan las fechas sin despacho. Defina lo general y, si un tribunal despacha distinto, agréguelo abajo con su propia configuración.</div>' +
+        '<label>Días de la semana en que despachan los tribunales (general)</label><div>' + dg + '</div>' +
+        '<label>Fechas sin despacho para todos los tribunales (feriados, vacaciones judiciales…). Una por línea: AAAA-MM-DD, o un rango: AAAA-MM-DD a AAAA-MM-DD</label><textarea id="desp-general" placeholder="2026-12-24 a 2027-01-06">' + esc(c.general) + '</textarea>' +
+        '<div class="vis-sub">Tribunales con calendario propio</div><div id="desp-trib">' + c.tribunales.map(filaTribunalDespacho).join('') + '</div>' +
+        '<div class="pr-acc" style="flex-wrap:wrap"><button type="button" data-x="desp-agregar" data-s="despacho">➕ Agregar tribunal</button><button type="button" class="gd" data-x="desp-guardar" data-s="despacho">💾 Guardar calendario</button></div>' +
+        '<div class="pr-acc" style="flex-wrap:wrap"><button type="button" data-x="desp-recalc-todos" data-s="despacho">🔄 Recalcular los lapsos de todos los clientes</button></div>' +
+        '</div>';
+    return '<details class="acordeon" data-s="despacho"' + (exAbiertos.despacho ? ' open' : '') + '><summary>🗓️ Calendario de despacho de los tribunales</summary><div class="acordeon-body">' + cuerpo + '</div></details>';
+}
+
+EX_SECC.lapsos = {
+    cont: 'ex-computos', soloNoPenal: true, titulo: '⏳ Lapsos procesales', add: '➕ Agregar lapso', vacio: 'No hay lapsos registrados.',
+    campos: [
+        { k: 'titulo', l: 'Lapso', t: 'sel', o: ['Citación', 'Contestación de la demanda', 'Promoción de pruebas', 'Oposición a las pruebas', 'Admisión de pruebas', 'Evacuación de pruebas', 'Informes', 'Observaciones a los informes', 'Sentencia', 'Apelación', 'Formalización / contestación de la apelación', 'Cumplimiento voluntario', 'Otro'] },
+        { k: 'detalle', l: 'Descripción (obligatoria si elige "Otro"; si no, es una nota)', t: 'text' },
+        { k: 'exp', l: 'Nº de expediente (vacío si el cliente tiene un solo caso)', t: 'text' },
+        { k: 'inicio', l: 'Fecha desde la cual corre el lapso (notificación, auto…)', t: 'date', req: 1 },
+        { k: 'dias', l: 'Cantidad de días', t: 'number', req: 1 },
+        { k: 'modo', l: 'Cómo se cuentan los días', t: 'sel', o: ['Días de despacho', 'Días calendario'] },
+        { k: 'venceManual', l: 'Vencimiento manual (opcional: si lo llena se respeta y no se calcula)', t: 'date' },
+        { k: 'estado', l: 'Estado', t: 'sel', o: ['Corriendo', 'Cumplido'] }
+    ],
+    alGuardar: it => { it.vence = it.venceManual || calcularVencimiento(it.inicio, it.dias, it.modo, tribunalDeLapso(it)) || ''; },
+    orden: (a, b) => {
+        const pa = a.estado === 'Cumplido' ? 1 : 0, pb = b.estado === 'Cumplido' ? 1 : 0;
+        return (pa - pb) || String(a.vence || '9999').localeCompare(String(b.vence || '9999'));
+    },
+    cls: l => { const n = l.vence ? diasHasta(l.vence) : null; return (l.estado !== 'Cumplido' && n !== null && n <= 3) ? 'urgente' : ''; },
+    resumen: vis => vis.length ? '<p class="ex-nota">Fechas calculadas por su equipo jurídico. Pueden variar si el tribunal cambia su calendario o dicta nuevos autos.</p>' : '',
+    tarjeta: l => {
+        const n = l.vence ? diasHasta(l.vence) : null;
+        const chip = l.estado === 'Cumplido' ? chipEx('Cumplido', 'ok') : ((n !== null && n < 0) ? chipEx('Vencido', 'bad') : chipEx(n !== null ? textoDias(n) : 'Corriendo', 'warn'));
+        const nom = (l.titulo === 'Otro' && l.detalle) ? l.detalle : l.titulo;
+        return '<div class="ex-top"><b>' + esc(nom) + '</b>' + chip + '</div>' +
+            '<div class="ex-fila">▶️ Desde: ' + esc(fmtFechaPr(l.inicio)) + ' · ' + esc(l.dias) + (l.modo === 'Días calendario' ? ' días calendario' : ' días de despacho') + '</div>' +
+            '<div class="ex-fila">⏳ Vence: <b>' + esc(l.vence ? fmtFechaPr(l.vence) : 'Sin calcular') + '</b>' + (l.venceManual ? ' (fijado manualmente)' : '') + '</div>' +
+            (l.exp ? '<div class="ex-fila">Exp. ' + esc(l.exp) + '</div>' : '') +
+            ((l.detalle && l.titulo !== 'Otro') ? '<p class="ex-txt">' + esc(l.detalle) + '</p>' : '');
+    },
+    rapido: [{ et: '✔ Cumplido', set: { estado: 'Cumplido' }, si: l => l.estado !== 'Cumplido' }],
+    extraAdmin: () => '<div class="ex-nota" style="margin-top:10px">Los días de despacho se cuentan según el calendario de despacho que configure más abajo (días de la semana por tribunal y fechas sin despacho). Es un cálculo orientativo: confirme cada lapso con el expediente y el calendario del tribunal.</div><div class="pr-acc"><button type="button" data-x="recalcular" data-s="lapsos">🔄 Recalcular lapsos</button></div>'
+};
+
+EX_FICHAS.sindespacho = {
+    global: true, ficha: true, soloAdmin: true, acordeon: true, cont: 'ex-computos', titulo: '📆 Días sin despacho (calendario de los tribunales)',
+    campos: [
+        { k: 'general', l: 'Días sin despacho para todos los tribunales (feriados, vacaciones judiciales…). Una fecha por línea, formato AAAA-MM-DD', t: 'area' },
+        { k: 'porTribunal', l: 'Días sin despacho de un tribunal. Una línea por tribunal: Nombre del tribunal: AAAA-MM-DD, AAAA-MM-DD', t: 'area' }
+    ],
+    tarjeta: f => {
+        const n1 = (String(f.general || '').match(/\d{4}-\d{2}-\d{2}/g) || []).length;
+        const n2 = String(f.porTribunal || '').split('\n').filter(x => x.indexOf(':') > 0).length;
+        return '<div class="ex-fila">Fechas generales cargadas: <b>' + n1 + '</b></div><div class="ex-fila">Tribunales con fechas propias: <b>' + n2 + '</b></div>' +
+            '<p class="ex-nota">Después de cambiar esta lista, use “🔄 Recalcular lapsos” en cada cliente para actualizar sus vencimientos.</p>';
+    }
+};
+
+/* ---------- Fase 2: plantillas de lapsos por tipo de juicio ---------- */
+const PLANTILLA_BASE = [
+    '# Formato de cada línea: Tipo de juicio | Lapso | Días | despacho o calendario',
+    '# Plantilla BASE sugerida para el juicio ordinario. VERIFIQUE cada plazo con el CPC antes de usarla y ajuste lo que haga falta.',
+    '# Para otros tipos de juicio (breve, oral, ejecutivo, divorcio, desalojo...) agregue sus propias líneas con el mismo formato.',
+    'Ordinario | Contestación de la demanda | 20 | despacho',
+    'Ordinario | Promoción de pruebas | 15 | despacho',
+    'Ordinario | Oposición a las pruebas | 3 | despacho',
+    'Ordinario | Admisión de pruebas | 3 | despacho',
+    'Ordinario | Evacuación de pruebas | 30 | despacho',
+    'Ordinario | Informes | 15 | despacho',
+    'Ordinario | Observaciones a los informes | 8 | despacho',
+    'Ordinario | Sentencia | 60 | calendario',
+    'Ordinario | Apelación | 5 | despacho',
+    '# --- Segunda instancia (alzada). VERIFIQUE cada plazo con el CPC antes de usarla. ---',
+    'Apelación (alzada) | Promoción de pruebas | 8 | despacho',
+    'Apelación (alzada) | Informes | 20 | despacho',
+    'Apelación (alzada) | Observaciones a los informes | 8 | despacho',
+    'Apelación (alzada) | Sentencia | 60 | calendario'
+].join('\n');
+
+function plantillasTexto() { return (exCfg.plantillaslapsos && exCfg.plantillaslapsos.texto) || PLANTILLA_BASE; }
+function plantillasParse() {
+    const out = [];
+    plantillasTexto().split('\n').forEach(linea => {
+        linea = linea.trim(); if (!linea || linea[0] === '#') return;
+        const p = linea.split('|').map(x => x.trim());
+        if (p.length < 4 || !p[0] || !p[1]) return;
+        const dias = parseInt(p[2], 10); if (!(dias > 0)) return;
+        out.push({ tipo: p[0], lapso: p[1], dias: dias, modo: /calend/i.test(p[3]) ? 'Días calendario' : 'Días de despacho' });
+    });
+    return out;
+}
+function plantillaDe(tipo) { const k = normTxt(tipo); return plantillasParse().filter(p => normTxt(p.tipo) === k); }
+function tiposConPlantilla() {
+    const v = [], seen = {};
+    plantillasParse().forEach(p => { const k = normTxt(p.tipo); if (!seen[k]) { seen[k] = 1; v.push(p.tipo); } });
+    return v;
+}
+
+// Crea los lapsos en cadena: cada uno corre desde el vencimiento del anterior. Quedan en borrador (ocultos al cliente).
+function generarLapsos(tipo, inicio, expNum, pasos) {
+    const opciones = EX_SECC.lapsos.campos[0].o;
+    let prev = inicio;
+    return pasos.map(p => {
+        const esOpc = opciones.indexOf(p.lapso) >= 0;
+        const it = { titulo: esOpc ? p.lapso : 'Otro', detalle: esOpc ? '' : p.lapso, exp: expNum || '', inicio: prev, dias: p.dias, modo: p.modo, venceManual: '', estado: 'Corriendo', visible: false, auto: true, plantilla: tipo };
+        it.vence = calcularVencimiento(it.inicio, it.dias, it.modo, tribunalDeLapso(it)) || '';
+        if (it.vence) prev = it.vence;
+        return it;
+    });
+}
+
+EX_SECC.lapsos.extraAdmin = () => {
+    const exps = (exState.datos.expedientes || []).filter(e => !esPenal(e));
+    const tipos = tiposConPlantilla();
+    const def = exps[0] && exps[0].tipoJuicio;
+    const opts = tipos.map(t => '<option' + (normTxt(t) === normTxt(def) ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+    const expDef = exps.length === 1 ? (exps[0].numExpediente || '') : '';
+    return '<div class="ex-nota" style="margin-top:10px">Los días de despacho se cuentan según el calendario de despacho que configure más abajo (días de la semana por tribunal y fechas sin despacho). Es un cálculo orientativo: confirme cada lapso con el expediente y el calendario del tribunal.</div>' +
+        '<div class="pr-form" id="lap-gen"><b>⚡ Generar lapsos desde una plantilla</b>' +
+        '<label>Tipo de juicio</label><select id="lap-gen-tipo">' + (opts || '<option value="">(no hay plantillas cargadas)</option>') + '</select>' +
+        '<label>Fecha desde la cual corre el primer lapso (ej: última citación)</label><input type="date" id="lap-gen-inicio">' +
+        '<label>Nº de expediente (opcional si el cliente tiene un solo caso)</label><input type="text" id="lap-gen-exp" value="' + esc(expDef) + '">' +
+        '<div class="ex-nota">Los lapsos se crean en cadena, en borrador y ocultos al cliente. Revíselos uno por uno y publíquelos cuando los confirme. En la práctica algunos lapsos arrancan por un auto del tribunal y no al terminar el anterior: edite la fecha de inicio de los que lo requieran.</div>' +
+        '<div class="pr-acc"><button type="button" class="gd" data-x="generar" data-s="lapsos">⚡ Generar</button><button type="button" data-x="publicar-lapsos" data-s="lapsos">👁️ Publicar borradores</button><button type="button" data-x="recalcular" data-s="lapsos">🔄 Recalcular lapsos</button></div></div>';
+};
+EX_SECC.lapsos.rapido.push({ et: '👁️ Mostrar al cliente', set: { visible: true }, si: l => l.visible === false });
+{
+    const _tl = EX_SECC.lapsos.tarjeta;
+    EX_SECC.lapsos.tarjeta = l => _tl(l) + ((l.auto && l.plantilla) ? '<div class="ex-fila">🧩 De la plantilla “' + esc(l.plantilla) + '”' + (l.visible === false ? ' · <b>borrador: verifíquelo</b>' : '') + '</div>' : '');
+}
+
+{
+    const _t2 = EX_SECC.lapsos.tarjeta;
+    EX_SECC.lapsos.tarjeta = l => _t2(l) + ((exState.esAdmin && l.modo !== 'Días calendario') ? '<div class="ex-fila">🗓️ Despacha: ' + esc(diasTexto(reglaDespacho(tribunalDeLapso(l)).dias)) + '</div>' : '');
+}
+
+EX_FICHAS.plantillaslapsos = {
+    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de lapsos por tipo de juicio',
+    defecto: { texto: PLANTILLA_BASE },
+    campos: [{ k: 'texto', l: 'Una línea por lapso: Tipo de juicio | Lapso | Días | despacho o calendario. Las líneas que empiezan con # son comentarios.', t: 'area' }],
+    tarjeta: f => {
+        const n = tiposConPlantilla().length;
+        return '<div class="ex-fila">Tipos de juicio con plantilla: <b>' + n + '</b> (' + esc(tiposConPlantilla().join(', ') || '—') + ')</div>' +
+            '<p class="ex-nota">' + (f && f.texto ? 'Plantilla propia guardada.' : 'Se está usando la plantilla base del juicio ordinario. Edítela y guárdela para dejarla como suya.') + '</p>';
+    }
+};
+EX_FICHAS.sindespacho.soloNoPenal = true;
+
+EX_SECC.glosario.soloPenal = true;
+EX_SECC.glosario.titulo = '📖 Glosario penal sencillo';
+EX_SECC.glosarioCivil = Object.assign({}, EX_SECC.glosario, { soloPenal: false, soloNoPenal: true, base: GLOSARIO_CIVIL, titulo: '📖 Glosario civil sencillo' });
+EX_FICHAS.visitas.soloPenal = true;
+
+/* ---------- Materia civil: reglas, perención y fichas por materia ---------- */
+Object.assign(EX_ESTADO_CLASE, {
+    'Practicada': 'ok', 'Resuelta a nuestro favor': 'ok', 'Decretada': 'ok', 'Resuelta en contra': 'bad', 'Negativa (no se halló)': 'bad', 'Negada': 'bad',
+    'Solicitada': 'warn', 'Cartel publicado': 'warn', 'Defensor ad litem designado': 'warn', 'Desistida': 'na', 'Levantada': 'na'
+});
+
+const PLANTILLA_REQ_BASE = [
+    '# Formato: Tipo de juicio | Documento o trámite | Indicaciones. "Todos" aplica a cualquier tipo de juicio.',
+    '# Plantilla BASE sugerida: ajústela a su práctica y a lo que exija cada tribunal.',
+    'Todos | Copia de la cédula de identidad | Vigente y legible',
+    'Todos | Poder otorgado al abogado | Autenticado o apud acta',
+    'Todos | Recibos, facturas o comprobantes relacionados con el caso | Ordenados por fecha',
+    'Ordinario | Documento fundamental de la acción | Contrato, título de propiedad u otro instrumento en que se basa la demanda',
+    'Ordinario | Datos de ubicación de la parte demandada | Necesarios para la citación',
+    'Ordinario | Datos de contacto de los testigos | Nombre completo, cédula y dirección',
+    'Cobro de bolívares | Instrumento de la deuda | Pagaré, letra de cambio, factura o contrato',
+    'Cobro de bolívares | Estado de cuenta y cálculo de intereses | Con las fechas de cada pago',
+    'Desalojo | Contrato de arrendamiento | Con sus prórrogas',
+    'Desalojo | Recibos de pago de los cánones | Para acreditar el estado de solvencia o la mora',
+    'Desalojo | Comprobantes de las notificaciones al inquilino | Fecha y forma de notificación',
+    'Divorcio | Acta de matrimonio | Copia certificada reciente',
+    'Divorcio | Actas de nacimiento de los hijos | Si los hay',
+    'Divorcio | Relación de bienes de la comunidad conyugal | Con documentos de propiedad',
+    'Partición | Documento de propiedad del bien común | Registro o título',
+    'Partición | Acta de defunción y declaración sucesoral | Solo si es una herencia',
+    'Partición | Avalúo de los bienes | Si ya existe',
+    'Medida cautelar / preventiva | Prueba del derecho que se reclama | Documento que muestre apariencia de buen derecho',
+    'Medida cautelar / preventiva | Prueba del riesgo de que la sentencia no se cumpla | Documentos o testigos'
+].join('\n');
+
+GLOSARIO_CIVIL.push(
+    { termino: 'Perención de la instancia', definicion: 'El juicio se extingue si pasa un año (por regla general) sin que las partes realicen actos de procedimiento. Por eso es importante que el expediente no se quede quieto.' },
+    { termino: 'Domicilio procesal', definicion: 'Dirección que una parte señala en el juicio para recibir notificaciones.' },
+    { termino: 'Cartel de citación', definicion: 'Aviso público (se publica en prensa y se fija en el tribunal) cuando no se logra citar personalmente al demandado.' },
+    { termino: 'Defensor ad litem', definicion: 'Abogado designado por el tribunal para defender al demandado que no pudo ser citado personalmente ni compareció.' },
+    { termino: 'Boleta de notificación', definicion: 'Documento con el que el tribunal avisa a una parte de una decisión o de un acto del juicio.' },
+    { termino: 'Tacha', definicion: 'Cuestionar a un testigo o a un documento para quitarle valor como prueba.' },
+    { termino: 'Embargo preventivo', definicion: 'Medida que aparta bienes del demandado mientras dura el juicio, para asegurar que luego se pueda cumplir la sentencia.' },
+    { termino: 'Prohibición de enajenar y gravar', definicion: 'Medida que impide vender o hipotecar un bien (generalmente un inmueble) mientras se resuelve el juicio.' },
+    { termino: 'Medida innominada', definicion: 'Medida cautelar que el juez puede dictar cuando existe riesgo de daño grave y no encaja en las medidas típicas.' },
+    { termino: 'Comunidad conyugal', definicion: 'Conjunto de bienes adquiridos durante el matrimonio, que se reparten al liquidar la comunidad.' }
+);
+
+function reglasCivil() {
+    const f = exCfg.reglascivil || {};
+    return { meses: +f.meses > 0 ? +f.meses : 12, alerta: +f.alerta > 0 ? +f.alerta : 60 };
+}
+// Fecha tope de perención de un expediente civil (None si no aplica)
+function perencionDe(exp) {
+    if (!exp || esPenal(exp)) return null;
+    if (exp.fSentencia || exp.faseCivil === 'Sentencia' || exp.faseCivil === 'Ejecución') return null;
+    const base = exp.fUltimaActuacion || exp.fAdmision || exp.fDemanda;
+    const d = parseFechaEx(base); if (!d) return null;
+    const r = reglasCivil();
+    d.setMonth(d.getMonth() + r.meses);
+    const vence = isoLocal(d);
+    return { base: base, vence: vence, dias: diasHasta(vence), alerta: r.alerta, fuente: exp.fUltimaActuacion ? 'la última actuación' : (exp.fAdmision ? 'la admisión' : 'la presentación de la demanda') };
+}
+function htmlPerencion(exp) {
+    if (!esAdministrador()) return '';
+    const p = perencionDe(exp); if (!p) return '';
+    const chip = p.dias < 0 ? chipEx('Posible perención consumada', 'bad') : (p.dias <= p.alerta ? chipEx(textoDias(p.dias), 'warn') : chipEx('En orden', 'ok'));
+    return '<p><b>⚠️ Control de perención:</b> ' + esc(fmtFechaPr(p.vence)) + ' ' + chip + '<br><small>Contada desde ' + p.fuente + ' (' + esc(fmtFechaPr(p.base)) + '). ' + (exp.fUltimaActuacion ? '' : 'Registre la fecha de la última actuación para afinar el cálculo. ') + 'Solo visible para su equipo.</small></p>';
+}
+function hayFamilia() {
+    const d = exState.datos || {}, exps = agArr(d.expedientes);
+    if (exState.esAdmin && !exps.length) return true;
+    return exps.some(e => e && !esPenal(e) && (e.materia === 'Familia' || /divorcio|partici/i.test(e.tipoJuicio || '')));
+}
+function plantillaReqParse() {
+    const out = [];
+    ((exCfg.plantillasrequisitos && exCfg.plantillasrequisitos.texto) || PLANTILLA_REQ_BASE).split('\n').forEach(l => {
+        l = l.trim(); if (!l || l[0] === '#') return;
+        const p = l.split('|').map(x => x.trim());
+        if (p.length < 2 || !p[0] || !p[1]) return;
+        out.push({ tipo: p[0], titulo: p[1], detalle: p[2] || '' });
+    });
+    return out;
+}
+function chipsSug(key, lista) {
+    return '<div class="ex-nota" style="margin-top:10px">Agregar sugeridos (editables):</div><div class="ex-chips">' + lista.map(t => '<button type="button" data-x="sugerido" data-s="' + key + '" data-t="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>';
+}
+
+EX_SECC.notificaciones = {
+    cont: 'ex-seg-top', soloNoPenal: true, titulo: '📬 Citaciones y notificaciones', add: '➕ Agregar citación o notificación', vacio: 'No hay citaciones ni notificaciones registradas.',
+    campos: [
+        { k: 'titulo', l: 'Acto (ej: Citación del demandado)', t: 'text', req: 1 },
+        { k: 'persona', l: 'Persona a citar o notificar', t: 'text' },
+        { k: 'medio', l: 'Medio', t: 'sel', o: ['Alguacil (personal)', 'Boleta en el domicilio', 'Cartel de citación', 'Correo certificado', 'Notificación por el abogado', 'Telemática', 'Otro'] },
+        { k: 'fecha', l: 'Fecha de la gestión o del resultado', t: 'date' },
+        { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Practicada', 'Negativa (no se halló)', 'Cartel publicado', 'Defensor ad litem designado'] },
+        { k: 'nota', l: 'Detalle', t: 'area' }
+    ],
+    orden: (a, b) => { const w = n => (n.estado || 'Pendiente') === 'Pendiente' ? 0 : ((n.estado === 'Practicada') ? 2 : 1); return (w(a) - w(b)) || String(a.fecha || '9999').localeCompare(String(b.fecha || '9999')); },
+    tarjeta: n => '<div class="ex-top"><b>' + esc(n.titulo) + '</b>' + chipEx(n.estado || 'Pendiente') + '</div>' +
+        (n.persona ? '<div class="ex-fila">👤 ' + esc(n.persona) + '</div>' : '') + (n.medio ? '<div class="ex-fila">Medio: ' + esc(n.medio) + '</div>' : '') +
+        (n.fecha ? '<div class="ex-fila">📅 ' + esc(fmtFechaPr(n.fecha)) + '</div>' : '') + (n.nota ? '<p class="ex-txt">' + esc(n.nota) + '</p>' : ''),
+    rapido: [{ et: '✔ Practicada', set: { estado: 'Practicada' }, si: n => n.estado !== 'Practicada' }],
+    extraAdmin: () => chipsSug('notificaciones', ['Citación del demandado', 'Notificación de la parte contraria', 'Notificación del auto de admisión', 'Citación por carteles', 'Notificación de la sentencia'])
+};
+
+EX_SECC.incidencias = {
+    cont: 'ex-seg-top', soloNoPenal: true, titulo: '🧩 Incidencias del juicio', add: '➕ Agregar incidencia', vacio: 'No hay incidencias registradas.',
+    campos: [
+        { k: 'titulo', l: 'Incidencia', t: 'sel', o: ['Cuestiones previas', 'Reconvención o mutua petición', 'Tacha de testigo', 'Tacha o impugnación de documento', 'Oposición a medida cautelar', 'Recusación o inhibición', 'Apelación de auto interlocutorio', 'Nulidad o reposición', 'Otra'] },
+        { k: 'detalle', l: 'Descripción (obligatoria si elige "Otra")', t: 'text' },
+        { k: 'promovida', l: 'Promovida por', t: 'sel', o: ['La parte contraria', 'Nuestro cliente'] },
+        { k: 'fecha', l: 'Fecha', t: 'date' },
+        { k: 'estado', l: 'Estado', t: 'sel', o: ['En trámite', 'Resuelta a nuestro favor', 'Resuelta en contra', 'Desistida'] },
+        { k: 'nota', l: 'Nota para el cliente', t: 'area' }
+    ],
+    orden: (a, b) => { const w = n => (n.estado || 'En trámite') === 'En trámite' ? 0 : 1; return (w(a) - w(b)) || String(b.fecha || '').localeCompare(String(a.fecha || '')); },
+    tarjeta: i => '<div class="ex-top"><b>' + esc((i.titulo === 'Otra' && i.detalle) ? i.detalle : i.titulo) + '</b>' + chipEx(i.estado || 'En trámite') + '</div>' +
+        '<div class="ex-fila">' + esc(i.promovida || '') + (i.fecha ? ' · ' + esc(fmtFechaPr(i.fecha)) : '') + '</div>' +
+        ((i.detalle && i.titulo !== 'Otra') ? '<p class="ex-txt">' + esc(i.detalle) + '</p>' : '') + (i.nota ? '<p class="ex-txt">' + esc(i.nota) + '</p>' : ''),
+    rapido: [{ et: '✔ A nuestro favor', set: { estado: 'Resuelta a nuestro favor' }, si: i => (i.estado || 'En trámite') === 'En trámite' }, { et: '✖ En contra', set: { estado: 'Resuelta en contra' }, si: i => (i.estado || 'En trámite') === 'En trámite' }]
+};
+
+EX_SECC.medidas = {
+    cont: 'ex-seg-top', soloNoPenal: true, titulo: '🛡️ Medidas cautelares', add: '➕ Agregar medida', vacio: 'No hay medidas cautelares registradas.',
+    campos: [
+        { k: 'titulo', l: 'Medida', t: 'sel', o: ['Embargo preventivo', 'Prohibición de enajenar y gravar', 'Secuestro', 'Medida innominada', 'Embargo ejecutivo', 'Otra'] },
+        { k: 'bien', l: 'Bien o monto sobre el que recae', t: 'text' },
+        { k: 'fecha', l: 'Fecha de la solicitud o decreto', t: 'date' },
+        { k: 'estado', l: 'Estado', t: 'sel', o: ['Solicitada', 'Decretada', 'Practicada', 'Negada', 'Levantada'] },
+        { k: 'nota', l: 'Nota para el cliente', t: 'area' }
+    ],
+    tarjeta: m => '<div class="ex-top"><b>' + esc(m.titulo) + '</b>' + chipEx(m.estado || 'Solicitada') + '</div>' +
+        (m.bien ? '<div class="ex-fila">📌 ' + esc(m.bien) + '</div>' : '') + (m.fecha ? '<div class="ex-fila">📅 ' + esc(fmtFechaPr(m.fecha)) + '</div>' : '') + (m.nota ? '<p class="ex-txt">' + esc(m.nota) + '</p>' : ''),
+    rapido: [{ et: '✔ Decretada', set: { estado: 'Decretada' }, si: m => m.estado === 'Solicitada' || !m.estado }, { et: '✔ Practicada', set: { estado: 'Practicada' }, si: m => m.estado === 'Decretada' }]
+};
+
+EX_SECC.bienes = {
+    cont: 'ex-seg-bottom', acordeon: true, soloFamilia: true, titulo: '🏠 Bienes (comunidad, herencia o partición)', add: '➕ Agregar bien', vacio: 'No hay bienes registrados.',
+    campos: [
+        { k: 'titulo', l: 'Descripción del bien', t: 'text', req: 1 },
+        { k: 'tipo', l: 'Tipo', t: 'sel', o: ['Inmueble', 'Vehículo', 'Cuenta bancaria', 'Empresa o acciones', 'Mueble o enseres', 'Otro'] },
+        { k: 'origen', l: 'Origen', t: 'sel', o: ['Comunidad conyugal', 'Herencia', 'Aporte propio', 'Por determinar'] },
+        { k: 'valor', l: 'Valor estimado', t: 'number' },
+        { k: 'moneda', l: 'Moneda', t: 'sel', o: ['USD', 'COP', 'Bs'] },
+        { k: 'nota', l: 'Nota (documentos, ubicación, cargas…)', t: 'area' }
+    ],
+    resumen: vis => {
+        const g = {}; vis.forEach(b => { if (+b.valor > 0) { const m = b.moneda || 'USD'; g[m] = (g[m] || 0) + (+b.valor); } });
+        const t = Object.keys(g).map(m => fmtMonto(g[m]) + ' ' + esc(m)).join(' · ');
+        return t ? '<p class="ex-prox2">Valor estimado total: <b>' + t + '</b></p>' : '';
+    },
+    tarjeta: b => '<div class="ex-top"><b>' + esc(b.titulo) + '</b><span class="ex-chip na">' + esc(b.tipo || 'Bien') + '</span></div>' +
+        '<div class="ex-fila">' + esc(b.origen || '') + ((+b.valor > 0) ? ' · ' + fmtMonto(b.valor) + ' ' + esc(b.moneda || 'USD') : '') + '</div>' + (b.nota ? '<p class="ex-txt">' + esc(b.nota) + '</p>' : '')
+};
+
+EX_FICHAS.poder = {
+    cont: 'ex-info', soloNoPenal: true, titulo: '📜 Poder otorgado al abogado',
+    campos: [
+        { k: 'notaria', l: 'Notaría o tribunal donde se otorgó', t: 'text' },
+        { k: 'fecha', l: 'Fecha de otorgamiento', t: 'date' },
+        { k: 'vence', l: 'Vigencia hasta (si tiene límite)', t: 'date' },
+        { k: 'facultades', l: 'Facultades (ej: recibir cantidades, convenir, desistir)', t: 'area' }
+    ],
+    tarjeta: f => {
+        const n = f.vence ? diasHasta(f.vence) : null;
+        const chip = f.vence ? (n < 0 ? chipEx('Vencido', 'bad') : (n <= 60 ? chipEx(textoDias(n), 'warn') : chipEx('Vigente', 'ok'))) : '';
+        return (f.notaria ? '<div class="ex-fila">🏛️ ' + esc(f.notaria) + '</div>' : '') + (f.fecha ? '<div class="ex-fila">📅 Otorgado: ' + esc(fmtFechaPr(f.fecha)) + '</div>' : '') +
+            (f.vence ? '<div class="ex-fila">⏳ Vigente hasta: ' + esc(fmtFechaPr(f.vence)) + ' ' + chip + '</div>' : '') + (f.facultades ? '<p class="ex-txt"><b>Facultades:</b> ' + esc(f.facultades) + '</p>' : '');
+    }
+};
+
+EX_FICHAS.familia = {
+    cont: 'ex-info', soloNoPenal: true, soloFamilia: true, titulo: '👨‍👩‍👧 Familia: hijos, convivencia y manutención',
+    campos: [
+        { k: 'hijos', l: 'Hijos involucrados (nombre y edad)', t: 'area' },
+        { k: 'convivencia', l: 'Régimen de convivencia familiar', t: 'area' },
+        { k: 'manutencion', l: 'Obligación de manutención (monto mensual)', t: 'number' },
+        { k: 'moneda', l: 'Moneda', t: 'sel', o: ['USD', 'COP', 'Bs'] },
+        { k: 'nota', l: 'Otra información', t: 'area' }
+    ],
+    tarjeta: f => {
+        const txt = (t, v) => v ? '<p class="ex-txt"><b>' + t + ':</b> ' + esc(v) + '</p>' : '';
+        return txt('Hijos', f.hijos) + txt('Convivencia', f.convivencia) + ((+f.manutencion > 0) ? '<div class="ex-fila">💳 Manutención: ' + fmtMonto(f.manutencion) + ' ' + esc(f.moneda || 'USD') + ' al mes</div>' : '') + txt('Importante', f.nota);
+    }
+};
+
+EX_FICHAS.reglascivil = {
+    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '⚙️ Reglas civiles (perención)',
+    defecto: { meses: 12, alerta: 60 },
+    campos: [
+        { k: 'meses', l: 'Meses sin actuación para que opere la perención (por defecto 12; verifique la norma aplicable a cada caso)', t: 'number' },
+        { k: 'alerta', l: 'Avisar en la Agenda con cuántos días de anticipación (por defecto 60)', t: 'number' }
+    ],
+    tarjeta: f => { const r = reglasCivil(); return '<div class="ex-fila">Perención: <b>' + r.meses + ' meses</b> sin actuación · alerta <b>' + r.alerta + ' días</b> antes.</div><p class="ex-nota">Para registrar actuaciones use el botón “Hubo actuación hoy” en la Agenda, o la fecha de última actuación del expediente.</p>'; }
+};
+
+EX_FICHAS.plantillasrequisitos = {
+    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de requisitos por tipo de juicio',
+    defecto: { texto: PLANTILLA_REQ_BASE },
+    campos: [{ k: 'texto', l: 'Una línea por requisito: Tipo de juicio | Documento o trámite | Indicaciones. Las líneas con # son comentarios.', t: 'area' }],
+    tarjeta: f => {
+        const l = plantillaReqParse(), tipos = {}; l.forEach(x => { tipos[x.tipo] = 1; });
+        return '<div class="ex-fila">Requisitos en la plantilla: <b>' + l.length + '</b> (' + esc(Object.keys(tipos).join(', ') || '—') + ')</div><p class="ex-nota">' + (f && f.texto ? 'Plantilla propia guardada.' : 'Se usa la plantilla base. Edítela y guárdela para dejarla como suya.') + '</p>';
+    }
+};
+
+{
+    const _prev = EX_SECC.requisitos.extraAdmin;
+    EX_SECC.requisitos.extraAdmin = () => {
+        let h = _prev();
+        if (!materiasEx().otra) return h;
+        const exps = (exState.datos.expedientes || []).filter(e => !esPenal(e));
+        const tipos = {}; plantillaReqParse().forEach(x => { if (normTxt(x.tipo) !== 'todos') tipos[x.tipo] = 1; });
+        const def = exps[0] && exps[0].tipoJuicio;
+        h += '<div class="pr-form"><b>⚡ Cargar requisitos desde una plantilla</b><label>Tipo de juicio</label><select id="req-gen-tipo">' +
+            Object.keys(tipos).map(t => '<option' + (normTxt(t) === normTxt(def) ? ' selected' : '') + '>' + esc(t) + '</option>').join('') +
+            '</select><div class="ex-nota">Agrega los requisitos generales ("Todos") y los de ese tipo de juicio, sin repetir los que ya estén cargados.</div>' +
+            '<div class="pr-acc"><button type="button" class="gd" data-x="req-generar" data-s="requisitos">⚡ Cargar requisitos</button></div></div>';
+        return h;
+    };
+}
+
+
+EX_SECC.requisitos.extraAdmin = () => {
+    const m = materiasEx(), l = [];
+    if (m.penal) REQUISITOS_SUGERIDOS.forEach(x => l.push(x));
+    if (m.otra) REQUISITOS_CIVIL.forEach(x => { if (l.indexOf(x) < 0) l.push(x); });
+    return '<div class="ex-nota" style="margin-top:10px">Agregar sugeridos (editables):</div><div class="ex-chips">' + l.map(t => '<button type="button" data-x="sugerido" data-s="requisitos" data-t="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>';
+};
+
 /* ---------- Acceso a los datos ---------- */
 function exDef(key) { return EX_SECC[key] || EX_FICHAS[key]; }
 function rutaEx(key) { return exDef(key).global ? 'portal_config/' + key : 'portal_independiente/' + exState.usuario + '/extras/' + key; }
@@ -3084,7 +3753,7 @@ function renderizarExtras(d, esAdmin, usuario) {
 function cargarConfigGlobal() {
     db.ref('portal_config').once('value').then(s => {
         const v = s.val() || {};
-        exCfg.glosario = v.glosario || null; exCfg.contacto = v.contacto || null;
+        exCfg = Object.assign({ glosario: null, contacto: null }, v);
         if (!exEdit) pintarExtras();
     }).catch(() => { });
     db.ref('config_iuris/abogados').once('value').then(s => { exAbogados = s.val() || {}; if (!exEdit) pintarExtras(); }).catch(() => { });
@@ -3108,12 +3777,19 @@ function htmlLineaTiempo() {
     const mapa = { 'Preparatoria': 1, 'Intermedia': 2, 'Juicio': 3, 'Ejecución': 5 };
     let h = '<section class="ex-sec"><h5 class="ex-h">🧭 Etapa de su caso</h5>';
     exps.forEach((exp, ei) => {
-        const f0 = (Array.isArray(exp.fechasDetencion) && exp.fechasDetencion[0] && exp.fechasDetencion[0].inicio) || '';
-        const cur = mapa[exp.fase] != null ? mapa[exp.fase] : 1;
-        const a = +exp.cAno || 0, m = +exp.cMes || 0, d = +exp.cDia || 0;
-        const cond = (a + m + d) > 0 ? 'Condena: ' + a + ' año(s), ' + m + ' mes(es), ' + d + ' día(s)' : '';
-        const pasos = [['Detención', f0, ''], ['Presentación y fase preparatoria', exp.fPresentacion, ''], ['Audiencia preliminar (fase intermedia)', exp.fPreliminar, ''], ['Juicio', exp.fJuicio, ''], ['Sentencia', '', cond], ['Ejecución de la pena', '', '']];
-        if (exps.length > 1) h += '<div class="ex-nota"><b>' + esc(exp.numExpediente ? 'Expediente ' + exp.numExpediente : 'Expediente #' + (ei + 1)) + '</b></div>';
+        let pasos, cur;
+        if (esPenal(exp)) {
+            const f0 = (Array.isArray(exp.fechasDetencion) && exp.fechasDetencion[0] && exp.fechasDetencion[0].inicio) || '';
+            cur = mapa[exp.fase] != null ? mapa[exp.fase] : 1;
+            const a = +exp.cAno || 0, m = +exp.cMes || 0, d = +exp.cDia || 0;
+            const cond = (a + m + d) > 0 ? 'Condena: ' + a + ' año(s), ' + m + ' mes(es), ' + d + ' día(s)' : '';
+            pasos = [['Detención', f0, ''], ['Presentación y fase preparatoria', exp.fPresentacion, ''], ['Audiencia preliminar (fase intermedia)', exp.fPreliminar, ''], ['Juicio', exp.fJuicio, ''], ['Sentencia', '', cond], ['Ejecución de la pena', '', '']];
+        } else {
+            const ix = FASES_CIVIL.indexOf(exp.faseCivil);
+            cur = ix < 0 ? 0 : ix;
+            pasos = [['Presentación de la demanda', exp.fDemanda, ''], ['Admisión', exp.fAdmision, ''], ['Citación del demandado', exp.fCitacion, ''], ['Contestación de la demanda', exp.fContestacion, ''], ['Lapso de pruebas', '', ''], ['Informes', '', ''], ['Sentencia', exp.fSentencia, exp.resultado || ''], ['Apelación', '', ''], ['Ejecución', '', '']];
+        }
+        if (exps.length > 1) h += '<div class="ex-nota"><b>' + esc(exp.numExpediente ? 'Expediente ' + exp.numExpediente : 'Expediente #' + (ei + 1)) + '</b> · ' + esc(exp.materia || 'Penal') + '</div>';
         h += '<ol class="ex-tl">' + pasos.map((p, i) => {
             const sub = [p[1] ? fmtFechaPr(p[1]) : '', p[2]].filter(Boolean).join(' · ');
             return '<li class="' + (i < cur ? 'done' : (i === cur ? 'now' : 'next')) + '"><b>' + esc(p[0]) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + (i === cur ? '<small class="ahora">● Etapa actual</small>' : '') + '</li>';
@@ -3167,6 +3843,10 @@ function htmlSeccion(key) {
     const c = EX_SECC[key], esAdmin = exState.esAdmin;
     if (c.soloAdmin && !esAdmin) return '';
     if (!c.global && !exState.usuario) return '';
+    const _mm = materiasEx();
+    if (c.soloPenal && !_mm.penal) return '';
+    if (c.soloNoPenal && !_mm.otra) return '';
+    if (c.soloFamilia && !hayFamilia()) return '';
     const indexed = getLista(key).map((it, i) => Object.assign({ _i: i }, it));
     const vis = (esAdmin || c.global ? indexed : indexed.filter(it => it.visible !== false));
     if (c.orden) vis.sort(c.orden);
@@ -3186,10 +3866,14 @@ function htmlSeccion(key) {
 function htmlFicha(key) {
     const c = EX_FICHAS[key], esAdmin = exState.esAdmin;
     if (!exState.usuario) return '';
+    if (c.soloAdmin && !esAdmin) return '';
+    if (c.soloPenal && !materiasEx().penal) return '';
+    if (c.soloNoPenal && !materiasEx().otra) return '';
+    if (c.soloFamilia && !hayFamilia()) return '';
     const f = getFicha(key), tiene = !!(f && c.campos.some(x => f[x.k])), oculto = !!(f && f.visible === false);
     if (!esAdmin && (!tiene || oculto)) return '';
     let cuerpo;
-    if (esAdmin && exEdit && exEdit.s === key) cuerpo = formEx(key, 0, Object.assign({ centro: exState.datos.centroReclusion || '' }, f || {}));
+    if (esAdmin && exEdit && exEdit.s === key) cuerpo = formEx(key, 0, Object.assign({ centro: centrosDe(exState.datos).join(' / ') }, c.defecto || {}, f || {}));
     else {
         cuerpo = (tiene ? c.tarjeta(f) : '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">Aún no hay información cargada.</div>') +
             (oculto ? '<div class="ex-lock">🔒 Oculto al cliente</div>' : '') +
@@ -3201,10 +3885,10 @@ function htmlFicha(key) {
 function pintarExtras() {
     const tiene = !!exState.usuario;
     const poner = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
-    poner('ex-info', tiene ? htmlProximaAudiencia() + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlContacto() : '');
-    poner('ex-seg-top', tiene ? htmlSeccion('plazos') : '');
-    poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + htmlSeccion('honorarios') + htmlFicha('visitas') : '') + htmlSeccion('glosario'));
-    poner('ex-computos', tiene ? htmlSeccion('requisitos') : '');
+    poner('ex-info', tiene ? htmlProximaAudiencia() + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlFicha('poder') + htmlFicha('familia') + htmlContacto() : '');
+    poner('ex-seg-top', tiene ? htmlSeccion('plazos') + htmlSeccion('notificaciones') + htmlSeccion('incidencias') + htmlSeccion('medidas') : '');
+    poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + htmlSeccion('honorarios') + htmlSeccion('bienes') + htmlFicha('visitas') : '') + htmlSeccion('glosario') + htmlSeccion('glosarioCivil'));
+    poner('ex-computos', tiene ? htmlSeccion('lapsos') + htmlDespacho() + htmlFicha('plantillaslapsos') + htmlFicha('reglascivil') + htmlFicha('plantillasrequisitos') + htmlSeccion('requisitos') : '');
 }
 
 /* ---------- Formularios ---------- */
@@ -3212,9 +3896,10 @@ function formEx(key, i, it) {
     const c = exDef(key); it = it || {};
     let h = '<div class="pr-form" data-s="' + key + '" data-i="' + i + '">';
     c.campos.forEach(f => {
+        if (f.soloPenal && !materiasEx().penal) return;
         const v = it[f.k] != null ? it[f.k] : '';
         h += '<label>' + esc(f.l) + (f.req ? ' *' : '') + '</label>';
-        if (f.t === 'sel') h += '<select data-k="' + f.k + '">' + f.o.map(o => '<option' + ((v || f.o[0]) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+        if (f.t === 'sel') h += '<select data-k="' + f.k + '">' + (f.oFn ? f.oFn() : f.o).map(o => '<option' + ((v || (f.oFn ? f.oFn() : f.o)[0]) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
         else if (f.t === 'area') h += '<textarea data-k="' + f.k + '">' + esc(v) + '</textarea>';
         else if (f.t === 'file') h += '<input type="file" data-k="' + f.k + '" accept="application/pdf,image/*">' + (it.url ? '<small>Ya tiene un archivo; si sube otro, lo reemplaza.</small>' : '');
         else h += '<input type="' + (f.t || 'text') + '" data-k="' + f.k + '"' + (f.t === 'number' ? ' step="0.01" min="0"' : '') + (f.lista ? ' list="dl-' + f.lista + '" autocomplete="off"' : '') + ' value="' + esc(v) + '">';
@@ -3278,7 +3963,70 @@ function exClick(ev) {
     if (!s) return;
     if (x === 'nueva') { exEdit = { s: s, i: -1 }; pintarExtras(); return; }
     if (x === 'editar-ficha') { exEdit = { s: s, i: 0 }; pintarExtras(); return; }
-    if (x === 'sugerido') { const arr = getLista(s).slice(); arr.push({ titulo: b.dataset.t, estado: 'Pendiente', visible: true }); persistirEx(s, arr); return; }
+    if (x === 'generar') {
+        const tipo = (document.getElementById('lap-gen-tipo') || {}).value, ini = (document.getElementById('lap-gen-inicio') || {}).value, exn = ((document.getElementById('lap-gen-exp') || {}).value || '').trim();
+        if (!tipo) { alert('No hay plantillas cargadas. Defínalas en “Plantillas de lapsos”.'); return; }
+        if (!parseFechaEx(ini)) { alert('Indique la fecha desde la cual corre el primer lapso.'); return; }
+        const pasos = plantillaDe(tipo);
+        if (!pasos.length) { alert('No hay plantilla para “' + tipo + '”.'); return; }
+        if (!confirm('Se agregarán ' + pasos.length + ' lapsos en borrador (ocultos al cliente) para que usted los verifique. ¿Continuar?')) return;
+        const nuevos = generarLapsos(tipo, ini, exn, pasos);
+        persistirEx('lapsos', getLista('lapsos').concat(nuevos)).then(ok => { if (ok) avisoRapido('✅ ' + nuevos.length + ' lapsos generados (borrador)'); });
+        return;
+    }
+    if (x === 'publicar-lapsos') {
+        const arr = getLista('lapsos').slice(), n = arr.filter(l => l.visible === false).length;
+        if (!n) { alert('No hay lapsos en borrador.'); return; }
+        if (!confirm('Se mostrarán al cliente ' + n + ' lapsos. ¿Ya los verificó?')) return;
+        persistirEx('lapsos', arr.map(l => l.visible === false ? Object.assign({}, l, { visible: true }) : l)).then(ok => { if (ok) avisoRapido('✅ Lapsos publicados'); });
+        return;
+    }
+    if (x === 'recalcular') {
+        persistirEx('lapsos', recalcLapsos(getLista('lapsos'), exState.datos.expedientes)).then(ok => { if (ok) avisoRapido('✅ Lapsos recalculados'); });
+        return;
+    }
+    if (x === 'desp-agregar') { const cont2 = document.getElementById('desp-trib'); if (cont2) cont2.insertAdjacentHTML('beforeend', filaTribunalDespacho({})); return; }
+    if (x === 'desp-quitar') { const fila = b.closest('.dt-row'); if (fila) fila.remove(); return; }
+    if (x === 'desp-guardar') {
+        const dias = Array.from(document.querySelectorAll('#desp-form .dg:checked')).map(c => +c.dataset.d);
+        if (!dias.length) { alert('Marque al menos un día de despacho general.'); return; }
+        const tribunales = Array.from(document.querySelectorAll('#desp-form .dt-row')).map(r => ({
+            nombre: r.querySelector('.dt-nombre').value.trim(),
+            dias: Array.from(r.querySelectorAll('.dt-d:checked')).map(c => +c.dataset.d),
+            fechas: r.querySelector('.dt-fechas').value.trim()
+        })).filter(t => t.nombre);
+        const cfg = { dias: dias, general: document.getElementById('desp-general').value.trim(), tribunales: tribunales };
+        db.ref('portal_config/despacho').set(cfg).then(() => {
+            exCfg.despacho = cfg; exAbiertos.despacho = true; pintarExtras();
+            avisoRapido('✅ Calendario guardado. Use “Recalcular” para actualizar los lapsos ya cargados.');
+        }).catch(e => alert('No se pudo guardar: ' + e.message + '\nRevise las reglas de Firebase para portal_config.'));
+        return;
+    }
+    if (x === 'desp-recalc-todos') {
+        const ids = Object.keys(agendaCuentas).filter(id => agEsCuentaCaso(id, agendaCuentas[id]) && agArr((agendaCuentas[id].extras || {}).lapsos).length);
+        if (!ids.length) { alert('Ningún cliente tiene lapsos cargados.'); return; }
+        if (!confirm('Se recalcularán los lapsos de ' + ids.length + ' cliente(s) con el calendario de despacho guardado. Los vencimientos fijados a mano se respetan. ¿Continuar?')) return;
+        const res = {};
+        Promise.all(ids.map(id => {
+            const c = agendaCuentas[id];
+            res[id] = recalcLapsos((c.extras || {}).lapsos, c.expedientes);
+            return db.ref('portal_independiente/' + id + '/extras/lapsos').set(res[id]);
+        })).then(() => {
+            if (res[exState.usuario]) { exState.datos.extras = exState.datos.extras || {}; exState.datos.extras.lapsos = res[exState.usuario]; }
+            pintarExtras(); avisoRapido('✅ Lapsos de ' + ids.length + ' cliente(s) recalculados');
+        }).catch(e => alert('No se pudo recalcular: ' + e.message));
+        return;
+    }
+    if (x === 'req-generar') {
+        const tipo = (document.getElementById('req-gen-tipo') || {}).value;
+        const arr = getLista('requisitos').slice(), ya = {}; arr.forEach(r => { ya[normTxt(r.titulo)] = 1; });
+        const nuevos = plantillaReqParse().filter(r => (normTxt(r.tipo) === 'todos' || normTxt(r.tipo) === normTxt(tipo)) && !ya[normTxt(r.titulo)])
+            .map(r => ({ titulo: r.titulo, detalle: r.detalle, estado: 'Pendiente', visible: true }));
+        if (!nuevos.length) { alert('No hay requisitos nuevos para agregar con ese tipo de juicio.'); return; }
+        persistirEx('requisitos', arr.concat(nuevos)).then(ok => { if (ok) avisoRapido('✅ ' + nuevos.length + ' requisitos cargados'); });
+        return;
+    }
+    if (x === 'sugerido') { const arr = getLista(s).slice(); const ef = (EX_SECC[s].campos || []).find(f => f.k === 'estado'); arr.push({ titulo: b.dataset.t, estado: ef ? ef.o[0] : 'Pendiente', visible: true }); persistirEx(s, arr); return; }
     const i = +(b.closest('.ex-card') || { dataset: {} }).dataset.i;
     if (x === 'editar') { exEdit = { s: s, i: i }; pintarExtras(); return; }
     const arr = getLista(s).slice();
@@ -3306,29 +4054,49 @@ function agKey(t) { return normTxt(t).replace(/\s+/g, ' ').trim(); }
 function agMismoLugar(a, k) { const x = agKey(a); return !!x && !!k && (x === k || x.includes(k) || k.includes(x)); }
 const AG_PRIO = { 'Urgente': 0, 'Alta': 1, 'Normal': 2 };
 
+const AG_GENERAL = 'Sin cliente (actividad general)';
 function agEsCuentaCaso(id, c) { return !!c && id !== ADMIN_TEMPORAL_USER && c.rol !== 'abogado' && c.rol !== 'admin'; }
 
 // Aplana audiencias y actividades de TODOS los clientes en una sola lista
 function agItems() {
     const out = [];
     Object.keys(agendaCuentas).forEach(id => {
-        const c = agendaCuentas[id]; if (!agEsCuentaCaso(id, c)) return;
-        const ex = c.extras || {}, nombre = c.nombreCliente || id;
+        const c = agendaCuentas[id];
+        const general = (id === ADMIN_TEMPORAL_USER && !!c);
+        if (!agEsCuentaCaso(id, c) && !general) return;
+        const ex = c.extras || {}, nombre = general ? AG_GENERAL : (c.nombreCliente || id);
         const expN = agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ');
-        agArr(ex.audiencias).forEach((a, i) => {
+        if (!general) agArr(ex.audiencias).forEach((a, i) => {
             if (!a) return;
-            out.push({ t: 'aud', id: id, nombre: nombre, centro: c.centroReclusion || '', exp: expN, k: 'audiencias', i: i, titulo: a.tipo || 'Audiencia', fecha: a.fecha || '', hora: a.hora || '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.espera || '', extra: a.modalidad || '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
+            out.push({ t: 'aud', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'audiencias', i: i, titulo: a.tipo || 'Audiencia', fecha: a.fecha || '', hora: a.hora || '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.espera || '', extra: a.modalidad || '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
         });
         agArr(ex.actividades).forEach((a, i) => {
             if (!a) return;
-            out.push({ t: 'act', id: id, nombre: nombre, centro: c.centroReclusion || '', exp: expN, k: 'actividades', i: i, titulo: a.titulo || 'Actividad', fecha: a.fecha || '', hora: '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.nota || '', extra: '', prioridad: a.prioridad || 'Normal', creada: a.creada || '', cumplidaEl: a.cumplidaEl || '' });
+            out.push({ t: 'act', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'actividades', i: i, titulo: a.titulo || 'Actividad', fecha: a.fecha || '', hora: '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.nota || '', extra: '', prioridad: a.prioridad || 'Normal', creada: a.creada || '', cumplidaEl: a.cumplidaEl || '' });
+        });
+    });
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id]; if (!agEsCuentaCaso(id, c)) return;
+        const nombre = c.nombreCliente || id;
+        const expN = agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ');
+        agArr((c.extras || {}).lapsos).forEach((l, i) => {
+            if (!l || !l.vence) return;
+            const nom = (l.titulo === 'Otro' && l.detalle) ? l.detalle : (l.titulo || 'Lapso');
+            out.push({ t: 'lap', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: l.exp || expN, k: 'lapsos', i: i, titulo: 'Vence: ' + nom, fecha: l.vence, hora: '', lugar: tribunalDe(c.expedientes, l), estado: l.estado || 'Corriendo', nota: (l.dias ? l.dias + (l.modo === 'Días calendario' ? ' días calendario' : ' días de despacho') + ' desde ' + fmtFechaPr(l.inicio) : ''), extra: '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
+        });
+    });
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id]; if (!agEsCuentaCaso(id, c)) return;
+        agArr(c.expedientes).forEach((e, ei) => {
+            const p = perencionDe(e); if (!p) return;
+            out.push({ t: 'lap', id: id, nombre: c.nombreCliente || id, centro: centrosDe(c).join(' / '), exp: e.numExpediente || '', k: 'perencion', i: ei, titulo: 'Perención de la instancia', fecha: p.vence, hora: '', lugar: e.tipoTribunal || '', estado: 'Corriendo', nota: 'Sin actuaciones desde ' + fmtFechaPr(p.base) + ' (' + p.fuente + '). Si hubo una actuación, regístrela con el botón.', extra: '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
         });
     });
     return out;
 }
 
 // ¿Está pendiente hoy?
-function agAbierta(x) { return x.t === 'aud' ? x.estado === 'Pendiente' : x.estado !== 'Cumplida'; }
+function agAbierta(x) { if (x.t === 'lap') return x.estado !== 'Cumplido'; return x.t === 'aud' ? x.estado === 'Pendiente' : x.estado !== 'Cumplida'; }
 // ¿Estaba abierta esa actividad en el día D? (permite navegar a días pasados)
 function agActAbiertaEn(x, D) {
     if (x.creada && x.creada > D) return false;
@@ -3352,11 +4120,13 @@ function agDiaDatos(D) {
     const act = items.filter(x => x.t === 'act' && x.fecha === D && (x.estado === 'Cumplida' || agActAbiertaEn(x, D))).sort(agOrdenarDia);
     const arr = items.filter(x => x.t === 'act' && agActAbiertaEn(x, D) && (!x.fecha || x.fecha < D))
         .sort((a, b) => String(a.fecha || a.creada || '0000').localeCompare(String(b.fecha || b.creada || '0000')));
-    const venc = D >= hoy ? items.filter(x => x.t === 'aud' && x.estado === 'Pendiente' && x.fecha && x.fecha < D).sort(agOrdenar) : [];
-    return { aud: aud, act: act, arr: arr, venc: venc };
+    const venc = D >= hoy ? items.filter(x => ((x.t === 'aud' && x.estado === 'Pendiente') || (x.t === 'lap' && x.estado !== 'Cumplido')) && x.fecha && x.fecha < D).sort(agOrdenar) : [];
+    const lap = items.filter(x => x.t === 'lap' && x.fecha === D).sort(agOrdenarDia);
+    return { aud: aud, act: act, arr: arr, venc: venc, lap: lap };
 }
 
 function agChipsItem(x, D) {
+    if (x.t === 'lap') { if (x.estado === 'Cumplido') return chipEx('Cumplido', 'ok'); const n = diasHasta(x.fecha); return (n !== null && n < 0) ? chipEx('Vencido', 'bad') : chipEx(textoDias(n), 'warn'); }
     let c = '';
     if (x.t === 'aud') {
         if (x.estado !== 'Pendiente') c += chipEx(x.estado);
@@ -3378,10 +4148,10 @@ function agChipsItem(x, D) {
 
 function agCard(x, D, opts) {
     opts = opts || {};
-    const cerrada = x.estado === 'Realizada' || x.estado === 'Cumplida';
-    const tarde = !cerrada && ((x.t === 'aud' && x.fecha && x.fecha < isoHoy()) || (x.t === 'act' && ((x.fecha && x.fecha < (D || isoHoy())) || (!x.fecha && x.creada && difDias(x.creada, D || isoHoy()) >= 3))));
+    const cerrada = x.estado === 'Realizada' || x.estado === 'Cumplida' || x.estado === 'Cumplido';
+    const tarde = !cerrada && (((x.t === 'aud' || x.t === 'lap') && x.fecha && x.fecha < isoHoy()) || (x.t === 'act' && ((x.fecha && x.fecha < (D || isoHoy())) || (!x.fecha && x.creada && difDias(x.creada, D || isoHoy()) >= 3))));
     let h = '<article class="ag-card ' + x.t + (tarde ? ' late' : '') + (cerrada ? ' hecha' : '') + '">';
-    h += '<div class="ag-top"><b>' + (x.t === 'aud' ? '⚖️ ' : '🛠️ ') + esc(x.titulo) + '</b><span>' + agChipsItem(x, D) + '</span></div>';
+    h += '<div class="ag-top"><b>' + (x.t === 'aud' ? '⚖️ ' : (x.t === 'lap' ? '⏳ ' : '🛠️ ')) + esc(x.titulo) + '</b><span>' + agChipsItem(x, D) + '</span></div>';
     if (!opts.sinCliente) h += '<div class="ag-fila">👤 <b>' + esc(x.nombre) + '</b>' + (x.exp ? ' · Exp. ' + esc(x.exp) : '') + '</div>';
     if (x.fecha || x.hora) h += '<div class="ag-fila">📅 ' + esc(x.fecha ? fmtFechaPr(x.fecha) : 'Sin fecha') + (x.hora ? ' · 🕒 ' + esc(x.hora) : '') + '</div>';
     if (x.lugar && !opts.sinLugar) h += '<div class="ag-fila">📍 ' + esc(x.lugar) + '</div>';
@@ -3389,6 +4159,15 @@ function agCard(x, D, opts) {
     if (x.nota) h += '<p class="ag-nota">' + esc(x.nota) + '</p>';
     const d = 'data-id="' + esc(x.id) + '" data-k="' + x.k + '" data-i="' + x.i + '"';
     h += '<div class="ag-acc">';
+    if (x.t === 'lap' && x.k === 'perencion') {
+        h += '<button type="button" class="ok" data-ag="actuacion" ' + d + '>✔ Hubo actuación hoy</button><button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button></div></article>';
+        return h;
+    }
+    if (x.t === 'lap') {
+        if (x.estado !== 'Cumplido') h += '<button type="button" class="ok" data-ag="lapcumplido" ' + d + '>✔ Cumplido</button>';
+        h += '<button type="button" data-ag="mover" ' + d + '>📆 Mover vencimiento</button><button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button></div></article>';
+        return h;
+    }
     if (x.t === 'aud') {
         if (x.estado === 'Pendiente') h += '<button type="button" class="ok" data-ag="realizada" ' + d + '>✔ Realizada</button><button type="button" data-ag="diferida" ' + d + '>↻ Diferida</button>';
         h += '<button type="button" data-ag="mover" ' + d + '>📆 Reprogramar</button>';
@@ -3397,7 +4176,8 @@ function agCard(x, D, opts) {
         else h += '<button type="button" data-ag="reabrir" ' + d + '>↩ Reabrir</button>';
         h += '<button type="button" class="del" data-ag="borrar" ' + d + '>🗑</button>';
     }
-    h += '<button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button></div></article>';
+    if (x.id !== ADMIN_TEMPORAL_USER) h += '<button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button>';
+    h += '</div></article>';
     return h;
 }
 
@@ -3411,7 +4191,7 @@ function agBloque(titulo, lista, D, opts, vacio) {
 function agCasosOpciones() {
     const m = {};
     agItems().forEach(x => { if (!agAbierta(x)) return; (m[x.id] = m[x.id] || { id: x.id, nombre: x.nombre, n: 0 }).n++; });
-    if (agCaso && !m[agCaso] && agendaCuentas[agCaso]) m[agCaso] = { id: agCaso, nombre: agendaCuentas[agCaso].nombreCliente || agCaso, n: 0 };
+    if (agCaso && !m[agCaso] && agendaCuentas[agCaso]) m[agCaso] = { id: agCaso, nombre: agCaso === ADMIN_TEMPORAL_USER ? AG_GENERAL : (agendaCuentas[agCaso].nombreCliente || agCaso), n: 0 };
     return Object.keys(m).map(k => m[k]).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
 }
 function agLugaresOpciones() {
@@ -3420,9 +4200,11 @@ function agLugaresOpciones() {
     agItems().forEach(x => { if (agAbierta(x)) add(x.lugar, 1); });
     Object.keys(agendaCuentas).forEach(id => {
         const c = agendaCuentas[id];
-        if (!agEsCuentaCaso(id, c) || !c.centroReclusion) return;
-        if (Object.keys(m).some(k => agMismoLugar(c.centroReclusion, k))) return; // ya está agrupado con otro nombre
-        add(c.centroReclusion, 0);
+        if (!agEsCuentaCaso(id, c)) return;
+        centrosDe(c).forEach(cen => {
+        if (Object.keys(m).some(k => agMismoLugar(cen, k))) return; // ya está agrupado con otro nombre
+        add(cen, 0);
+        });
     });
     return Object.keys(m).map(k => m[k]).sort((a, b) => (b.n - a.n) || a.nombre.localeCompare(b.nombre, 'es'));
 }
@@ -3431,7 +4213,7 @@ function agActualizarDatalist() {
     const vistos = {}, nombres = [];
     const add = t => { const k = agKey(t); if (k && !vistos[k]) { vistos[k] = 1; nombres.push(String(t).trim()); } };
     agItems().forEach(x => add(x.lugar));
-    Object.keys(agendaCuentas).forEach(id => { const c = agendaCuentas[id]; if (agEsCuentaCaso(id, c)) add(c.centroReclusion); });
+    Object.keys(agendaCuentas).forEach(id => { const c = agendaCuentas[id]; if (agEsCuentaCaso(id, c)) centrosDe(c).forEach(n => add(n)); });
     nombres.sort((a, b) => a.localeCompare(b, 'es'));
     dl.innerHTML = nombres.map(n => '<option value="' + esc(n) + '"></option>').join('');
 }
@@ -3473,6 +4255,7 @@ function pintarAgDia() {
     if (lug) h += '<div style="font-size:.78em;color:#607d8b">Lugares con pendientes este día (toque para ver todo lo de ese lugar):</div>' + lug;
     h += agBloque('⚖️ Audiencias del día', dd.aud, D, null, 'No hay audiencias para este día.');
     h += agBloque('🛠️ Actividades programadas para el día', dd.act, D, null, 'No hay actividades con fecha para este día.');
+    if (dd.lap.length) h += agBloque('⏳ Lapsos que vencen este día', dd.lap, D);
     h += agBloque('🔁 Arrastradas: pendientes sin cumplir', dd.arr, D, null, 'No hay actividades arrastradas. ✅');
     if (dd.venc.length) h += agBloque('⚠️ Audiencias vencidas sin cerrar', dd.venc, D);
     document.getElementById('ag-contenido').innerHTML = h;
@@ -3493,12 +4276,14 @@ function pintarAgCaso() {
     const actS = todos.filter(x => x.t === 'act' && agAbierta(x) && !x.fecha).sort((a, b) => String(a.creada || '0000').localeCompare(String(b.creada || '0000')));
     const hist = todos.filter(x => !agAbierta(x)).sort((a, b) => String(b.fecha || b.cumplidaEl || '').localeCompare(String(a.fecha || a.cumplidaEl || ''))).slice(0, 15);
     const o = { sinCliente: true };
-    let h = '<div class="ag-fecha" style="text-transform:none">👤 ' + esc(c.nombreCliente || agCaso) + '</div>';
-    const info = [c.centroReclusion ? '🏛️ ' + esc(c.centroReclusion) : '', agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).length ? 'Exp. ' + esc(agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ')) : ''].filter(Boolean).join(' · ');
+    let h = '<div class="ag-fecha" style="text-transform:none">👤 ' + esc(agCaso === ADMIN_TEMPORAL_USER ? AG_GENERAL : (c.nombreCliente || agCaso)) + '</div>';
+    const info = [centrosDe(c).length ? '🏛️ ' + esc(centrosDe(c).join(' / ')) : '', agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).length ? 'Exp. ' + esc(agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ')) : ''].filter(Boolean).join(' · ');
     if (info) h += '<div class="ag-fila" style="margin-bottom:6px">' + info + '</div>';
-    h += '<div class="ag-acc" style="margin:0 0 4px"><button type="button" data-ag="abrir" data-id="' + esc(agCaso) + '">📂 Abrir expediente</button></div>';
+    if (agCaso !== ADMIN_TEMPORAL_USER) h += '<div class="ag-acc" style="margin:0 0 4px"><button type="button" data-ag="abrir" data-id="' + esc(agCaso) + '">📂 Abrir expediente</button></div>';
     h += agBloque('⚖️ Audiencias pendientes', aud, null, o, 'No hay audiencias pendientes.');
     h += agBloque('🛠️ Actividades con fecha', actF, null, o, 'No hay actividades con fecha.');
+    const lapC = todos.filter(x => x.t === 'lap' && agAbierta(x)).sort(agOrdenar);
+    if (lapC.length) h += agBloque('⏳ Lapsos por vencer', lapC, null, o);
     h += agBloque('🔁 Actividades sin fecha (se arrastran)', actS, null, o, 'No hay actividades sin fecha. ✅');
     if (hist.length) h += '<details class="ag-hist"><summary>✔ Historial reciente (' + hist.length + ')</summary>' + hist.map(x => agCard(x, null, o)).join('') + '</details>';
     cont.innerHTML = h;
@@ -3520,7 +4305,7 @@ function pintarAgLugar() {
     h += agBloque('📅 Agenda en este lugar', conF, null, o, 'No hay audiencias ni actividades con fecha en este lugar.');
     h += agBloque('🔁 Sin fecha (se arrastran)', sinF, null, o, 'No hay actividades sin fecha en este lugar. ✅');
     // Clientes recluidos en este lugar (vinculados al viaje)
-    const aqui = Object.keys(agendaCuentas).filter(id => agEsCuentaCaso(id, agendaCuentas[id]) && agMismoLugar(agendaCuentas[id].centroReclusion, agLugar));
+    const aqui = Object.keys(agendaCuentas).filter(id => agEsCuentaCaso(id, agendaCuentas[id]) && centrosDe(agendaCuentas[id]).some(n => agMismoLugar(n, agLugar)));
     if (aqui.length) {
         const todos = agItems();
         h += '<div class="ag-sec">👥 Clientes recluidos aquí (' + aqui.length + ')</div>';
@@ -3561,20 +4346,30 @@ function agClick(ev) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
     }
+    if (a === 'actuacion') {
+        const hoy = isoHoy();
+        db.ref('portal_independiente/' + id + '/expedientes/' + i + '/fUltimaActuacion').set(hoy).then(() => {
+            if (agendaCuentas[id] && agArr(agendaCuentas[id].expedientes)[i]) agendaCuentas[id].expedientes[i].fUltimaActuacion = hoy;
+            if (exState && exState.usuario === id && exState.datos.expedientes && exState.datos.expedientes[i]) { exState.datos.expedientes[i].fUltimaActuacion = hoy; try { renderizarComputosYPena(id, exState.datos, true); pintarExtras(); } catch (e) { } }
+            renderAgenda(); avisoRapido('✅ Actuación registrada: la perención se cuenta desde hoy');
+        }).catch(e => alert('No se pudo guardar: ' + e.message));
+        return;
+    }
     if (a === 'realizada') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Realizada' }); });
     if (a === 'diferida') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Diferida' }); });
+    if (a === 'lapcumplido') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Cumplido' }); });
     if (a === 'cumplida') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Cumplida', cumplidaEl: isoHoy() }); });
     if (a === 'reabrir') return agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { estado: 'Pendiente', cumplidaEl: '' }); });
     if (a === 'borrar') { if (confirm('¿Quitar esta actividad de la agenda?')) agMutar(id, k, i, arr => { arr.splice(i, 1); }); return; }
     if (a === 'mover') {
         const esAud = k === 'audiencias';
-        const actual = (agArr(((agendaCuentas[id] || {}).extras || {})[k])[i] || {}).fecha || '';
-        const r = prompt(esAud ? 'Nueva fecha de la audiencia (AAAA-MM-DD):' : 'Nueva fecha de ejecución (AAAA-MM-DD). Déjela vacía para quitar la fecha:', actual);
+        const actual = (agArr(((agendaCuentas[id] || {}).extras || {})[k])[i] || {})[k === 'lapsos' ? 'vence' : 'fecha'] || '';
+        const r = prompt(k === 'lapsos' ? 'Nueva fecha de vencimiento (AAAA-MM-DD):' : esAud ? 'Nueva fecha de la audiencia (AAAA-MM-DD):' : 'Nueva fecha de ejecución (AAAA-MM-DD). Déjela vacía para quitar la fecha:', actual);
         if (r === null) return;
         const f = r.trim();
         if (f !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(f)) { alert('Use el formato AAAA-MM-DD, por ejemplo 2026-12-15.'); return; }
-        if (esAud && !f) { alert('La audiencia necesita una fecha.'); return; }
-        agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], { fecha: f }, esAud ? { estado: 'Pendiente' } : {}); });
+        if ((esAud || k === 'lapsos') && !f) { alert('La audiencia necesita una fecha.'); return; }
+        agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], k === 'lapsos' ? { vence: f, venceManual: f } : { fecha: f }, esAud ? { estado: 'Pendiente' } : {}); });
     }
 }
 function agChange(ev) {
