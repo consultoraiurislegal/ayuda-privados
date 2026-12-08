@@ -592,15 +592,8 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                         <p class="cq-ayuda">Cuando asignes una consulta, el aviso llega al Telegram de ese abogado. Antes de asignarla, los avisos te llegan a ti.</p>
                         <div id="cq-equipo-lista"></div>
                         <div id="cq-enlace-box"></div>
-                        <h5 style="margin:14px 0 8px;color:var(--primary)">➕ Agregar abogado</h5>
-                        <div class="cq-form">
-                            <input type="text" id="cq-n-nombre" placeholder="Nombre (ej: Dra. Mariana Jiménez)">
-                            <input type="tel" id="cq-n-tel" placeholder="WhatsApp (ej: 04141234567)">
-                            <input type="text" id="cq-n-usuario" placeholder="Usuario del portal (rol Abogado)">
-                            <input type="text" id="cq-n-tg" placeholder="ID de Telegram (opcional; se vincula con el enlace)">
-                            <button class="btn-admin-guardar" onclick="agregarAbogado()">Guardar abogado</button>
+                        <p class="cq-ayuda" style="margin-top:14px">➕ Para agregar un abogado, créelo en <b>Admin → Credenciales de Acceso → Rol: Abogado</b>. Se agrega aquí automáticamente, con su WhatsApp y su Telegram.</p>
                         </div>
-                    </div>
                 </details>
             </div>
 
@@ -699,15 +692,30 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                 <input type="password" id="adm-clave" class="input-field" placeholder="Contraseña de acceso">
 
                 <label style="font-size:0.85em; font-weight:bold;">Rol en el Sistema:</label>
-                <select id="adm-rol" class="input-field">
+                <select id="adm-rol" class="input-field" onchange="alternarRolAdmin()">
                     <option value="cliente">Cliente</option>
                     <option value="abogado">Abogado (solo Consultas)</option>
                     <option value="admin">Administrador</option>
                 </select>
             </div>
 
+                        <!-- BLOQUE ABOGADO: solo se muestra cuando el rol es Abogado -->
+            <div class="seccion-form" id="bloque-abogado" style="display:none;">
+                <h5>2. Datos del Abogado (Consultas)</h5>
+                <p style="font-size:0.8em; color:#666; margin-top:0;">Este abogado entra solo al área de Consultas. Al guardarlo queda también en el equipo de abogados de Consultas, para poder asignarle consultas y enviarle avisos.</p>
+
+                <label style="font-size:0.85em; font-weight:bold;">Nombre del abogado:</label>
+                <input type="text" id="adm-ab-nombre" class="input-field" placeholder="Ej: Dra. Mariana Jiménez">
+
+                <label style="font-size:0.85em; font-weight:bold;">WhatsApp:</label>
+                <input type="tel" id="adm-ab-tel" class="input-field" placeholder="Ej: 04141234567">
+
+                <label style="font-size:0.85em; font-weight:bold;">ID de Telegram (opcional):</label>
+                <input type="text" id="adm-ab-tg" class="input-field" placeholder="Si lo deja vacío, se vincula después con el enlace en Consultas">
+            </div>
+
             <!-- BLOQUE 2: DATOS GENERALES DEL CASO Y CLIENTE -->
-            <div class="seccion-form">
+            <div class="seccion-form" id="bloque-datos-cliente">
                 <h5>2. Datos Generales y del Cliente</h5>
                 
                 <label style="font-size:0.85em; font-weight:bold;">Fecha de Recepción del Caso (Contratación):</label>
@@ -736,7 +744,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             </div>
 
             <!-- BLOQUE 3: APOYO FAMILIAR -->
-            <div class="seccion-form">
+            <div class="seccion-form" id="bloque-apoyo">
                 <h5>3. Apoyo Familiar</h5>
                 <label style="font-size:0.85em; font-weight:bold;">Nombre del Familiar de Contacto:</label>
                 <input type="text" id="adm-fam-nombre" class="input-field" placeholder="Nombre completo del familiar">
@@ -749,7 +757,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             </div>
 
             <!-- BLOQUE 4: EXPEDIENTES JUDICIALES DINÁMICOS -->
-            <div class="seccion-form">
+            <div class="seccion-form" id="bloque-expedientes">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                     <h5 style="margin:0; border:none;">4. Información Judicial y Expedientes</h5>
                     <button type="button" onclick="agregarCampoExpediente()" class="btn-secundario">➕ Agregar Otro Expediente</button>
@@ -761,7 +769,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                 </div>
             </div>
 
-            <button onclick="guardarExpedienteCompleto()" class="btn-admin-guardar" style="background: var(--accent); color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.05em;">💾 GUARDAR / ACTUALIZAR EXPEDIENTE EN BASE DE DATOS</button>
+            <button id="btn-guardar-expediente" onclick="guardarExpedienteCompleto()" class="btn-admin-guardar" style="background: var(--accent); color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.05em;">💾 GUARDAR / ACTUALIZAR EXPEDIENTE EN BASE DE DATOS</button>
             
             <div style="margin-top: 30px;">
                 <h5 style="color:#333; margin-bottom: 10px;">📋 Cuentas Registradas en el Sistema</h5>
@@ -1216,6 +1224,8 @@ function agregarOtraFechaDetencion(btn) {
         
         contenedorExpedientes.innerHTML = "";
         agregarCampoExpediente(); // Agregar un bloque vacío por defecto
+        ['adm-ab-nombre', 'adm-ab-tel', 'adm-ab-tg'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
+        alternarRolAdmin();
         renderizarMonitoreoPruebasTab3({}, true, '');
         
         document.getElementById('contenedor-historial-notas').innerHTML = '<em style="color: #666;">Seleccione o cargue un cliente para ver sus notas...</em>';
@@ -1230,6 +1240,18 @@ function agregarOtraFechaDetencion(btn) {
             document.getElementById('adm-usuario').value = d.usuario || usuarioSel;
             document.getElementById('adm-clave').value = d.clave || "";
             document.getElementById('adm-rol').value = d.rol || "cliente";
+            alternarRolAdmin();
+
+            // Cuenta de abogado: solo credenciales y datos de contacto (sin expedientes)
+            if (d.rol === 'abogado') {
+                contenedorExpedientes.innerHTML = "";
+                cargarAbogadoEnFormulario(usuarioSel, d);
+                renderizarMonitoreoPruebasTab3({}, true, '');
+                document.getElementById('contenedor-historial-notas').innerHTML = '<em style="color: #666;">Cuenta de abogado: no tiene notas de seguimiento.</em>';
+                marcarClienteActivo((d.nombreCliente || usuarioSel) + ' (abogado)');
+                avisoRapido('✅ Abogado cargado: ' + (d.nombreCliente || usuarioSel));
+                return;
+            }
             
             // 2. Datos generales y del cliente
             document.getElementById('adm-fecha-recepcion').value = d.fechaRecepcion || "";
@@ -1274,6 +1296,51 @@ function agregarOtraFechaDetencion(btn) {
 }
 
     // Guarda o actualiza todos los campos estructurados en Firebase (con subida robusta a Storage para archivos PDF de pruebas - Requerimiento 2 y 3)
+
+    // Muestra solo lo necesario según el rol: un abogado de Consultas no lleva expedientes ni datos de cliente
+    function alternarRolAdmin() {
+        const rolEl = document.getElementById('adm-rol'); if (!rolEl) return;
+        const esAb = rolEl.value === 'abogado';
+        ['bloque-datos-cliente', 'bloque-apoyo', 'bloque-expedientes'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = esAb ? 'none' : ''; });
+        const ba = document.getElementById('bloque-abogado'); if (ba) ba.style.display = esAb ? '' : 'none';
+        const bt = document.getElementById('btn-guardar-expediente');
+        if (bt) { if (!bt.dataset.txt) bt.dataset.txt = bt.textContent; bt.textContent = esAb ? '💾 GUARDAR ABOGADO' : bt.dataset.txt; }
+        const cont = document.getElementById('contenedor-expedientes-dinamicos');
+        if (!esAb && cont && !cont.querySelector('.expediente-card')) agregarCampoExpediente();
+    }
+
+    async function cargarAbogadoEnFormulario(usuario, d) {
+        const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v || ''; };
+        set('adm-ab-nombre', d.nombreCliente); set('adm-ab-tel', d.telAbogado); set('adm-ab-tg', '');
+        try {
+            const eq = (await db.ref('config_iuris/abogados').once('value')).val() || {};
+            const k = Object.keys(eq).find(x => eq[x] && (eq[x].usuarioPortal === usuario || x === d.equipoId));
+            if (k) { set('adm-ab-nombre', eq[k].nombre || d.nombreCliente); set('adm-ab-tel', eq[k].telefono || d.telAbogado); set('adm-ab-tg', eq[k].telegramChatId); }
+        } catch (e) { }
+    }
+
+    // Un abogado se crea una sola vez aquí: queda como cuenta de acceso y como miembro del equipo de Consultas
+    async function guardarAbogadoCompleto(usuario, clave) {
+        const val = id => (document.getElementById(id).value || '').trim();
+        const nombre = val('adm-ab-nombre'), tel = soloDigitos(val('adm-ab-tel')), tg = val('adm-ab-tg');
+        if (!nombre || tel.length < 10) { alert('Escriba el nombre del abogado y un WhatsApp válido (ej: 04141234567).'); return; }
+        try {
+            await db.ref('portal_independiente/' + usuario).update({ usuario: usuario, clave: clave, rol: 'abogado', nombreCliente: nombre, telAbogado: tel });
+        } catch (e) { alert('Error al guardar la cuenta: ' + e.message); return; }
+        try {
+            const eq = (await db.ref('config_iuris/abogados').once('value')).val() || {};
+            let idEq = Object.keys(eq).find(x => eq[x] && eq[x].usuarioPortal === usuario);
+            const datosEq = { nombre: nombre, telefono: tel, usuarioPortal: usuario };
+            if (tg) datosEq.telegramChatId = tg;
+            if (idEq) await db.ref('config_iuris/abogados/' + idEq).update(datosEq);
+            else { datosEq.telegramChatId = tg || ''; const r = db.ref('config_iuris/abogados').push(); await r.set(datosEq); idEq = r.key; }
+            await db.ref('portal_independiente/' + usuario).update({ equipoId: idEq });
+            alert('¡Abogado guardado! Ya puede entrar al área de Consultas y aparece en el equipo para asignarle consultas.');
+        } catch (e) {
+            alert('La cuenta se guardó, pero no se pudo agregar al equipo de Consultas: ' + e.message + '\nRevise las reglas de Firebase para "config_iuris".');
+        }
+    }
+
     async function guardarExpedienteCompleto() {
         const usuario = document.getElementById('adm-usuario').value.trim();
         const clave = document.getElementById('adm-clave').value.trim();
@@ -1283,6 +1350,8 @@ function agregarOtraFechaDetencion(btn) {
             alert("Por favor, complete al menos el usuario y la contraseña.");
             return;
         }
+
+        if (rol === 'abogado') { await guardarAbogadoCompleto(usuario, clave); return; }
 
         const expedientes = [];
         const tarjetasExp = document.querySelectorAll('.expediente-card');
@@ -1548,8 +1617,17 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
 
     function eliminarCuenta(id) {
         if (confirm(`¿Está seguro de eliminar la cuenta ${id}?`)) {
-            db.ref("portal_independiente/" + id).remove().then(() => {
-                alert("Cuenta eliminada correctamente.");
+            db.ref("portal_independiente/" + id).once("value").then(snap => {
+                const era = snap.val() || {};
+                return db.ref("portal_independiente/" + id).remove().then(async () => {
+                    if (era.rol === 'abogado') {
+                        try {
+                            const eq = (await db.ref('config_iuris/abogados').once('value')).val() || {};
+                            await Promise.all(Object.keys(eq).filter(k => eq[k] && eq[k].usuarioPortal === id).map(k => db.ref('config_iuris/abogados/' + k).remove()));
+                        } catch (e) { }
+                    }
+                    alert("Cuenta eliminada correctamente.");
+                });
             });
         }
     }
@@ -2578,7 +2656,7 @@ function equipoClick(e) {
     if (b.dataset.eq === 'enlace') enlaceTelegram(a);
     if (b.dataset.eq === 'verificar') verificarTelegram(a);
     if (b.dataset.eq === 'probar') { tgSend(a.telegramChatId, '🔔 Prueba de aviso de Consultora Iuris. Si ves esto, recibirás las consultas asignadas.'); alert('Prueba enviada.'); }
-    if (b.dataset.eq === 'borrar' && confirm('¿Quitar a ' + a.nombre + ' del equipo?')) db.ref('config_iuris/abogados/' + id).remove();
+    if (b.dataset.eq === 'borrar' && confirm('¿Quitar a ' + a.nombre + ' del equipo de Consultas? Su cuenta de acceso sigue en Admin: si quiere eliminarla, hágalo desde la lista de cuentas.')) db.ref('config_iuris/abogados/' + id).remove();
 }
 async function botUsername() {
     if (botUser) return botUser;
@@ -2606,13 +2684,6 @@ async function verificarTelegram(a) {
         tgSend(chat, '✅ Listo, ' + a.nombre + '. Recibirás aquí los avisos de las consultas que se te asignen.');
         alert('Telegram vinculado.');
     } catch (e) { alert('No se pudo verificar: ' + (e && e.message)); }
-}
-function agregarAbogado() {
-    const nombre = cqEl('cq-n-nombre').value.trim(), tel = soloDigitos(cqEl('cq-n-tel').value), usr = cqEl('cq-n-usuario').value.trim(), tg = cqEl('cq-n-tg').value.trim();
-    if (!nombre || tel.length < 10) { alert('Escribe el nombre y un WhatsApp válido.'); return; }
-    db.ref('config_iuris/abogados').push({ nombre: nombre, telefono: tel, usuarioPortal: usr, telegramChatId: tg })
-        .then(() => { ['cq-n-nombre', 'cq-n-tel', 'cq-n-usuario', 'cq-n-tg'].forEach(i => cqEl(i).value = ''); })
-        .catch(e => alert('No se pudo guardar: ' + e.message + '\nRevisa las reglas de Firebase para "config_iuris".'));
 }
 
 /* ---------- Avisos dentro de la app ---------- */
