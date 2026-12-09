@@ -9,6 +9,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 
@@ -398,8 +399,8 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
         <h3 style="color: var(--primary); margin-top: 0; text-align: center;">🔐 Acceso al Portal</h3>
         <p style="text-align: center; font-size: 0.9em; color: #666; margin-bottom: 20px;">Ingrese el usuario y contrasena que le entrego su abogado asignado"</p>
         
-        <input type="text" id="login-usuario" class="input-field" placeholder="Usuario o Cédula">
-        <input type="password" id="login-clave" class="input-field" placeholder="Contraseña">
+        <input type="text" id="login-usuario" name="username" class="input-field" placeholder="Usuario o Cédula" autocomplete="username" autocapitalize="off">
+        <input type="password" id="login-clave" name="password" class="input-field" placeholder="Contraseña" autocomplete="current-password">
         <button onclick="intentarIngresoPortal()" class="btn-principal">INGRESAR AL SISTEMA</button>
 
  <!-- Sección de Beneficios del Portal -->
@@ -686,10 +687,10 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <div class="seccion-form">
                 <h5>1. Credenciales de Acceso</h5>
                 <label style="font-size:0.85em; font-weight:bold;">Usuario o Cédula de Acceso:</label>
-                <input type="text" id="adm-usuario" class="input-field" placeholder="Ej: V-12345678 o usuario">
+                <input type="text" id="adm-usuario" class="input-field" placeholder="Ej: V-12345678 o usuario" name="usuario-asignado-cliente" autocomplete="off" autocapitalize="off" data-lpignore="true" data-1p-ignore="true">
 
                 <label style="font-size:0.85em; font-weight:bold;">Contraseña:</label>
-                <input type="password" id="adm-clave" class="input-field" placeholder="Contraseña de acceso">
+                <input type="text" id="adm-clave" class="input-field" placeholder="Contraseña de acceso" name="clave-asignada-cliente" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security: disc; text-security: disc;">
 
                 <label style="font-size:0.85em; font-weight:bold;">Rol en el Sistema:</label>
                 <select id="adm-rol" class="input-field" onchange="alternarRolAdmin()">
@@ -771,6 +772,13 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 
             <button id="btn-guardar-expediente" onclick="guardarExpedienteCompleto()" class="btn-admin-guardar" style="background: var(--accent); color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.05em;">💾 GUARDAR / ACTUALIZAR EXPEDIENTE EN BASE DE DATOS</button>
             
+            <div class="seccion-form" style="background:#f3f6ff; margin-top:20px;">
+                <h5>🩺 Revisar permisos de Firebase</h5>
+                <p style="font-size:0.8em; color:#666; margin-top:0;">Prueba si el portal puede leer y guardar en cada ruta de la base de datos y en Storage. Los datos de prueba se borran al terminar.</p>
+                <button type="button" id="btn-diag-fb" class="btn-secundario" onclick="diagnosticarFirebase()">▶️ Ejecutar revisión</button>
+                <div id="diag-fb-resultado" style="margin-top:10px; font-size:0.85em;"></div>
+            </div>
+
             <div style="margin-top: 30px;">
                 <h5 style="color:#333; margin-bottom: 10px;">📋 Cuentas Registradas en el Sistema</h5>
                 <div id="lista-cuentas-admin" style="max-height: 220px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; border-radius: 8px; background:white;"></div>
@@ -796,17 +804,67 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
     if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
     const db = firebase.database();
 
+    // "admin" es solo el identificador interno del administrador (ya no es un usuario ni tiene clave en el código)
     const ADMIN_TEMPORAL_USER = "admin";
-    const ADMIN_TEMPORAL_CLAVE = "185576";
 
+    // Funciones del servidor (crear cuentas, Telegram). El token de Telegram ya no vive en esta página.
+    const llamar = (nombre, datos) => firebase.app().functions('us-central1').httpsCallable(nombre)(datos || {}).then(r => r.data);
+    function emailDeUsuario(u) {
+        const limpio = String(u).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9._-]/g, '_');
+        return limpio + '@iuris.portal';
+    }
+
+    let _sesionIniciada = false, _primeraRevision = true;
     window.onload = () => {
-        const sesionActiva = localStorage.getItem('portal_sesion_usuario');
-        if (sesionActiva) {
-            verificarYEntrarSesion(sesionActiva);
-        } else {
-            agregarCampoExpediente();
-        }
+        firebase.auth().onAuthStateChanged(async user => {
+            if (user && !user.isAnonymous) {
+                _primeraRevision = false;
+                await entrarConUsuarioAuth(user);
+            } else if (_primeraRevision) {
+                _primeraRevision = false;
+                agregarCampoExpediente();
+            }
+        });
     };
+
+    async function entrarConUsuarioAuth(user) {
+        if (_sesionIniciada) return;
+        try {
+            const tok = await user.getIdTokenResult();
+            const rol = tok.claims.rol, usu = tok.claims.usuario;
+            if (!rol || !usu || (usu === ADMIN_TEMPORAL_USER && rol !== 'admin')) {
+                alert('Esta cuenta no tiene permisos en el portal. Contacte al administrador.');
+                await firebase.auth().signOut();
+                return;
+            }
+            _sesionIniciada = true;
+            if (rol === 'admin') {
+                localStorage.setItem('portal_sesion_usuario', ADMIN_TEMPORAL_USER);
+                configurarAccesoUI(ADMIN_TEMPORAL_USER, { rol: 'admin' });
+                return;
+            }
+            const snap = await db.ref('portal_independiente/' + usu).once('value');
+            if (!snap.exists()) { _sesionIniciada = false; alert('El usuario no se encuentra registrado.'); await firebase.auth().signOut(); return; }
+            localStorage.setItem('portal_sesion_usuario', usu);
+            configurarAccesoUI(usu, snap.val());
+        } catch (e) {
+            _sesionIniciada = false;
+            console.warn('No se pudo iniciar la sesión:', e);
+        }
+    }
+
+    // Crea la cuenta real en Firebase Auth (o cambia su contraseña / rol). Devuelve true si todo salió bien.
+    async function asegurarCuentaAuth(usuario, clave, rol, nombre) {
+        try {
+            const datos = { usuario: usuario, rol: rol, nombre: nombre || usuario };
+            if (clave) datos.clave = clave;
+            await llamar('crearUsuario', datos);
+            return true;
+        } catch (e) {
+            alert('No se pudo crear/actualizar la cuenta de acceso: ' + (e && e.message ? e.message : e));
+            return false;
+        }
+    }
 
     function renderizarBloqueFechasDetencion(fechasArr = []) {
     let html = '<div class="fechas-detencion-container">';
@@ -1238,7 +1296,8 @@ function agregarOtraFechaDetencion(btn) {
             
             // 1. Credenciales y accesos
             document.getElementById('adm-usuario').value = d.usuario || usuarioSel;
-            document.getElementById('adm-clave').value = d.clave || "";
+            document.getElementById('adm-clave').value = "";
+            document.getElementById('adm-clave').placeholder = "Dejar vacío para no cambiar la contraseña";
             document.getElementById('adm-rol').value = d.rol || "cliente";
             alternarRolAdmin();
 
@@ -1324,8 +1383,9 @@ function agregarOtraFechaDetencion(btn) {
         const val = id => (document.getElementById(id).value || '').trim();
         const nombre = val('adm-ab-nombre'), tel = soloDigitos(val('adm-ab-tel')), tg = val('adm-ab-tg');
         if (!nombre || tel.length < 10) { alert('Escriba el nombre del abogado y un WhatsApp válido (ej: 04141234567).'); return; }
+        if (!(await asegurarCuentaAuth(usuario, clave, 'abogado', nombre))) return;
         try {
-            await db.ref('portal_independiente/' + usuario).update({ usuario: usuario, clave: clave, rol: 'abogado', nombreCliente: nombre, telAbogado: tel });
+            await db.ref('portal_independiente/' + usuario).update({ usuario: usuario, rol: 'abogado', nombreCliente: nombre, telAbogado: tel });
         } catch (e) { alert('Error al guardar la cuenta: ' + e.message); return; }
         try {
             const eq = (await db.ref('config_iuris/abogados').once('value')).val() || {};
@@ -1341,15 +1401,68 @@ function agregarOtraFechaDetencion(btn) {
         }
     }
 
+    // Firebase no admite . # $ [ ] / dentro de una ruta: se reemplazan para que el guardado no falle
+    function kfb(s) { return String(s == null ? '' : s).replace(/[.#$\[\]\/]/g, '_'); }
+
+    // Revisa si el portal puede leer y guardar en cada ruta de Firebase (los datos de prueba se borran al terminar)
+    async function diagnosticarFirebase() {
+        const out = document.getElementById('diag-fb-resultado'), btn = document.getElementById('btn-diag-fb');
+        if (!out) return;
+        btn.disabled = true; out.innerHTML = '⏳ Probando…';
+        const rutas = [
+            ['portal_independiente', 'Cuentas y expedientes', true], ['portal_config', 'Tribunales y calendario', true],
+            ['config_iuris/abogados', 'Equipo de abogados', true], ['consultas_resumen', 'Consultas (resumen)', true],
+            ['consultas_privadas', 'Consultas (chats)', true], ['seguimiento_casos', 'Notas de seguimiento', true],
+            ['visitas', 'Visitas y solicitudes', true], ['sitio/testimonios', 'Testimonios publicados', true],
+            ['sitio/testimonios_pendientes', 'Testimonios pendientes', true], ['base_contactos', 'Base de contactos', false]
+        ];
+        const cod = e => (e && (e.code || e.message)) || 'error';
+        const filas = []; let fallas = 0;
+        for (const r of rutas) {
+            let lee = '✅', escribe = r[2] ? '✅' : '—';
+            try { await db.ref(r[0]).limitToFirst(1).once('value'); } catch (e) { lee = '❌ ' + cod(e); fallas++; }
+            if (r[2]) {
+                try { const ref = db.ref(r[0] + '/__diag__'); await ref.set({ t: Date.now() }); await ref.remove(); }
+                catch (e) { escribe = '❌ ' + cod(e); fallas++; }
+            }
+            filas.push([r[1], r[0], lee, escribe]);
+        }
+        let subir = '❌', borrar = '—', detalle = '';
+        try {
+            await asegurarAuthFirebase();
+            let ultimo = null;
+            for (const bucket of STORAGE_BUCKETS) {
+                try {
+                    const ref = firebase.app().storage('gs://' + bucket).ref('documentos_clientes/_diag_' + Date.now() + '.txt');
+                    await ref.putString('prueba'); subir = '✅';
+                    try { await ref.delete(); borrar = '✅'; } catch (e) { borrar = '❌ ' + cod(e); fallas++; }
+                    ultimo = null; break;
+                } catch (e) { ultimo = e; }
+            }
+            if (ultimo) { subir = '❌ ' + cod(ultimo); fallas++; }
+        } catch (e) { subir = '❌ ' + cod(e); fallas++; }
+        filas.push(['Archivos y fotos', 'Storage: documentos_clientes', subir, borrar]);
+        out.innerHTML = '<table style="width:100%;border-collapse:collapse;"><tr style="text-align:left;"><th>Qué</th><th>Leer / subir</th><th>Guardar / borrar</th></tr>' +
+            filas.map(f => '<tr style="border-top:1px solid #ddd;"><td style="padding:6px 4px;"><b>' + esc(f[0]) + '</b><br><small style="color:#777;">' + esc(f[1]) + '</small></td><td>' + esc(f[2]) + '</td><td>' + esc(f[3]) + '</td></tr>').join('') + '</table>' +
+            '<p style="margin-top:10px;font-weight:bold;color:' + (fallas ? '#b71c1c' : '#2e7d32') + ';">' + (fallas ? '⚠️ ' + fallas + ' prueba(s) fallaron. Si dice permission_denied, abra Firebase → Realtime Database → Reglas (o Storage → Reglas) y permita esa ruta.' : '✅ Todo se puede leer y guardar correctamente.') + '</p>';
+        btn.disabled = false;
+    }
+
     async function guardarExpedienteCompleto() {
         const usuario = document.getElementById('adm-usuario').value.trim();
         const clave = document.getElementById('adm-clave').value.trim();
         const rol = document.getElementById('adm-rol').value;
 
-        if (!usuario || !clave) {
-            alert("Por favor, complete al menos el usuario y la contraseña.");
+        if (!usuario) {
+            alert("Por favor, complete al menos el usuario.");
             return;
         }
+        let existeCuenta = false;
+        try { existeCuenta = (await db.ref('portal_independiente/' + usuario + '/uid').once('value')).exists(); } catch (e) { }
+        if (!clave && !existeCuenta) { alert("Para una cuenta nueva escriba la contraseña (mínimo 6 caracteres)."); return; }
+        if (clave && clave.length < 6) { alert("La contraseña debe tener al menos 6 caracteres."); return; }
+
+        if (/[.#$\[\]\/]/.test(usuario)) { alert('El usuario no puede tener puntos ni los símbolos # $ [ ] /. Use por ejemplo V-12345678 o juan_perez.'); return; }
 
         if (rol === 'abogado') { await guardarAbogadoCompleto(usuario, clave); return; }
 
@@ -1431,9 +1544,10 @@ function agregarOtraFechaDetencion(btn) {
             });
         }
 
+        if (!(await asegurarCuentaAuth(usuario, clave, rol, document.getElementById('adm-nombre-cliente').value.trim()))) return;
+
         const payload = {
             usuario: usuario,
-            clave: clave,
             rol: rol,
             fechaRecepcion: document.getElementById('adm-fecha-recepcion').value,
             abogadoAsignado: document.getElementById('adm-abogado').value,
@@ -1457,7 +1571,7 @@ function agregarOtraFechaDetencion(btn) {
         });
     }
 
-        function intentarIngresoPortal() {
+        async function intentarIngresoPortal() {
         const usuarioInput = document.getElementById('login-usuario').value.trim();
         const claveInput = document.getElementById('login-clave').value.trim();
 
@@ -1466,30 +1580,17 @@ function agregarOtraFechaDetencion(btn) {
             return;
         }
 
-        if (usuarioInput === ADMIN_TEMPORAL_USER && claveInput === ADMIN_TEMPORAL_CLAVE) {
-            notificarLoginTelegram(usuarioInput + " (Administrador)"); // <-- Notificación Telegram Admin
-
-registrarVisitaUsuario(usuarioInput, "Administrador General", "admin");
-            localStorage.setItem('portal_sesion_usuario', usuarioInput);
-            configurarAccesoUI(usuarioInput, { rol: 'admin' });
-            return;
+        try {
+            await firebase.auth().signInWithEmailAndPassword(emailDeUsuario(usuarioInput), claveInput);
+            // El resto lo hace entrarConUsuarioAuth (onAuthStateChanged). El aviso a Telegram lo envía el servidor.
+            try { notificarLoginTelegram(usuarioInput); } catch (e) { }
+        } catch (e) {
+            const c = (e && e.code) || '';
+            if (c === 'auth/user-not-found') alert("El usuario no se encuentra registrado.");
+            else if (c === 'auth/too-many-requests') alert("Demasiados intentos. Espere unos minutos e intente de nuevo.");
+            else if (c === 'auth/network-request-failed') alert("Sin conexión. Revise su internet e intente de nuevo.");
+            else alert("Contraseña incorrecta o la suscripcion ha vencido y debe realizar el pago, coloquese en contacto al 0424 7640846.");
         }
-
-        db.ref("portal_independiente/" + usuarioInput).once("value", snapshot => {
-            if (snapshot.exists()) {
-                const datos = snapshot.val();
-                if (datos.clave === claveInput) {
-                    notificarLoginTelegram(usuarioInput); // <-- Notificación Telegram Cliente
-registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente");
-                    localStorage.setItem('portal_sesion_usuario', usuarioInput);
-                    configurarAccesoUI(usuarioInput, datos);
-                } else {
-                    alert("Contraseña incorrecta o la suscripcion ha vencido y debe realizar el pago, coloquese en contacto al 0424 7640846.");
-                }
-            } else {
-                alert("El usuario no se encuentra registrado.");
-            }
-        });
     }
 
 
@@ -1617,7 +1718,7 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
 
     function eliminarCuenta(id) {
         if (confirm(`¿Está seguro de eliminar la cuenta ${id}?`)) {
-            db.ref("portal_independiente/" + id).once("value").then(snap => {
+            llamar('eliminarUsuario', { usuario: id }).catch(e => console.warn('No se pudo borrar el acceso:', e)).then(() => db.ref("portal_independiente/" + id).once("value")).then(snap => {
                 const era = snap.val() || {};
                 return db.ref("portal_independiente/" + id).remove().then(async () => {
                     if (era.rol === 'abogado') {
@@ -2014,7 +2115,8 @@ registrarVisitaUsuario(usuarioInput, datos.nombreCliente, datos.rol || "cliente"
     function cerrarSesion() {
         try { escribirVisita(); } catch (e) { }
         localStorage.removeItem('portal_sesion_usuario');
-        location.reload();
+        localStorage.removeItem('portal_rol');
+        firebase.auth().signOut().catch(() => { }).then(() => location.reload());
     }
   
 
@@ -2026,7 +2128,7 @@ function cargarHistorialNotas(idCaso) {
         return;
     }
 
-    const notasRef = db.ref('seguimiento_casos/' + idCaso + '/notas_historial');
+    const notasRef = db.ref('seguimiento_casos/' + kfb(idCaso) + '/notas_historial');
     const usuarioEsAdmin = esAdministrador(); // Evalúa el rol aquí
 
     notasRef.once('value', (snapshot) => {
@@ -2112,11 +2214,8 @@ function formatearTextoNota(texto) {
 
 
 function notificarLoginTelegram(usuario) {
-    const TELEGRAM_TOKEN = TG_TOKEN;
-    const TELEGRAM_CHAT_ID = TG_DUENO; 
-    const texto = `👤 Un usuario acaba de iniciar sesión en el portal de clientes: ${usuario}`;
-    
-    fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(texto)}&parse_mode=Markdown`);
+    // El aviso lo envía el servidor (usa la sesión del usuario; el token de Telegram no está en la página)
+    llamar('avisarLogin').catch(() => { });
 }
 
   async function guardarImagenYNotaStorage() {
@@ -2227,7 +2326,7 @@ async function subirArchivoStorage(file, prefijo, onProgreso) {
 }
 
 function guardarNotaEnDB(idCaso, texto, abogado, fecha) {
-    const notasRef = db.ref('seguimiento_casos/' + idCaso + '/notas_historial');
+    const notasRef = db.ref('seguimiento_casos/' + kfb(idCaso) + '/notas_historial');
     const nuevaNota = {
         texto: texto,
         fecha: fecha,
@@ -2253,7 +2352,7 @@ function esAdministrador() {
 
 function eliminarNotaHistorial(idCaso, keyNota) {
     if (confirm("¿Está seguro de que desea eliminar esta nota o reporte?")) {
-        db.ref('seguimiento_casos/' + idCaso + '/notas_historial/' + keyNota).remove()
+        db.ref('seguimiento_casos/' + kfb(idCaso) + '/notas_historial/' + keyNota).remove()
             .then(() => {
                 alert("Nota eliminada correctamente.");
                 cargarHistorialNotas(idCaso);
@@ -2269,7 +2368,7 @@ function prepararEdicionNota(idCaso, keyNota, textoUrlEncoded) {
     const nuevoTexto = prompt("Actualice el texto de la nota o reporte:", textoActual);
     
     if (nuevoTexto !== null && nuevoTexto.trim() !== "") {
-        db.ref('seguimiento_casos/' + idCaso + '/notas_historial/' + keyNota).update({
+        db.ref('seguimiento_casos/' + kfb(idCaso) + '/notas_historial/' + keyNota).update({
             texto: nuevoTexto.trim(),
             fechaModificacion: new Date().toLocaleString()
         }).then(() => {
@@ -2348,7 +2447,6 @@ function descargarTab2PDF() {
 
 
 /* ===================== CONSULTAS DEL CHAT + NOTIFICACIONES ===================== */
-const TG_TOKEN = "8017218933:AAEyBytMfs9MQ4avkjquRR1gOuKp-K4RDk8";
 const TG_DUENO = "8377293331";
 const DUENO_NOMBRE = "Dr. Charles Reyes";
 const DUENO_TEL = "584247640846";
@@ -2369,7 +2467,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ 
 function soloDigitos(t) { let d = String(t || '').replace(/\D/g, ''); if (d.length === 11 && d.startsWith('0')) d = '58' + d.slice(1); return d; }
 function tgSend(chat, texto) {
     if (!chat) return Promise.resolve();
-    return fetch('https://api.telegram.org/bot' + TG_TOKEN + '/sendMessage?chat_id=' + encodeURIComponent(chat) + '&text=' + encodeURIComponent(String(texto).slice(0, 900))).catch(() => { });
+    return llamar('enviarTelegram', { chatId: String(chat), texto: String(texto).slice(0, 900) }).catch(() => { });
 }
 function cqVistas() { try { return JSON.parse(localStorage.getItem('cq_vistas') || '{}'); } catch (e) { return {}; } }
 function cqMarcarVista(cid, ts) { const v = cqVistas(); v[cid] = Math.max(Date.now(), ts || 0); try { localStorage.setItem('cq_vistas', JSON.stringify(v)); } catch (e) { } }
@@ -2660,7 +2758,7 @@ function equipoClick(e) {
 }
 async function botUsername() {
     if (botUser) return botUser;
-    const j = await (await fetch('https://api.telegram.org/bot' + TG_TOKEN + '/getMe')).json();
+    const j = await llamar('telegramBot', { accion: 'getMe' });
     botUser = j.result.username; return botUser;
 }
 async function enlaceTelegram(a) {
@@ -2676,7 +2774,7 @@ async function enlaceTelegram(a) {
 }
 async function verificarTelegram(a) {
     try {
-        const j = await (await fetch('https://api.telegram.org/bot' + TG_TOKEN + '/getUpdates?limit=100')).json();
+        const j = await llamar('telegramBot', { accion: 'getUpdates' });
         let chat = null;
         (j.result || []).forEach(u => { const m = u.message; if (m && m.text && m.text.trim() === '/start ' + a.id) chat = m.chat.id; });
         if (!chat) { alert('Todavía no aparece. Pídele que toque el enlace y presione INICIAR; luego verifica otra vez.'); return; }
