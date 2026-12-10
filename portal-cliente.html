@@ -383,6 +383,38 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .dp-sd.on{background:var(--primary);color:#fff;border-color:var(--primary)}
 .dp-leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72em;color:#607d8b;margin:8px 0}
 .dp-pend{background:#fff3e0;border:1px solid #ffcc80;border-radius:10px;padding:10px;margin:10px 0;font-size:.85em}
+
+/* ===================== PRESENTACIONES Y ESTADÍSTICAS ===================== */
+#btn-tab-estadisticas{display:none;background:#f3e5f5;color:#6a1b9a}
+#btn-tab-estadisticas.active{background:var(--primary);color:#fff}
+.pres-box{background:#e8f5e9;border-radius:8px;padding:10px;margin-top:8px}
+.pres-tit{color:var(--accent);font-weight:700}
+.pres-cond{margin:4px 0 8px;padding-left:20px;font-size:.9em}
+.pres-prox{background:#fff;border-radius:8px;padding:9px 11px;margin:8px 0;font-size:.92em}
+.pres-lista{max-height:320px;overflow-y:auto;background:#fff;border-radius:8px;margin:6px 0}
+.pres-fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid #eceff1;font-size:.86em}
+.pres-n{color:#90a4ae;min-width:20px}
+.pres-fila input[type=date]{border:1px solid #cfd8dc;border-radius:6px;padding:5px;font:inherit}
+.pres-bot{margin-left:auto;display:flex;gap:4px}
+.pres-bot button{border:1px solid #cfd8dc;background:#fff;border-radius:6px;padding:5px 9px;cursor:pointer}
+.pres-pdf{display:none}
+.pres-dos{display:flex;gap:6px;align-items:center;margin:6px 0}
+.pres-dos>*{flex:1;min-width:0}
+.pres-dos input,.pres-dos select,.pres-form textarea{padding:8px;border:1px solid #cfd8dc;border-radius:6px;font:inherit}
+.pres-check{display:flex!important;gap:6px;align-items:center}
+.pres-check input{width:auto!important;margin:0}
+.est-h{margin:0 0 8px;color:var(--primary);font-size:1em}
+.est-kpi{border:2px solid transparent;cursor:pointer;font:inherit}
+.est-kpi.on,.est-tipo.on{border-color:var(--primary)}
+.est-tipo{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:#f5f6fb;border:2px solid transparent;border-radius:8px;padding:9px 11px;margin-bottom:6px;cursor:pointer;font:inherit}
+.est-tipo b{color:var(--primary)}
+.est-lista{margin:0 0 10px}
+.est-caso{border-bottom:1px solid #e0e3f0;padding:8px 2px;font-size:.88em}
+.est-caso small{display:block;color:#607d8b}
+.est-caso select{padding:7px;border:1px solid #cfd8dc;border-radius:6px;font:inherit}
+.imprimiendo #pdf-computos .pres-admin{display:none!important}
+.imprimiendo #pdf-computos .pres-pdf{display:inline}
+.imprimiendo #pdf-computos .pres-lista{max-height:none;overflow:visible}
 </style>
 </head>
 <body>
@@ -501,6 +533,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <button class="tab-btn" id="btn-tab-consultas" onclick="cambiarPestaña(event, 'tab-consultas')">💬 Consultas</button>
             <button class="tab-btn" id="btn-tab-moderacion" onclick="cambiarPestaña(event, 'tab-moderacion')">✅ Moderación</button>
             <button class="tab-btn" id="btn-tab-admin" onclick="cambiarPestaña(event, 'tab-admin')">🛠️ Admin</button>
+            <button class="tab-btn" id="btn-tab-estadisticas" onclick="cambiarPestaña(event, 'tab-estadisticas'); renderEstadisticas();">📈 Estadísticas</button>
         </div>
 
         <!-- PESTAÑA 1: INFORMACIÓN GENERAL -->
@@ -634,6 +667,13 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
                 <button class="cq-chip" data-v="pub">Publicados</button>
             </div>
             <div id="mod-lista"><div class="cq-vacio">Cargando…</div></div>
+        </div>
+
+        <!-- PESTAÑA: ESTADÍSTICAS (solo administrador) -->
+        <div id="tab-estadisticas" class="tab-content">
+            <h4 style="color:#6a1b9a; margin-top:0;">📈 Estadísticas de casos</h4>
+            <p style="font-size:0.9em; color:#666;">Toque una cifra para ver los casos y cambiar su etapa.</p>
+            <div id="est-contenido"></div>
         </div>
 
         <!-- PESTAÑA 4: PANEL DE ADMINISTRADOR -->
@@ -1067,9 +1107,9 @@ function agregarOtraFechaDetencion(btn) {
 
     // Función para añadir bloques de expedientes dinámicamente en el Admin
     /* ===================== MATERIAS (penal, civil, familia, laboral...) ===================== */
-    const MATERIAS = ['Penal', 'Civil', 'Familia', 'Laboral', 'Mercantil', 'Inquilinato / Arrendamiento', 'Otra'];
+    const MATERIAS = ['Penal', 'Civil', 'Familia', 'Protección de Niños, Niñas y Adolescentes', 'Laboral', 'Mercantil', 'Inquilinato / Arrendamiento', 'Otra'];
     const FASES_CIVIL = ['Introducción de la demanda', 'Admisión', 'Citación', 'Contestación', 'Lapso probatorio', 'Informes', 'Sentencia', 'Apelación', 'Ejecución'];
-    const TIPOS_JUICIO = ['Ordinario', 'Breve', 'Oral', 'Ejecutivo', 'Divorcio', 'Desalojo', 'Cobro de bolívares', 'Intimación al pago', 'Partición', 'Interdicto', 'Medida cautelar / preventiva', 'Otro'];
+    const TIPOS_JUICIO = ['Ordinario', 'Breve', 'Oral', 'Ejecutivo', 'Divorcio', 'Desalojo', 'Cobro de bolívares', 'Intimación al pago', 'Partición', 'Interdicto', 'Medida cautelar / preventiva', 'Obligación de manutención', 'Régimen de convivencia familiar', 'Responsabilidad de crianza (custodia)', 'Colocación familiar', 'Autorización de viaje', 'Otro'];
 
     // Un expediente es penal si no tiene materia (casos anteriores) o si dice "Penal"
     function esPenal(exp) { return !exp || !exp.materia || exp.materia === 'Penal'; }
@@ -1152,6 +1192,7 @@ function agregarOtraFechaDetencion(btn) {
 
                     <label style="font-size:0.8em; font-weight:bold; color:#444;">Fase Procesal Actual:</label>
                     <select class="input-field exp-fase" onchange="manejarCambioFaseJuicio(this)">${opt(['Preparatoria', 'Intermedia', 'Juicio', 'Ejecución'], datos.fase, 'Preparatoria')}</select>
+                    <div style="font-size:0.78em; color:#607d8b; margin:-4px 0 8px;">Preparatoria: sin acusación · Intermedia: acusación presentada · Juicio: con auto de apertura a juicio · Ejecución: sentencia firme.</div>
                 </div>
 
                 <!-- ====== BLOQUE CIVIL / NO PENAL ====== -->
@@ -1160,6 +1201,7 @@ function agregarOtraFechaDetencion(btn) {
 
                     <label style="font-size:0.8em; font-weight:bold; color:#444;">Tipo de juicio o procedimiento:</label>
                     <select class="input-field exp-tipo-juicio">${opt(TIPOS_JUICIO, datos.tipoJuicio, 'Ordinario')}</select>
+                    <input type="text" class="input-field exp-tipo-otro" placeholder="Si eligió &quot;Otro&quot;, escriba el nombre del procedimiento" value="${esc(datos.tipoOtro)}">
 
                     <label style="font-size:0.8em; font-weight:bold; color:#444;">Nuestro cliente actúa como:</label>
                     <select class="input-field exp-rol-cliente">${opt(['Demandante', 'Demandado', 'Solicitante', 'Tercero interviniente'], datos.rolCliente, 'Demandante')}</select>
@@ -1226,7 +1268,7 @@ function agregarOtraFechaDetencion(btn) {
                             <input type="date" class="input-field exp-fecha-libertad" value="${datos.fechaLibertad || ''}">
 
                             <label style="font-size:0.8em; font-weight:bold; color:#444;">Tipo de Libertad / Medida:</label>
-                            <select class="input-field exp-tipo-libertad">${opt(['Libertad plena', 'Destacamento trabajo', 'Régimen abierto', 'Libertad condicional', 'Confinamiento', 'Régimen de confianza tutelado', 'Medida cautelar'], datos.tipoLibertad, 'Libertad plena')}</select>
+                            <select class="input-field exp-tipo-libertad">${opt(TIPOS_LIBERTAD, datos.tipoLibertad, 'Libertad plena')}</select>
 
                             <label style="font-size:0.8em; font-weight:bold; color:#444;">Lugar donde debe realizar sus presentaciones:</label>
                             <input type="text" class="input-field exp-lugar-presentaciones" placeholder="Ej: Tribunal X, Destacamento Y..." value="${esc(datos.lugarPresentaciones)}">
@@ -1251,6 +1293,7 @@ function agregarOtraFechaDetencion(btn) {
         contenedor.insertAdjacentHTML('beforeend', html);
         const _tarjeta = document.getElementById(idUnico);
         if (_tarjeta) _tarjeta.dataset.pruebas = JSON.stringify(Array.isArray(datos.pruebasJuicio) ? datos.pruebasJuicio : []);
+        if (_tarjeta) _tarjeta.dataset.presentaciones = JSON.stringify(datos.presentaciones || null);
     }
 
     function toggleCamposLibertad(select) {
@@ -1497,6 +1540,7 @@ function agregarOtraFechaDetencion(btn) {
                 materia: card.querySelector('.exp-materia').value,
                 centroReclusion: (card.querySelector('.exp-materia').value === 'Penal') ? card.querySelector('.exp-centro').value.trim() : '',
                 tipoJuicio: card.querySelector('.exp-tipo-juicio').value,
+                tipoOtro: card.querySelector('.exp-tipo-otro').value.trim(),
                 rolCliente: card.querySelector('.exp-rol-cliente').value,
                 demandante: card.querySelector('.exp-demandante').value.trim(),
                 demandado: card.querySelector('.exp-demandado').value.trim(),
@@ -1533,6 +1577,7 @@ function agregarOtraFechaDetencion(btn) {
                 cDia: parseInt(card.querySelector('.exp-cdia').value) || 0,
                 fase: card.querySelector('.exp-fase').value,
                 pruebasJuicio: pruebasJuicio,
+                presentaciones: JSON.parse(card.dataset.presentaciones || 'null'),
                 enLibertad: card.querySelector('.exp-en-libertad').value,
                 fechaLibertad: card.querySelector('.exp-fecha-libertad').value,
                 tipoLibertad: card.querySelector('.exp-tipo-libertad').value,
@@ -1638,6 +1683,7 @@ function agregarOtraFechaDetencion(btn) {
             btnTabAdmin.style.display = 'block';
             mostrarBarraAdmin(true);
             document.getElementById('btn-tab-agenda').style.display = 'block';
+            document.getElementById('btn-tab-estadisticas').style.display = 'block';
             cargarListaCuentasAdmin();
             cargarRegistroVisitasAdmin();
             iniciarPanelConsultas(usuario, datos, true);
@@ -1679,6 +1725,9 @@ function agregarOtraFechaDetencion(btn) {
             clientesIndice = [];
             agendaCuentas = snapshot.exists() ? (snapshot.val() || {}) : {};
             try { agendaDatosCambiaron(); } catch (e) { console.warn('Agenda:', e); }
+            // No redibujar mientras se está eligiendo una etapa en un desplegable
+            const act = document.activeElement;
+            if (!(act && act.tagName === 'SELECT' && act.closest('#est-contenido'))) { try { renderEstadisticas(); } catch (e) { console.warn('Estadísticas:', e); } }
 
             if (!snapshot.exists()) {
                 contenedor.innerHTML = "<p style='color:#666; font-size:0.9em;'>No hay cuentas registradas aún.</p>";
@@ -1812,7 +1861,7 @@ function agregarOtraFechaDetencion(btn) {
             fila('Tribunal', exp.tipoTribunal, 'No especificado') +
             fila('Circunscripción / Circuito', exp.circuito) +
             fila('Juez', exp.juez, 'No especificado') +
-            fila('Tipo de juicio', exp.tipoJuicio) +
+            fila('Tipo de juicio', (exp.tipoJuicio === 'Otro' && exp.tipoOtro) ? exp.tipoOtro : exp.tipoJuicio) +
             fila('Nuestro cliente actúa como', exp.rolCliente) +
             fila('Parte demandante / solicitante', exp.demandante) +
             fila('Parte demandada', exp.demandado) +
@@ -1953,6 +2002,8 @@ function agregarOtraFechaDetencion(btn) {
     function renderizarComputosYPena(usuario, d, esAdmin) {
         const contenedor = document.getElementById('contenido-computos');
         ajustarTituloComputos(d);
+        if (compCtx.usuario !== usuario) presEdit = null;
+        compCtx = { usuario: usuario, d: d, esAdmin: !!esAdmin };
 
         if (esAdmin && usuario === ADMIN_TEMPORAL_USER) {
             contenedor.innerHTML = `<p style="color:#666;">Seleccione o ingrese a un cliente específico para visualizar sus cómputos y lapsos.</p>`;
@@ -2011,17 +2062,7 @@ function agregarOtraFechaDetencion(btn) {
             const totalFisicoMasRedencionDias = diasTotalesPrivacion + totalRedencionDias;
             const totalFisicoMasRedencionFormateado = convertirDiasAñosMesesDias(totalFisicoMasRedencionDias);
 
-            let infoLibertadComputo = "";
-            if (exp.enLibertad === 'si') {
-                const resLibertad = calcularDiferenciaFechas(exp.fechaLibertad, null);
-                infoLibertadComputo = `
-                    <div style="background:#e8f5e9; padding:10px; border-radius:6px; margin-top:8px; border:1px solid #c8e6c9;">
-                        <p style="margin:0 0 5px 0; color:var(--accent); font-weight:bold;">📋 Control de Presentaciones en Libertad / Medida</p>
-                        <p><b>Tipo de Medida:</b> ${exp.tipoLibertad || 'N/D'}</p>
-                        <p><b>Lugar de Presentaciones:</b> ${exp.lugarPresentaciones || 'No especificado'}</p>
-                        <p><b>Tiempo en presentaciones (Tiempo efectivo computable):</b> ${resLibertad.anos} año(s), ${resLibertad.meses} mes(es), ${resLibertad.dias} día(s) (${resLibertad.diasTotales} días)</p>
-                    </div>`;
-            }
+            const infoLibertadComputo = htmlPresentaciones(exp, idx, esAdmin);
 
             const condenaTotalDias = (exp.cAno || 0) * 365 + (exp.cMes || 0) * 30 + (exp.cDia || 0);
             let beneficiosHTML = "";
@@ -4576,6 +4617,18 @@ function agItems() {
             out.push({ t: 'lap', id: id, nombre: c.nombreCliente || id, centro: centrosDe(c).join(' / '), exp: e.numExpediente || '', k: 'perencion', i: ei, titulo: 'Perención de la instancia', fecha: p.vence, hora: '', lugar: e.tipoTribunal || '', estado: 'Corriendo', nota: 'Sin actuaciones desde ' + fmtFechaPr(p.base) + ' (' + p.fuente + '). Si hubo una actuación, regístrela con el botón.', extra: '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
         });
     });
+    // Presentaciones: las vencidas sin marcar y las próximas 3 de cada expediente
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id]; if (!agEsCuentaCaso(id, c)) return;
+        agArr(c.expedientes).forEach((e, ei) => {
+            if (!e || e.enLibertad !== 'si') return;
+            let futuras = 0;
+            presDe(e).fechas.forEach((p, j) => {
+                if ((p.estado || 'Pendiente') !== 'Pendiente' || (p.f >= isoHoy() && ++futuras > 3)) return;
+                out.push({ t: 'lap', id: id, nombre: c.nombreCliente || id, centro: '', exp: e.numExpediente || '', k: 'presentacion', i: ei, j: j, titulo: 'Presentación del imputado/penado', fecha: p.f, hora: '', lugar: String(e.lugarPresentaciones || '').trim(), estado: 'Corriendo', nota: e.tipoLibertad || '', extra: '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
+            });
+        });
+    });
     return out;
 }
 
@@ -4643,6 +4696,10 @@ function agCard(x, D, opts) {
     if (x.nota) h += '<p class="ag-nota">' + esc(x.nota) + '</p>';
     const d = 'data-id="' + esc(x.id) + '" data-k="' + x.k + '" data-i="' + x.i + '"';
     h += '<div class="ag-acc">';
+    if (x.t === 'lap' && x.k === 'presentacion') {
+        h += '<button type="button" class="ok" data-ag="presento" ' + d + ' data-j="' + x.j + '">✔ Se presentó</button><button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button></div></article>';
+        return h;
+    }
     if (x.t === 'lap' && x.k === 'perencion') {
         h += '<button type="button" class="ok" data-ag="actuacion" ' + d + '>✔ Hubo actuación hoy</button><button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button></div></article>';
         return h;
@@ -4770,7 +4827,7 @@ function pintarAgCaso() {
     h += agBloque('⚖️ Audiencias pendientes', aud, null, o, 'No hay audiencias pendientes.');
     h += agBloque('🛠️ Actividades con fecha', actF, null, o, 'No hay actividades con fecha.');
     const lapC = todos.filter(x => x.t === 'lap' && agAbierta(x)).sort(agOrdenar);
-    if (lapC.length) h += agBloque('⏳ Lapsos por vencer', lapC, null, o);
+    if (lapC.length) h += agBloque('⏳ Lapsos y presentaciones por vencer', lapC, null, o);
     h += agBloque('🔁 Actividades sin fecha (se arrastran)', actS, null, o, 'No hay actividades sin fecha. ✅');
     if (hist.length) h += '<details class="ag-hist"><summary>✔ Historial reciente (' + hist.length + ')</summary>' + hist.map(x => agCard(x, null, o)).join('') + '</details>';
     cont.innerHTML = h;
@@ -4833,6 +4890,13 @@ function agClick(ev) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
     }
+    if (a === 'presento') {
+        const e = agArr((agendaCuentas[id] || {}).expedientes)[i]; if (!e) return;
+        const p = presDe(e), j = +b.dataset.j; if (!p.fechas[j]) return;
+        const fechas = p.fechas.slice(); fechas[j] = Object.assign({}, fechas[j], { estado: 'Cumplida' });
+        guardarExp(id, i, { presentaciones: Object.assign({}, p, { fechas: fechas }) }).then(renderAgenda);
+        return;
+    }
     if (a === 'actuacion') {
         const hoy = isoHoy();
         db.ref('portal_independiente/' + id + '/expedientes/' + i + '/fUltimaActuacion').set(hoy).then(() => {
@@ -4879,7 +4943,7 @@ const EV_INFO = {
     solicitud_app: ['💻', 'Pidió propuesta de app'], consulta_abogado: ['👤', 'Consulta a abogado'], seccion: ['👁️', 'Vio sección']
 };
 const EV_RESUMEN = ['chat_abierto', 'chat_iniciado', 'whatsapp', 'curriculo', 'solicitud_app', 'testimonio_enviado', 'instagram', 'portal_clientes', 'mapa', 'llamada'];
-const TAB_NOMBRES = { 'tab-info': '📁 Información', 'tab-computos': '⚖️ Cómputos', 'tab-monitoreo': '📊 Seguimiento', 'tab-consultas': '💬 Consultas', 'tab-moderacion': '✅ Moderación', 'tab-agenda': '🗓️ Agenda', 'tab-admin': '🛠️ Admin' };
+const TAB_NOMBRES = { 'tab-info': '📁 Información', 'tab-computos': '⚖️ Cómputos', 'tab-monitoreo': '📊 Seguimiento', 'tab-consultas': '💬 Consultas', 'tab-moderacion': '✅ Moderación', 'tab-agenda': '🗓️ Agenda', 'tab-admin': '🛠️ Admin', 'tab-estadisticas': '📈 Estadísticas' };
 
 let visVista = 'index', visPeriodo = 'hoy', visIncluirAdmin = false, anData = [], anError = '', anTimer = null, anCargando = false;
 let visPortalDatos = [], visPortalSoloClientes = false;
@@ -5034,6 +5098,286 @@ function iniciarCronometroVisita() {
     document.addEventListener('visibilitychange', () => { if (document.hidden) escribirVisita(); });
     window.addEventListener('pagehide', escribirVisita);
 }
+
+/* ===================== CONTROL DE PRESENTACIONES ===================== */
+const TIPOS_LIBERTAD = ['Libertad plena', 'Destacamento trabajo', 'Régimen abierto', 'Libertad condicional', 'Confinamiento', 'Régimen de confianza tutelado', 'Medida cautelar'];
+let compCtx = { usuario: '', d: null, esAdmin: false }, presEdit = null;
+
+function presDe(exp) {
+    const p = (exp && exp.presentaciones) || {};
+    return Object.assign({}, p, { fechas: agArr(p.fechas).filter(x => x && x.f) });
+}
+function presOrdenar(l) { return l.sort((a, b) => String(a.f).localeCompare(String(b.f))); }
+// Suma "n" lapsos (días o meses) a la primera fecha. En meses respeta el fin de mes (31 ene -> 28 feb).
+function presFecha(primera, cada, unidad, n) {
+    const d = parseFechaEx(primera); if (!d) return '';
+    if (unidad === 'meses') {
+        const dia = d.getDate();
+        d.setDate(1); d.setMonth(d.getMonth() + cada * n);
+        d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    } else d.setDate(d.getDate() + cada * n);
+    return isoLocal(d);
+}
+function presGenerar(primera, cada, unidad, cantidad, previas, pasadasCumplidas) {
+    const hoy = isoHoy();
+    const fijas = previas.filter(x => x.estado && x.estado !== 'Pendiente');
+    const usadas = {}; fijas.forEach(x => { usadas[x.f] = 1; });
+    const out = fijas.slice();
+    for (let n = 0; n < cantidad; n++) {
+        const f = presFecha(primera, cada, unidad, n);
+        if (f && !usadas[f]) out.push({ f: f, estado: (pasadasCumplidas && f < hoy) ? 'Cumplida' : 'Pendiente' });
+    }
+    return presOrdenar(out);
+}
+function presLapsoTexto(p) {
+    if (!p.cada) return '';
+    return 'Cada ' + p.cada + ' ' + (p.unidad === 'meses' ? (p.cada === 1 ? 'mes' : 'meses') : (p.cada === 1 ? 'día' : 'días'));
+}
+function presChip(x, esAdmin) {
+    if (x.estado === 'Cumplida') return chipEx('Cumplida', 'ok');
+    if (x.estado === 'No cumplida') return chipEx('No cumplida', 'bad');
+    const n = diasHasta(x.f);
+    if (n < 0) return chipEx(esAdmin ? 'Vencida sin marcar' : 'Por confirmar', 'bad');
+    return chipEx(textoDias(n), n <= 3 ? 'warn' : 'na');
+}
+function presFinde(f) { const d = parseFechaEx(f); return d && (d.getDay() === 0 || d.getDay() === 6) ? chipEx(d.getDay() === 0 ? 'Domingo' : 'Sábado', 'warn') : ''; }
+
+function htmlPresForm(exp, ei) {
+    const p = presDe(exp);
+    const sel = (lista, actual) => lista.map(o => '<option' + (o === actual ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+    const tipoDef = (exp.enLibertad === 'si' && exp.tipoLibertad) ? exp.tipoLibertad : 'Medida cautelar';
+    return '<div class="pr-form pres-form pres-admin" data-e="' + ei + '">' +
+        '<label>Medida o beneficio</label><select class="ps-tipo">' + sel(TIPOS_LIBERTAD, tipoDef) + '</select>' +
+        '<label>Fecha de otorgamiento</label><input type="date" class="ps-fecha-lib" value="' + esc(exp.fechaLibertad || '') + '">' +
+        '<label>Lugar donde se presenta</label><input type="text" class="ps-lugar" list="dl-lugares" value="' + esc(exp.lugarPresentaciones || '') + '">' +
+        '<label>Condiciones impuestas por el tribunal (una por línea)</label><textarea class="ps-cond" rows="5" placeholder="Ej: Presentarse cada 30 días&#10;Prohibición de salida del país">' + esc(p.condiciones || '') + '</textarea>' +
+        '<label>Debe presentarse cada</label><div class="pres-dos"><input type="number" class="ps-cada" min="1" max="365" value="' + esc(p.cada || '') + '" placeholder="Ej: 30"><select class="ps-unidad"><option value="dias"' + (p.unidad !== 'meses' ? ' selected' : '') + '>días</option><option value="meses"' + (p.unidad === 'meses' ? ' selected' : '') + '>meses</option></select></div>' +
+        '<label>Primera presentación</label><input type="date" class="ps-primera" value="' + esc(p.primera || '') + '">' +
+        '<label>Cuántas fechas programar</label><input type="number" class="ps-cant" min="1" max="120" value="' + esc(p.cantidad || 12) + '">' +
+        '<label class="pres-check"><input type="checkbox" class="ps-pasadas"> Marcar como cumplidas las fechas anteriores a hoy</label>' +
+        '<div class="ex-nota">Si cambia el lapso, la primera fecha o la cantidad, las fechas pendientes se vuelven a calcular. Las ya marcadas se conservan.</div>' +
+        '<div class="pr-acc"><button type="button" class="gd" data-ps="guardar" data-e="' + ei + '">💾 Guardar</button><button type="button" data-ps="cancelar">Cancelar</button></div></div>';
+}
+
+function htmlPresentaciones(exp, ei, esAdmin) {
+    const libre = exp.enLibertad === 'si';
+    if (!libre && !esAdmin) return '';
+    if (!libre) return presEdit === ei ? htmlPresForm(exp, ei) :
+        '<div class="pres-admin pr-acc"><button type="button" data-ps="editar" data-e="' + ei + '">➕ Registrar medida cautelar o beneficio y sus presentaciones</button></div>';
+
+    const p = presDe(exp), r = calcularDiferenciaFechas(exp.fechaLibertad, null), hoy = isoHoy();
+    const prox = p.fechas.find(x => (x.estado || 'Pendiente') === 'Pendiente' && x.f >= hoy);
+    const vencidas = p.fechas.filter(x => (x.estado || 'Pendiente') === 'Pendiente' && x.f < hoy).length;
+    const cumplidas = p.fechas.filter(x => x.estado === 'Cumplida').length, faltas = p.fechas.filter(x => x.estado === 'No cumplida').length;
+    const cond = String(p.condiciones || '').split('\n').map(s => s.trim()).filter(Boolean);
+
+    let h = '<div class="pres-box"><p class="pres-tit">📋 Control de Presentaciones en Libertad / Medida</p>' +
+        '<p><b>Tipo de Medida:</b> ' + esc(exp.tipoLibertad || 'N/D') + '</p>' +
+        (exp.fechaLibertad ? '<p><b>Otorgada el:</b> ' + esc(fmtFechaPr(exp.fechaLibertad)) + '</p>' : '') +
+        '<p><b>Lugar de Presentaciones:</b> ' + esc(exp.lugarPresentaciones || 'No especificado') + '</p>' +
+        (p.cada ? '<p><b>Lapso de presentación:</b> ' + esc(presLapsoTexto(p)) + '</p>' : '') +
+        '<p><b>Tiempo en presentaciones (Tiempo efectivo computable):</b> ' + r.anos + ' año(s), ' + r.meses + ' mes(es), ' + r.dias + ' día(s) (' + r.diasTotales + ' días)</p>' +
+        '<p><b>Condiciones impuestas por el tribunal:</b>' + (cond.length ? '' : ' No registradas') + '</p>' +
+        (cond.length ? '<ul class="pres-cond">' + cond.map(c => '<li>' + esc(c) + '</li>').join('') + '</ul>' : '');
+    h += prox ? '<div class="pres-prox">📅 Próxima presentación: <b>' + esc(fechaLarga(prox.f)) + '</b> (' + esc(textoDias(diasHasta(prox.f))) + ')</div>'
+        : '<div class="pres-prox">No hay próximas presentaciones programadas.</div>';
+    if (p.fechas.length) {
+        h += '<p><b>Cumplidas:</b> ' + cumplidas + ' · <b>No cumplidas:</b> ' + faltas + (vencidas ? ' · <b>' + (esAdmin ? 'Vencidas sin marcar' : 'Por confirmar') + ':</b> ' + vencidas : '') + '</p>';
+        h += '<div class="pres-lista">' + p.fechas.map((x, j) => {
+            const d = ' data-e="' + ei + '" data-j="' + j + '"', est = x.estado || 'Pendiente';
+            let f = '<div class="pres-fila"><span class="pres-n">' + (j + 1) + '</span>';
+            f += esAdmin ? '<input type="date" class="pres-admin ps-mover" value="' + esc(x.f) + '"' + d + '><span class="pres-pdf">' + esc(fmtFechaPr(x.f)) + '</span>' : '<span>' + esc(fmtFechaPr(x.f)) + '</span>';
+            f += '<span>' + presChip(x, esAdmin) + presFinde(x.f) + '</span>';
+            if (esAdmin) f += '<span class="pres-admin pres-bot">' +
+                (est !== 'Cumplida' ? '<button type="button" data-ps="cumplida" title="Se presentó"' + d + '>✔</button>' : '') +
+                (est !== 'No cumplida' ? '<button type="button" data-ps="falta" title="No se presentó"' + d + '>✖</button>' : '') +
+                (est !== 'Pendiente' ? '<button type="button" data-ps="pendiente" title="Volver a pendiente"' + d + '>↺</button>' : '') +
+                '<button type="button" data-ps="borrar" title="Quitar fecha"' + d + '>🗑</button></span>';
+            return f + '</div>';
+        }).join('') + '</div>';
+    }
+    if (esAdmin) {
+        if (presEdit === ei) h += htmlPresForm(exp, ei);
+        else h += '<div class="pres-admin"><div class="pres-dos"><input type="date" class="ps-nueva"><button type="button" class="btn-secundario" data-ps="agregar" data-e="' + ei + '">➕ Agregar fecha</button></div><div class="pr-acc">' +
+            '<button type="button" class="gd" data-ps="editar" data-e="' + ei + '">✏️ Editar condiciones y lapsos</button>' +
+            (p.cada && p.fechas.length ? '<button type="button" data-ps="mas" data-e="' + ei + '">⏭️ Programar 6 más</button>' : '') + '</div></div>';
+    }
+    return h + '</div>';
+}
+
+// Lleva el cambio a la copia en memoria, al formulario de Admin (para que al guardar no se pierda) y a la pantalla
+function aplicarCambioExpediente(id, ei, cambios) {
+    [agendaCuentas[id], compCtx.usuario === id ? compCtx.d : null, exState.usuario === id ? exState.datos : null].forEach(c => {
+        if (c && c.expedientes && c.expedientes[ei]) Object.assign(c.expedientes[ei], cambios);
+    });
+    const campo = document.getElementById('adm-usuario');
+    const card = document.querySelectorAll('#contenedor-expedientes-dinamicos .expediente-card')[ei];
+    if (card && campo && campo.value.trim() === id) {
+        const poner = (sel, v) => { const e = card.querySelector(sel); if (e && v !== undefined) e.value = v; };
+        poner('.exp-fase', cambios.fase); poner('.exp-fase-civil', cambios.faseCivil);
+        poner('.exp-en-libertad', cambios.enLibertad); poner('.exp-fecha-libertad', cambios.fechaLibertad);
+        poner('.exp-tipo-libertad', cambios.tipoLibertad); poner('.exp-lugar-presentaciones', cambios.lugarPresentaciones);
+        if (cambios.presentaciones) card.dataset.presentaciones = JSON.stringify(cambios.presentaciones);
+        const lib = card.querySelector('.exp-en-libertad'); if (lib) toggleCamposLibertad(lib);
+    }
+    if (compCtx.usuario === id && compCtx.d) {
+        renderizarInformacionGeneral(id, compCtx.d, compCtx.esAdmin);
+        renderizarComputosYPena(id, compCtx.d, compCtx.esAdmin);
+    }
+}
+
+async function guardarExp(id, ei, cambios) {
+    try {
+        await db.ref('portal_independiente/' + id + '/expedientes/' + ei).update(cambios);
+        aplicarCambioExpediente(id, ei, cambios);
+        avisoRapido('✅ Guardado');
+        return true;
+    } catch (e) { alert('No se pudo guardar: ' + e.message); return false; }
+}
+
+function presClick(ev) {
+    const b = ev.target.closest('button[data-ps]'); if (!b || !compCtx.esAdmin) return;
+    const a = b.dataset.ps, ei = +b.dataset.e, j = +b.dataset.j, id = compCtx.usuario;
+    const repintar = () => renderizarComputosYPena(id, compCtx.d, true);
+    if (a === 'editar') { presEdit = ei; repintar(); return; }
+    if (a === 'cancelar') { presEdit = null; repintar(); return; }
+    const exp = compCtx.d.expedientes[ei], p = presDe(exp);
+
+    if (a === 'guardar') {
+        const f = b.closest('.pres-form'), val = s => f.querySelector(s).value.trim();
+        const cada = parseInt(val('.ps-cada'), 10) || 0, unidad = val('.ps-unidad'), primera = val('.ps-primera');
+        const cantidad = Math.min(120, Math.max(1, parseInt(val('.ps-cant'), 10) || 12));
+        const pasadas = f.querySelector('.ps-pasadas').checked;
+        if ((cada > 0) !== !!primera) { alert('Para programar las fechas indique cada cuánto se presenta y la primera presentación.'); return; }
+        const cambio = cada !== (p.cada || 0) || primera !== (p.primera || '') || (cada && (unidad !== p.unidad || cantidad !== p.cantidad));
+        let fechas = p.fechas;
+        if (cada && (cambio || !fechas.length)) fechas = presGenerar(primera, cada, unidad, cantidad, fechas, pasadas);
+        else if (pasadas) fechas = fechas.map(x => (x.f < isoHoy() && (x.estado || 'Pendiente') === 'Pendiente') ? Object.assign({}, x, { estado: 'Cumplida' }) : x);
+        b.disabled = true; presEdit = null;
+        guardarExp(id, ei, {
+            enLibertad: 'si', tipoLibertad: val('.ps-tipo'), fechaLibertad: val('.ps-fecha-lib'), lugarPresentaciones: val('.ps-lugar'),
+            presentaciones: { condiciones: val('.ps-cond'), cada: cada, unidad: unidad, primera: primera, cantidad: cantidad, fechas: fechas }
+        }).then(ok => { if (!ok) { presEdit = ei; b.disabled = false; } });
+        return;
+    }
+
+    const fechas = p.fechas.slice();
+    if (a === 'cumplida' || a === 'falta' || a === 'pendiente') fechas[j] = Object.assign({}, fechas[j], { estado: a === 'cumplida' ? 'Cumplida' : (a === 'falta' ? 'No cumplida' : 'Pendiente') });
+    else if (a === 'borrar') { if (!confirm('¿Quitar la presentación del ' + fmtFechaPr(fechas[j].f) + '?')) return; fechas.splice(j, 1); }
+    else if (a === 'agregar') {
+        const f = b.parentElement.querySelector('.ps-nueva').value;
+        if (!f) { alert('Elija la fecha que desea agregar.'); return; }
+        if (fechas.some(x => x.f === f)) { alert('Esa fecha ya está en la lista.'); return; }
+        fechas.push({ f: f, estado: 'Pendiente' });
+    } else if (a === 'mas') {
+        const ultima = fechas[fechas.length - 1].f;
+        for (let n = 1; n <= 6; n++) fechas.push({ f: presFecha(ultima, p.cada, p.unidad, n), estado: 'Pendiente' });
+    }
+    guardarExp(id, ei, { presentaciones: Object.assign({}, p, { fechas: presOrdenar(fechas) }) });
+}
+
+// Cambiar la fecha de una presentación específica
+function presChange(ev) {
+    const t = ev.target; if (!t.classList.contains('ps-mover') || !compCtx.esAdmin) return;
+    const ei = +t.dataset.e, p = presDe(compCtx.d.expedientes[ei]), f = t.value;
+    if (!/^20\d\d-\d\d-\d\d$/.test(f) || f === t.defaultValue) return;
+    const j = p.fechas.findIndex(x => x.f === t.defaultValue); if (j < 0) return;
+    if (p.fechas.some(x => x.f === f)) { alert('Esa fecha ya está en la lista.'); t.value = t.defaultValue; return; }
+    const fechas = p.fechas.slice(); fechas[j] = Object.assign({}, fechas[j], { f: f });
+    guardarExp(compCtx.usuario, ei, { presentaciones: Object.assign({}, p, { fechas: presOrdenar(fechas) }) });
+}
+(function () {
+    const c = document.getElementById('contenido-computos'); if (!c) return;
+    c.addEventListener('click', presClick);
+    // Se guarda al salir del campo, para poder escribir la fecha sin que se redibuje a mitad
+    c.addEventListener('focusout', presChange);
+})();
+
+/* ===================== ESTADÍSTICAS DE CASOS ===================== */
+const FASES_PENAL = ['Preparatoria', 'Intermedia', 'Juicio', 'Ejecución'];
+const FASE_PENAL_INFO = { 'Preparatoria': 'Sin acusación', 'Intermedia': 'Con acusación fiscal', 'Juicio': 'Apertura a juicio', 'Ejecución': 'Cumpliendo pena' };
+let estSel = '';
+
+function estCasos() {
+    const out = [];
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id]; if (!agEsCuentaCaso(id, c)) return;
+        agArr(c.expedientes).forEach((e, i) => {
+            if (!e) return;
+            const penal = esPenal(e);
+            // Se descartan los bloques vacíos que quedan de cuentas sin datos de expediente
+            if (penal && !e.numExpediente && !e.delito && !e.tipoTribunal && !agArr(e.fechasDetencion).some(f => f && f.inicio)) return;
+            const tipo = penal ? '' : ((e.tipoJuicio === 'Otro' && e.tipoOtro) ? e.tipoOtro : (e.tipoJuicio || 'Sin tipo definido'));
+            out.push({ id: id, i: i, exp: e, nombre: c.nombreCliente || id, materia: penal ? 'Penal' : e.materia, tipo: tipo, fase: penal ? (e.fase || 'Preparatoria') : (e.faseCivil || FASES_CIVIL[0]) });
+        });
+    });
+    return out;
+}
+
+function estLista(lista) {
+    return '<div class="est-lista">' + lista.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(x => {
+        const fases = x.materia === 'Penal' ? FASES_PENAL : FASES_CIVIL;
+        return '<div class="est-caso"><div><b>' + esc(x.nombre) + '</b><small>Exp. ' + esc(x.exp.numExpediente || 'Sin número') + (x.exp.tipoTribunal ? ' · ' + esc(x.exp.tipoTribunal) : '') + '</small></div>' +
+            '<div class="pres-dos"><select data-id="' + esc(x.id) + '" data-i="' + x.i + '" data-campo="' + (x.materia === 'Penal' ? 'fase' : 'faseCivil') + '" aria-label="Etapa">' +
+            fases.map(f => '<option' + (f === x.fase ? ' selected' : '') + '>' + esc(f) + '</option>').join('') +
+            '</select><button type="button" class="btn-secundario" data-abrir="' + esc(x.id) + '">📂 Abrir</button></div></div>';
+    }).join('') + '</div>';
+}
+function estKpi(clave, n, titulo, sub) {
+    return '<button type="button" class="vis-kpi est-kpi' + (estSel === clave ? ' on' : '') + '" data-sel="' + esc(clave) + '"><b>' + n + '</b><small>' + esc(titulo) + (sub ? '<br>' + esc(sub) : '') + '</small></button>';
+}
+
+function renderEstadisticas() {
+    const box = document.getElementById('est-contenido'); if (!box) return;
+    const todos = estCasos();
+    const penal = todos.filter(x => x.materia === 'Penal'), otros = todos.filter(x => x.materia !== 'Penal');
+    let h = '<div class="vis-grid3"><div class="vis-kpi"><b>' + todos.length + '</b><small>Casos en total</small></div><div class="vis-kpi"><b>' + penal.length + '</b><small>Penales</small></div><div class="vis-kpi"><b>' + otros.length + '</b><small>No penales</small></div></div>';
+
+    h += '<div class="info-bloque"><h5 class="est-h">⚖️ Área Penal (' + penal.length + ')</h5><div class="vis-grid">' +
+        FASES_PENAL.map(f => estKpi('p|' + f, penal.filter(x => x.fase === f).length, f, FASE_PENAL_INFO[f])).join('') + '</div>';
+    const libres = penal.filter(x => x.exp.enLibertad === 'si');
+    h += '<div class="vis-grid">' + estKpi('libres', libres.length, 'En libertad o con medida', 'Incluidos en las etapas de arriba') + '</div>';
+    if (estSel === 'libres') h += estLista(libres);
+    else if (estSel.indexOf('p|') === 0) { const l = penal.filter(x => x.fase === estSel.slice(2)); h += l.length ? estLista(l) : '<div class="ex-nota">No hay casos en esta etapa.</div>'; }
+    h += '</div>';
+
+    // Civil siempre aparece; las demás materias solo si tienen casos
+    const orden = MATERIAS.filter(m => m !== 'Penal');
+    otros.forEach(x => { if (orden.indexOf(x.materia) < 0) orden.push(x.materia); });
+    orden.forEach(m => {
+        const l = otros.filter(x => x.materia === m);
+        if (!l.length && m !== 'Civil') return;
+        h += '<div class="info-bloque"><h5 class="est-h">' + (m.indexOf('Protección') === 0 ? '🛡️' : '📘') + ' Área ' + esc(m) + ' (' + l.length + ')</h5>';
+        if (!l.length) h += '<div class="ex-nota">No hay procedimientos registrados.</div>';
+        const tipos = {}; l.forEach(x => { (tipos[x.tipo] = tipos[x.tipo] || []).push(x); });
+        Object.keys(tipos).sort((a, b) => tipos[b].length - tipos[a].length || a.localeCompare(b, 'es')).forEach(t => {
+            const clave = 'c|' + m + '|' + t;
+            h += '<button type="button" class="est-tipo' + (estSel === clave ? ' on' : '') + '" data-sel="' + esc(clave) + '"><span>' + esc(t) + '</span><b>' + tipos[t].length + '</b></button>';
+            if (estSel === clave) h += estLista(tipos[t]);
+        });
+        h += '</div>';
+    });
+    box.innerHTML = h;
+}
+
+(function () {
+    const t = document.getElementById('tab-estadisticas'); if (!t) return;
+    t.addEventListener('click', ev => {
+        const s = ev.target.closest('[data-sel]');
+        if (s) { estSel = estSel === s.dataset.sel ? '' : s.dataset.sel; renderEstadisticas(); return; }
+        const a = ev.target.closest('[data-abrir]');
+        if (a) {
+            try { seleccionarClienteBuscador(a.dataset.abrir); } catch (e) { }
+            cambiarPestaña({ currentTarget: document.getElementById('btn-tab-info') }, 'tab-info');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
+    t.addEventListener('change', ev => {
+        const s = ev.target.closest('select[data-campo]'); if (!s) return;
+        const cambios = {}; cambios[s.dataset.campo] = s.value;
+        guardarExp(s.dataset.id, +s.dataset.i, cambios).then(renderEstadisticas);
+    });
+})();
 </script>
 
 </body>
