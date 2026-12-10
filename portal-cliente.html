@@ -1721,15 +1721,69 @@ function agregarOtraFechaDetencion(btn) {
         btn.disabled = false;
     }
 
+    // Cambia el usuario de una ficha ya existente: crea el nuevo acceso, traslada todos los datos y retira el anterior
+    async function cambiarNombreUsuario(anterior, nuevo, clave, rol) {
+        if (/[.#$\[\]\/]/.test(nuevo)) { alert('El usuario no puede tener puntos ni los símbolos # $ [ ] /.'); return false; }
+        if (emailDeUsuario(anterior) === emailDeUsuario(nuevo)) {
+            alert('“' + anterior + '” y “' + nuevo + '” son el mismo usuario para el sistema (solo cambian mayúsculas, acentos o símbolos). Elija uno distinto.'); return false;
+        }
+        if (!confirm('Va a cambiar el usuario “' + anterior + '” por “' + nuevo + '”.\n\nEs la MISMA ficha: se conservan expedientes, pagos y documentos. El usuario anterior dejará de funcionar.\n\n¿Continuar?\n(Si quería registrar un cliente nuevo, cancele y use ➕ Nuevo).')) return false;
+        let paso = 'leer la ficha';
+        try {
+            const datos = (await db.ref('portal_independiente/' + anterior).once('value')).val();
+            if (!datos) { alert('No se encontró la ficha “' + anterior + '”.'); return false; }
+            const ocupada = c => !!c && !!(c.expedientes || c.extras || c.cedulaCliente || c.telCliente || c.prospecto || c.equipoId || c.rol === 'abogado' || c.rol === 'admin');
+            const parecidos = [nuevo].concat(clientesIndice.map(c => c.id).filter(id => id !== anterior && id !== nuevo && emailDeUsuario(id) === emailDeUsuario(nuevo)));
+            for (const id of parecidos) {
+                if (id === ADMIN_TEMPORAL_USER || ocupada((await db.ref('portal_independiente/' + id).once('value')).val())) {
+                    alert('El usuario “' + id + '” ya existe y tiene información. Elija otro, o elimine primero esa ficha si es un duplicado que no necesita.'); return false;
+                }
+            }
+            if (!clave) {
+                const g = (await db.ref('config_iuris/claves/' + anterior).once('value')).val();
+                clave = (g && g.clave) || '';
+            }
+            if (clave.length < 6) { alert('Escriba la contraseña (mínimo 6 caracteres) para el usuario nuevo.'); return false; }
+            paso = 'crear el acceso nuevo';
+            if (!(await asegurarCuentaAuth(nuevo, clave, datos.rol || rol, datos.nombreCliente))) return false;
+            paso = 'trasladar los datos';
+            const copia = Object.assign({}, datos, { usuario: nuevo });
+            delete copia.uid;
+            await db.ref('portal_independiente/' + nuevo).update(copia);
+            document.getElementById('select-cargar-cliente').value = nuevo;
+            document.getElementById('adm-clave').value = clave;
+            paso = 'retirar el usuario anterior';
+            if (datos.rol === 'abogado') {
+                const eq = (await db.ref('config_iuris/abogados').once('value')).val() || {};
+                await Promise.all(Object.keys(eq).filter(k => eq[k] && eq[k].usuarioPortal === anterior).map(k => db.ref('config_iuris/abogados/' + k).update({ usuarioPortal: nuevo })));
+            }
+            await llamar('eliminarUsuario', { usuario: anterior });
+            await db.ref('portal_independiente/' + anterior).remove();
+            await db.ref('config_iuris/claves/' + anterior).remove().catch(() => { });
+            return true;
+        } catch (e) {
+            alert('No se pudo ' + paso + ': ' + ((e && e.message) || e) + (paso === 'retirar el usuario anterior' ? '\n\nLos datos ya están en “' + nuevo + '”. Elimine la cuenta “' + anterior + '” desde la lista de cuentas.' : '\n\nLa ficha “' + anterior + '” sigue intacta.'));
+            return false;
+        }
+    }
+
     async function guardarExpedienteCompleto() {
         const usuario = document.getElementById('adm-usuario').value.trim();
-        const clave = document.getElementById('adm-clave').value.trim();
+        let clave = document.getElementById('adm-clave').value.trim();
         const rol = document.getElementById('adm-rol').value;
 
         if (!usuario) {
             alert("Por favor, complete al menos el usuario.");
             return;
         }
+        const anterior = document.getElementById('select-cargar-cliente').value;
+        const renombrar = !!anterior && anterior !== usuario && anterior !== ADMIN_TEMPORAL_USER;
+        if (renombrar) {
+            if (clave && clave.length < 6) { alert("La contraseña debe tener al menos 6 caracteres."); return; }
+            if (!(await cambiarNombreUsuario(anterior, usuario, clave, rol))) return;
+            clave = document.getElementById('adm-clave').value.trim();
+        }
+
         let existeCuenta = false;
         try { existeCuenta = (await db.ref('portal_independiente/' + usuario + '/uid').once('value')).exists(); } catch (e) { }
         if (!clave && !existeCuenta) { alert("Para una cuenta nueva escriba la contraseña (mínimo 6 caracteres)."); return; }
@@ -1855,6 +1909,7 @@ function agregarOtraFechaDetencion(btn) {
                 ? "Se guardó el expediente, pero NO la Condición ni el seguimiento del prospecto:\n" + falloCond + "\n\nSi dice permission_denied: en Firebase → Realtime Database → Reglas debe permitirse escribir 'condicion' y 'prospecto' dentro de portal_independiente/{usuario}."
                 : "¡Expediente guardado / actualizado y sincronizado exitosamente!");
             cargarListaCuentasAdmin();
+            if (renombrar) seleccionarClienteBuscador(usuario);
         }).catch(error => {
             alert("Error al guardar: " + error.message);
         });
@@ -1944,6 +1999,12 @@ function agregarOtraFechaDetencion(btn) {
         renderizarInformacionGeneral(usuario, datos, esAdmin);
         renderizarComputosYPena(usuario, datos, esAdmin);
         renderizarMonitoreoPruebasTab3(datos, esAdmin, usuario);
+        // El cliente recibe al momento los pagos y demás registros que se carguen mientras tiene el portal abierto
+        if (!esAdmin) db.ref('portal_independiente/' + usuario + '/extras').on('value', snap => {
+            if (exState.usuario !== usuario || exState.esAdmin) return;
+            exState.datos.extras = snap.val() || {};
+            pintarExtras();
+        });
         
         // Carga automática del historial en la tercera pestaña basada en el usuario/cliente ingresado
         let idCasoBusqueda = "";
@@ -4574,9 +4635,19 @@ function htmlContacto() {
 function htmlSaldo(vis, esAdmin) {
     const lista = vis.filter(x => x.visible !== false), hoy = isoHoy();
     const caja = (fondo, borde, h) => '<div style="background:' + fondo + ';border:1px solid ' + borde + ';border-radius:10px;padding:12px;margin:4px 0 10px">' + h + '</div>';
-    if (!lista.length) return esAdmin ? '' : caja('#eceff1', '#cfd8dc', 'Todavía no hay pagos publicados en su portal. Para confirmar su saldo, escriba a su abogado.');
+    // Para el administrador: en qué cuenta están guardados estos pagos
+    let cuenta = '';
+    if (esAdmin) {
+        const d = exState.datos || {}, ced = String(d.cedulaCliente || '').replace(/\D/g, ''), nom = normTxt(d.nombreCliente || '');
+        const otras = clientesIndice.filter(c => c.id !== exState.usuario && c.rol !== 'abogado' && c.rol !== 'admin' &&
+            ((ced && String(c.cedula).replace(/\D/g, '') === ced) || (nom && normTxt(c.nombre) === nom))).map(c => c.id);
+        cuenta = caja('#e3f2fd', '#90caf9', 'Estos pagos están en la cuenta <b>' + esc(exState.usuario) + '</b>. El cliente debe entrar con ese usuario para verlos.' +
+            (d.uid ? '' : '<br><b style="color:#c62828">⚠️ Esta ficha no tiene registrada una cuenta de acceso.</b>') +
+            (otras.length ? '<br><b style="color:#c62828">⚠️ Hay otra ficha del mismo cliente: ' + esc(otras.join(', ')) + '</b>' : ''));
+    }
+    if (!lista.length) return esAdmin ? cuenta : caja('#eceff1', '#cfd8dc', 'Todavía no hay pagos publicados en su portal. Para confirmar su saldo, escriba a su abogado.<br><small>Su usuario: ' + esc(exState.usuario) + '</small>');
     const pend = lista.filter(x => x.estado !== 'Pagado');
-    if (!pend.length) return caja('#e8f5e9', '#a5d6a7', '✅ <b>No tiene pagos pendientes registrados.</b>');
+    if (!pend.length) return cuenta + caja('#e8f5e9', '#a5d6a7', '✅ <b>No tiene pagos pendientes registrados.</b>');
     const total = {}, vencido = {};
     pend.forEach(x => {
         const m = x.moneda || 'USD';
@@ -4584,7 +4655,7 @@ function htmlSaldo(vis, esAdmin) {
         if (x.fecha && x.fecha < hoy) vencido[m] = (vencido[m] || 0) + (+x.monto || 0);
     });
     const txt = o => Object.keys(o).map(m => fmtMonto(o[m]) + ' ' + esc(m)).join(' + ');
-    return caja('#fff3e0', '#ffcc80', '<small>' + (esAdmin ? 'El cliente ve que debe' : 'Usted debe') + '</small><div style="font-size:1.5em;font-weight:800;color:#bf360c">' + txt(total) + '</div>' +
+    return cuenta + caja('#fff3e0', '#ffcc80', '<small>' + (esAdmin ? 'El cliente ve que debe' : 'Usted debe') + '</small><div style="font-size:1.5em;font-weight:800;color:#bf360c">' + txt(total) + '</div>' +
         (Object.keys(vencido).length ? '<div style="color:#c62828;font-weight:700">⚠️ De esto, ya vencido: ' + txt(vencido) + '</div>' : ''));
 }
 
