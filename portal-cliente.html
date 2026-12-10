@@ -1471,11 +1471,17 @@ function agregarOtraFechaDetencion(btn) {
                     <div style="background: #fff3e0; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #ffe0b2;">
                         <h6 style="margin:0 0 8px 0; color:#e65100;">⚙️ Panel de Control y Beneficios (Pestaña 2)</h6>
 
-                        <label style="font-size:0.8em; font-weight:bold; color:#444;">¿Cliente en libertad o medida cautelar?</label>
+                        <label style="font-size:0.8em; font-weight:bold; color:#444;">Estatus del cliente:</label>
                         <select class="input-field exp-en-libertad" onchange="toggleCamposLibertad(this)">
-                            <option value="no" ${datos.enLibertad === 'no' ? 'selected' : ''}>No (Privado de libertad)</option>
-                            <option value="si" ${datos.enLibertad === 'si' ? 'selected' : ''}>Sí (Goza de medida / libertad)</option>
+                            <option value="no" ${datos.enLibertad === 'no' ? 'selected' : ''}>🔒 Privado de libertad</option>
+                            <option value="si" ${datos.enLibertad === 'si' ? 'selected' : ''}>⚖️ En libertad: cautelar o bajo medida</option>
+                            <option value="evadido" ${datos.enLibertad === 'evadido' ? 'selected' : ''}>🚨 Evadido de la justicia</option>
                         </select>
+
+                        <div class="bloque-evasion" style="display: ${datos.enLibertad === 'evadido' ? 'block' : 'none'};">
+                            <label style="font-size:0.8em; font-weight:bold; color:#c62828;">Fecha de la evasión (obligatoria; el tiempo preso se cuenta hasta ese día):</label>
+                            <input type="date" class="input-field exp-fecha-evasion" value="${datos.fechaEvasion || ''}">
+                        </div>
 
                         <div class="bloque-libertad-opciones" style="display: ${datos.enLibertad === 'si' ? 'block' : 'none'};">
                             <label style="font-size:0.8em; font-weight:bold; color:#444;">Fecha de Libertad / Otorgamiento de Medida:</label>
@@ -1514,6 +1520,8 @@ function agregarOtraFechaDetencion(btn) {
         const card = select.closest('.expediente-card');
         const bloque = card.querySelector('.bloque-libertad-opciones');
         bloque.style.display = select.value === 'si' ? 'block' : 'none';
+        const evasion = card.querySelector('.bloque-evasion');
+        if (evasion) evasion.style.display = select.value === 'evadido' ? 'block' : 'none';
     }
 
     function cargarClienteEnFormulario() {
@@ -1735,6 +1743,13 @@ function agregarOtraFechaDetencion(btn) {
         const tarjetasExp = document.querySelectorAll('.expediente-card');
 
         for (const card of tarjetasExp) {
+            const est = card.querySelector('.exp-en-libertad'), mat = card.querySelector('.exp-materia');
+            if (est && est.value === 'evadido' && (!mat || mat.value === 'Penal') && !card.querySelector('.exp-fecha-evasion').value) {
+                alert('Indique la fecha de la evasión para guardar el estatus “Evadido de la justicia”.'); return;
+            }
+        }
+
+        for (const card of tarjetasExp) {
             const fechasDetencion = [];
             card.querySelectorAll('.fecha-det-item').forEach(item => {
                 fechasDetencion.push({
@@ -1801,6 +1816,7 @@ function agregarOtraFechaDetencion(btn) {
                 pruebasJuicio: pruebasJuicio,
                 presentaciones: JSON.parse(card.dataset.presentaciones || 'null'),
                 enLibertad: card.querySelector('.exp-en-libertad').value,
+                fechaEvasion: card.querySelector('.exp-fecha-evasion').value,
                 fechaLibertad: card.querySelector('.exp-fecha-libertad').value,
                 tipoLibertad: card.querySelector('.exp-tipo-libertad').value,
                 lugarPresentaciones: card.querySelector('.exp-lugar-presentaciones').value,
@@ -2015,6 +2031,16 @@ function agregarOtraFechaDetencion(btn) {
     }
 
           // Función corregida para cálculo exacto de años, meses y días entre dos fechas
+    function textoEstatus(exp) {
+        if (exp.enLibertad === 'evadido') return '🚨 Evadido de la justicia' + (exp.fechaEvasion ? ' (desde el ' + fmtFechaPr(exp.fechaEvasion) + ')' : '');
+        return exp.enLibertad === 'si' ? '⚖️ En libertad: cautelar o bajo medida' : '🔒 Privado de libertad';
+    }
+    // Si está evadido, el tiempo de detención no puede pasar del día de la evasión
+    function finDeTramo(exp, tramo) {
+        const ev = exp.enLibertad === 'evadido' ? exp.fechaEvasion : '';
+        return ev && tramo.inicio <= ev && (!tramo.fin || tramo.fin > ev) ? ev : tramo.fin;
+    }
+
     function calcularDiferenciaFechas(fechaInicioStr, fechaFinStr) {
         if (!fechaInicioStr) return { anos: 0, meses: 0, dias: 0, diasTotales: 0 };
         
@@ -2151,6 +2177,7 @@ function agregarOtraFechaDetencion(btn) {
                         <p><b>Nro. Expediente Judicial:</b> ${esc(exp.numExpediente) || 'No especificado'}</p>
                         <p><b>Nro. Ministerio Público:</b> ${esc(exp.numFiscalia) || 'No especificado'}</p>
                         <p><b>Nro. Carcelario:</b> ${esc(exp.numCarcelario) || 'No aplica'}</p>
+                        <p><b>Estatus:</b> <span style="font-weight:bold; color:${exp.enLibertad === 'evadido' ? '#c62828' : 'var(--secondary)'};">${textoEstatus(exp)}</span></p>
                         <p><b>Centro de Reclusión Actual:</b> <span style="color:var(--secondary); font-weight:bold;">${esc(centroDeExp(exp, d)) || 'No especificado'}</span></p>
                         <p><b>Fiscalía Nº:</b> ${esc(exp.numFis) || 'No especificada'}</p>
                         <p><b>Nombre del Fiscal:</b> ${esc(exp.nombreFiscal) || 'No especificado'}</p>
@@ -2257,14 +2284,18 @@ function agregarOtraFechaDetencion(btn) {
         if (exp.fechasDetencion && exp.fechasDetencion.length > 0) {
             primerInicioDetencion = exp.fechasDetencion[0].inicio;
             exp.fechasDetencion.forEach((tramo, tIdx) => {
-                const resTramo = calcularDiferenciaFechas(tramo.inicio, tramo.fin);
+                const finTramo = finDeTramo(exp, tramo);
+                const resTramo = calcularDiferenciaFechas(tramo.inicio, finTramo);
                 diasTotalesPrivacion += resTramo.diasTotales;
-                desgloseDetencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Tramo ${tIdx + 1}: ${fmtFechaPr(tramo.inicio) || 'N/D'} al ${fmtFechaPr(tramo.fin) || 'Presente'} (${resTramo.anos}a, ${resTramo.meses}m, ${resTramo.dias}d)</p>`;
+                desgloseDetencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Tramo ${tIdx + 1}: ${fmtFechaPr(tramo.inicio) || 'N/D'} al ${fmtFechaPr(finTramo) || 'Presente'} (${resTramo.anos}a, ${resTramo.meses}m, ${resTramo.dias}d)</p>`;
             });
         }
         
         // Aquí se pasa la fecha de inicio del tramo para asegurar que use el calendario real
-        const tiempoPrivacionFisicaFormateado = convertirDiasAñosMesesDias(diasTotalesPrivacion, primerInicioDetencion, null);
+        const evadido = exp.enLibertad === 'evadido';
+        const tramos = exp.fechasDetencion || [];
+        const tiempoPrivacionFisicaFormateado = !evadido ? convertirDiasAñosMesesDias(diasTotalesPrivacion, primerInicioDetencion, null)
+            : (tramos.length === 1 ? convertirDiasAñosMesesDias(diasTotalesPrivacion, primerInicioDetencion, finDeTramo(exp, tramos[0])) : convertirDiasAñosMesesDias(diasTotalesPrivacion));
 
 
             let tiempoJuicioFormateado = "No aplica / No registrada";
@@ -2359,9 +2390,15 @@ function agregarOtraFechaDetencion(btn) {
                 beneficiosHTML += `</div>`;
             }
 
+            if (evadido) {
+                const aviso = '<p style="margin-top:10px; padding:10px; background:#ffebee; border:1px solid #ef9a9a; border-radius:6px; color:#b71c1c;"><b>🚨 Evadido de la justicia:</b> las fechas de cumplimiento y de beneficios quedan suspendidas.</p>';
+                infoEjecucionHTML = aviso; beneficiosHTML = '';
+            }
+
             html += `
                 <div class="info-bloque" style="border-left-color: var(--secondary);">
                     <h5 style="margin:0 0 8px 0; color:var(--primary);">Causa / Expediente #${idx + 1} - (${exp.numExpediente || 'Sin Nro'})</h5>
+                    <p><b>Estatus:</b> ${textoEstatus(exp)}</p>
                     <p><b>Fase Procesal:</b> <span style="color:var(--secondary); font-weight:bold;">${exp.fase || 'Preparatoria'}</span></p>
                     <p><b>Fechas y Tramos de Detención:</b></p>
                     ${desgloseDetencionesHTML}
@@ -3638,7 +3675,7 @@ const EX_SECC = {
                 return '<div class="pr-barra"><div class="pr-bt"><span>Pagado (' + esc(m) + ')</span><span>' + fmtMonto(g[m].pag) + ' de ' + fmtMonto(t) + ' · <b>' + pc + '%</b></span></div><div class="pr-pista"><div class="pr-fill g" style="width:' + pc + '%"></div></div></div>';
             }).join('');
             const pen = vis.filter(x => x.estado !== 'Pagado' && x.fecha).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))[0];
-            if (pen) h += '<p class="ex-prox2">Próxima cuota: <b>' + fmtMonto(pen.monto) + ' ' + esc(pen.moneda || 'USD') + '</b> · ' + esc(fmtFechaPr(pen.fecha)) + ' (' + esc(textoDias(diasHasta(pen.fecha))) + ')</p>';
+            if (pen) h += '<p class="ex-prox2">' + (pen.fecha < isoHoy() ? 'Cuota vencida' : 'Próxima cuota') + ': <b>' + fmtMonto(pen.monto) + ' ' + esc(pen.moneda || 'USD') + '</b> · ' + esc(fmtFechaPr(pen.fecha)) + ' (' + esc(textoDias(diasHasta(pen.fecha))) + ')</p>';
             return h;
         },
         tarjeta: h => {
@@ -4533,9 +4570,27 @@ function htmlContacto() {
 }
 
 /* ---------- Pintado de secciones ---------- */
+// Total que el cliente debe, por moneda (solo cuenta los pagos que él puede ver)
+function htmlSaldo(vis, esAdmin) {
+    const lista = vis.filter(x => x.visible !== false), hoy = isoHoy();
+    const caja = (fondo, borde, h) => '<div style="background:' + fondo + ';border:1px solid ' + borde + ';border-radius:10px;padding:12px;margin:4px 0 10px">' + h + '</div>';
+    if (!lista.length) return esAdmin ? '' : caja('#eceff1', '#cfd8dc', 'Todavía no hay pagos publicados en su portal. Para confirmar su saldo, escriba a su abogado.');
+    const pend = lista.filter(x => x.estado !== 'Pagado');
+    if (!pend.length) return caja('#e8f5e9', '#a5d6a7', '✅ <b>No tiene pagos pendientes registrados.</b>');
+    const total = {}, vencido = {};
+    pend.forEach(x => {
+        const m = x.moneda || 'USD';
+        total[m] = (total[m] || 0) + (+x.monto || 0);
+        if (x.fecha && x.fecha < hoy) vencido[m] = (vencido[m] || 0) + (+x.monto || 0);
+    });
+    const txt = o => Object.keys(o).map(m => fmtMonto(o[m]) + ' ' + esc(m)).join(' + ');
+    return caja('#fff3e0', '#ffcc80', '<small>' + (esAdmin ? 'El cliente ve que debe' : 'Usted debe') + '</small><div style="font-size:1.5em;font-weight:800;color:#bf360c">' + txt(total) + '</div>' +
+        (Object.keys(vencido).length ? '<div style="color:#c62828;font-weight:700">⚠️ De esto, ya vencido: ' + txt(vencido) + '</div>' : ''));
+}
+
 function envolverEx(c, key, cuerpo, n) {
     if (c.acordeon) {
-        const abierto = exAbiertos[key] || (exEdit && exEdit.s === key);
+        const abierto = exAbiertos[key] || (exEdit && exEdit.s === key) || (key === 'honorarios' && !exState.esAdmin && exAbiertos[key] === undefined);
         return '<details class="acordeon" data-s="' + key + '"' + (abierto ? ' open' : '') + '><summary>' + c.titulo + (n ? ' (' + n + ')' : '') + '</summary><div class="acordeon-body">' + cuerpo + '</div></details>';
     }
     return '<section class="ex-sec"><h5 class="ex-h">' + c.titulo + '</h5>' + cuerpo + '</section>';
@@ -4564,11 +4619,11 @@ function htmlSeccion(key) {
     const indexed = getLista(key).map((it, i) => Object.assign({ _i: i }, it));
     const vis = (esAdmin || c.global ? indexed : indexed.filter(it => it.visible !== false));
     if (c.orden) vis.sort(c.orden);
-    if (!esAdmin && !vis.length) return '';
+    if (!esAdmin && !vis.length && key !== 'honorarios') return '';
     const nuevo = esAdmin && exEdit && exEdit.s === key && exEdit.i === -1;
-    let cuerpo = c.resumen ? c.resumen(vis) : '';
+    let cuerpo = (key === 'honorarios' ? htmlSaldo(vis, esAdmin) : '') + (c.resumen ? c.resumen(vis) : '');
     if (nuevo) cuerpo += formEx(key, -1, {});
-    if (!vis.length && !nuevo) cuerpo += '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">' + c.vacio + '</div>';
+    if (!vis.length && !nuevo && (esAdmin || key !== 'honorarios')) cuerpo += '<div class="pr-vacio" style="box-shadow:none;margin:8px 0">' + c.vacio + '</div>';
     vis.forEach(it => {
         if (esAdmin && exEdit && exEdit.s === key && exEdit.i === it._i) cuerpo += formEx(key, it._i, it);
         else cuerpo += tarjetaEx(key, it, esAdmin);
@@ -4609,9 +4664,9 @@ function htmlConfigCivil() {
 function pintarExtras() {
     const tiene = !!exState.usuario;
     const poner = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
-    poner('ex-info', tiene ? htmlProximaAudiencia() + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlFicha('poder') + htmlFicha('familia') + htmlContacto() : '');
+    poner('ex-info', tiene ? htmlProximaAudiencia() + (exState.esAdmin ? '' : htmlSeccion('honorarios')) + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlFicha('poder') + htmlFicha('familia') + htmlContacto() : '');
     poner('ex-seg-top', tiene ? htmlSeccion('plazos') + htmlSeccion('notificaciones') + htmlSeccion('incidencias') + htmlSeccion('medidas') : '');
-    poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + htmlSeccion('honorarios') + htmlSeccion('bienes') + htmlFicha('visitas') : '') + htmlSeccion('glosario') + htmlSeccion('glosarioCivil'));
+    poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + (exState.esAdmin ? htmlSeccion('honorarios') : '') + htmlSeccion('bienes') + htmlFicha('visitas') : '') + htmlSeccion('glosario') + htmlSeccion('glosarioCivil'));
     poner('ex-computos', tiene ? htmlSeccion('lapsos') + htmlSeccion('requisitos') + htmlConfigCivil() : '');
 }
 
@@ -5434,6 +5489,7 @@ function htmlPresForm(exp, ei) {
 }
 
 function htmlPresentaciones(exp, ei, esAdmin) {
+    if (exp.enLibertad === 'evadido') return '';
     const libre = exp.enLibertad === 'si';
     if (!libre && !esAdmin) return '';
     if (!libre) return presEdit === ei ? htmlPresForm(exp, ei) :
@@ -5613,7 +5669,10 @@ function renderEstadisticas() {
         FASES_PENAL.map(f => estKpi('p|' + f, penal.filter(x => x.fase === f).length, f, FASE_PENAL_INFO[f])).join('') + '</div>';
     const libres = penal.filter(x => x.exp.enLibertad === 'si');
     h += '<div class="vis-grid">' + estKpi('libres', libres.length, 'En libertad o con medida', 'Incluidos en las etapas de arriba') + '</div>';
+    const evadidos = penal.filter(x => x.exp.enLibertad === 'evadido');
+    h += '<div class="vis-grid">' + estKpi('evadidos', evadidos.length, 'Evadidos de la justicia', 'Incluidos en las etapas de arriba') + '</div>';
     if (estSel === 'libres') h += estLista(libres);
+    else if (estSel === 'evadidos') h += evadidos.length ? estLista(evadidos) : '<div class="ex-nota">No hay casos con este estatus.</div>';
     else if (estSel.indexOf('p|') === 0) { const l = penal.filter(x => x.fase === estSel.slice(2)); h += l.length ? estLista(l) : '<div class="ex-nota">No hay casos en esta etapa.</div>'; }
     h += '</div>';
 
