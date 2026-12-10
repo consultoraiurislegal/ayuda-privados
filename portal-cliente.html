@@ -446,6 +446,114 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 body.con-wa-fijo{padding-bottom:84px}
 .pro-lista-meta{display:block;color:#607d8b}
 </style>
+<style>
+.fdma{display:flex;align-items:stretch;gap:4px;width:100%;box-sizing:border-box;position:relative}
+.fdma > input.fdma-txt{flex:1 1 auto;min-width:7.5em;margin:0;width:100%;box-sizing:border-box;border:1px solid #cfd8dc;border-radius:8px;padding:9px;font:inherit;font-size:16px;background:#fff}
+.fdma > input.fdma-txt.input-field{padding:12px}
+.fdma > .fdma-cal{flex:0 0 38px;position:relative;display:flex;align-items:center;justify-content:center;border:1px solid #cfd8dc;border-radius:8px;background:#fff;cursor:pointer;overflow:hidden}
+.fdma > .fdma-cal > input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0;cursor:pointer}
+.fdma > .fdma-cal > input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.fdma.input-field{padding:0;border:0;background:none;margin-bottom:12px}
+.pr-form .fdma{margin-top:3px}
+.ag-nav .fdma{flex:1 1 auto}
+.pres-fila .fdma{width:11.5em}
+.pres-fila .fdma > input.fdma-txt{padding:5px}
+.imprimiendo #pdf-computos .fdma.pres-admin{display:none!important}
+</style>
+<script>
+/* ===== Fechas en formato dd/mm/aaaa =====
+   El selector nativo muestra la fecha según el idioma del teléfono o la PC. Por eso cada
+   <input type="date"> se acompaña de una casilla dd/mm/aaaa y un botón de calendario.
+   El input original sigue guardando AAAA-MM-DD, así que los datos no cambian. */
+function isoADmy(t) { return String(t == null ? '' : t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1'); }
+function dmyAIso(t) { return String(t == null ? '' : t).replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (m, d, mes, a) => a + '-' + mes.padStart(2, '0') + '-' + d.padStart(2, '0')); }
+// Devuelve AAAA-MM-DD, '' si está vacío, o null si la fecha no es válida
+function leerFecha(t) {
+    t = String(t || '').trim();
+    if (!t) return '';
+    const m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(t) || /^(\d{2})(\d{2})(\d{4})$/.exec(t);
+    if (!m) return null;
+    const d = +m[1], mes = +m[2], a = +m[3], x = new Date(a, mes - 1, d);
+    if (a < 1900 || x.getFullYear() !== a || x.getMonth() !== mes - 1 || x.getDate() !== d) return null;
+    return a + '-' + String(mes).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+(function () {
+    const nativo = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    function mejorar(el) {
+        if (el.dataset.fdma) return;
+        el.dataset.fdma = '1';
+        const caja = document.createElement('span'), txt = document.createElement('input'), cal = document.createElement('span');
+        caja.className = 'fdma' + (el.classList.contains('input-field') ? ' input-field' : '') + (el.classList.contains('pres-admin') ? ' pres-admin' : '');
+        caja.style.cssText = el.style.cssText;
+        txt.type = 'text'; txt.className = 'fdma-txt' + (el.classList.contains('input-field') ? ' input-field' : '');
+        txt.placeholder = 'dd/mm/aaaa'; txt.maxLength = 10; txt.inputMode = 'numeric'; txt.autocomplete = 'off';
+        txt.setAttribute('aria-label', 'Fecha (dd/mm/aaaa)');
+        txt.disabled = el.disabled; txt.readOnly = el.readOnly;
+        cal.className = 'fdma-cal'; cal.textContent = '📅'; cal.title = 'Abrir calendario';
+        el.parentNode.insertBefore(caja, el);
+        cal.appendChild(el); caja.appendChild(txt); caja.appendChild(cal);
+        el.tabIndex = -1;
+
+        const pintar = () => { txt.value = isoADmy(nativo.get.call(el)); txt.style.borderColor = ''; };
+        // Si el programa cambia el valor, la casilla visible se actualiza sola
+        Object.defineProperty(el, 'value', { configurable: true, get: () => nativo.get.call(el), set: v => { nativo.set.call(el, v); pintar(); } });
+        pintar();
+
+        const avisar = tipo => el.dispatchEvent(new Event(tipo, { bubbles: true }));
+        const guardar = iso => {
+            if (iso === nativo.get.call(el)) return;
+            nativo.set.call(el, iso); avisar('input'); avisar('change');
+        };
+        txt.addEventListener('input', ev => {
+            ev.stopPropagation();
+            let v = txt.value.replace(/[^\d\/\-.]/g, '');
+            const borrando = String(ev.inputType || '').indexOf('delete') === 0;
+            if (!borrando && txt.selectionStart === txt.value.length) {
+                if (/^\d{3,}$/.test(v)) v = v.slice(0, 2) + '/' + v.slice(2);
+                v = v.replace(/^(\d{1,2}\/\d{2})(\d+)$/, '$1/$2');
+                if (/^\d{2}$/.test(v) || /^\d{1,2}\/\d{2}$/.test(v)) v += '/';
+            }
+            if (v !== txt.value) txt.value = v;
+            txt.style.borderColor = '';
+            const iso = v.length === 10 ? leerFecha(v) : null;
+            if (iso) guardar(iso);
+        });
+        txt.addEventListener('change', ev => ev.stopPropagation());
+        const confirmar = () => {
+            const iso = leerFecha(txt.value);
+            if (iso === null) {
+                const mala = txt.value; pintar(); txt.style.borderColor = '#c62828';
+                alert('La fecha “' + mala + '” no es válida. Escríbala como dd/mm/aaaa, por ejemplo 15/12/2026.');
+                return;
+            }
+            guardar(iso); pintar();
+        };
+        txt.addEventListener('keydown', ev => { if (ev.key === 'Enter') confirmar(); });
+        caja.addEventListener('focusout', ev => {
+            if (ev.target === el) return;
+            ev.stopPropagation();
+            if (caja.contains(ev.relatedTarget)) return;
+            if (ev.target === txt) confirmar();
+            if (el.isConnected) avisar('focusout');
+        });
+        el.addEventListener('click', () => { try { if (el.showPicker) el.showPicker(); } catch (e) { } });
+        el.addEventListener('change', () => {
+            pintar();
+            if (document.activeElement !== txt && document.activeElement !== el) avisar('focusout');
+        });
+    }
+    function revisar(raiz) {
+        if (raiz.nodeType !== 1) return;
+        if (raiz.matches('input[type=date]')) mejorar(raiz);
+        raiz.querySelectorAll('input[type=date]').forEach(mejorar);
+    }
+    function iniciar() {
+        revisar(document.body);
+        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(revisar))).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+</script>
 </head>
 <body>
 
@@ -2071,7 +2179,7 @@ function agregarOtraFechaDetencion(btn) {
                 <p><b>Teléfono:</b> ${esc(d.telCliente) || 'No especificado'}</p>
                 
                 <p><b>Abogado Asignado:</b> ${esc(d.abogadoAsignado) || 'No especificado'}</p>
-                <p><b>Fecha de Recepción del Caso:</b> ${esc(d.fechaRecepcion) || 'No especificada'}</p>
+                <p><b>Fecha de Recepción del Caso:</b> ${esc(fmtFechaPr(d.fechaRecepcion)) || 'No especificada'}</p>
             </div>
 
             ${(hayPenal || hayFam) ? `
@@ -2151,7 +2259,7 @@ function agregarOtraFechaDetencion(btn) {
             exp.fechasDetencion.forEach((tramo, tIdx) => {
                 const resTramo = calcularDiferenciaFechas(tramo.inicio, tramo.fin);
                 diasTotalesPrivacion += resTramo.diasTotales;
-                desgloseDetencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Tramo ${tIdx + 1}: ${tramo.inicio || 'N/D'} al ${tramo.fin || 'Presente'} (${resTramo.anos}a, ${resTramo.meses}m, ${resTramo.dias}d)</p>`;
+                desgloseDetencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Tramo ${tIdx + 1}: ${fmtFechaPr(tramo.inicio) || 'N/D'} al ${fmtFechaPr(tramo.fin) || 'Presente'} (${resTramo.anos}a, ${resTramo.meses}m, ${resTramo.dias}d)</p>`;
             });
         }
         
@@ -2168,7 +2276,7 @@ function agregarOtraFechaDetencion(btn) {
             let infoActoConclusivo = "";
             if (['Preparatoria', 'Intermedia', 'Juicio'].includes(exp.fase) && exp.fPresentacion) {
                 const fecha45 = sumarDiasAFecha(exp.fPresentacion, 45);
-                infoActoConclusivo = `<p><b>Fecha límite 45 días (Acto Conclusivo):</b> <span style="color:var(--secondary); font-weight:bold;">${fecha45}</span> (Calculado desde audiencia de presentación: ${exp.fPresentacion})</p>`;
+                infoActoConclusivo = `<p><b>Fecha límite 45 días (Acto Conclusivo):</b> <span style="color:var(--secondary); font-weight:bold;">${fecha45}</span> (Calculado desde audiencia de presentación: ${fmtFechaPr(exp.fPresentacion)})</p>`;
             }
 
             let infoEjecucionHTML = "";
@@ -2179,7 +2287,7 @@ function agregarOtraFechaDetencion(btn) {
                 exp.redenciones.forEach((r, rIdx) => {
                     const rDias = (r.anos || 0) * 365 + (r.meses || 0) * 30 + (r.dias || 0);
                     totalRedencionDias += rDias;
-                    listadoRedencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Redención #${rIdx + 1}: ${r.anos || 0}a, ${r.meses || 0}m, ${r.dias || 0}d (Decretada el: ${r.fecha || 'N/D'})</p>`;
+                    listadoRedencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Redención #${rIdx + 1}: ${r.anos || 0}a, ${r.meses || 0}m, ${r.dias || 0}d (Decretada el: ${fmtFechaPr(r.fecha) || 'N/D'})</p>`;
                 });
             }
             const totalRedencionFormateado = convertirDiasAñosMesesDias(totalRedencionDias);
@@ -2400,7 +2508,7 @@ function notificarLoginTelegram(usuario) {
     const btn = document.getElementById('btn-guardar-imagen-nota');
 
     const abogadoActual = document.getElementById('adm-abogado') ? document.getElementById('adm-abogado').value : "Dr. Charles Reyes";
-    const fechaActual = new Date().toLocaleString();
+    const fechaActual = new Date().toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
 
     // Permitir guardar nota sin archivo, o archivo con/sin nota
     if (!archivo && !textoNota) {
@@ -2535,7 +2643,7 @@ function prepararEdicionNota(idCaso, keyNota, textoUrlEncoded) {
     if (nuevoTexto !== null && nuevoTexto.trim() !== "") {
         db.ref('seguimiento_casos/' + kfb(idCaso) + '/notas_historial/' + keyNota).update({
             texto: nuevoTexto.trim(),
-            fechaModificacion: new Date().toLocaleString()
+            fechaModificacion: new Date().toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
         }).then(() => {
             alert("Nota actualizada correctamente.");
             cargarHistorialNotas(idCaso);
@@ -2638,7 +2746,7 @@ function cqVistas() { try { return JSON.parse(localStorage.getItem('cq_vistas') 
 function cqMarcarVista(cid, ts) { const v = cqVistas(); v[cid] = Math.max(Date.now(), ts || 0); try { localStorage.setItem('cq_vistas', JSON.stringify(v)); } catch (e) { } }
 function cqNoLeida(cid, r) { return r.ultimoEmisor === 'Familiar' && (r.ultimoTs || 0) > (cqVistas()[cid] || 0); }
 function cqVisible(r) { return cqYo.admin || (r.abogadoUsuario && r.abogadoUsuario === cqYo.usuario); }
-function cqHora(ts) { return ts ? new Date(ts).toLocaleString('es-VE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
+function cqHora(ts) { return ts ? new Date(ts).toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; }
 
 function equipoLista() {
     const l = [{ id: 'yo', nombre: DUENO_NOMBRE + ' (yo)', telefono: DUENO_TEL, telegramChatId: TG_DUENO, usuarioPortal: 'admin' }];
@@ -2847,7 +2955,7 @@ function pintarCabecera() {
 function pintarMensaje(d) {
     const cli = d.emisor === 'Familiar';
     const b = document.createElement('div'); b.className = 'cq-b' + (cli ? '' : ' yo');
-    const s = document.createElement('small'); s.textContent = (cli ? 'Cliente' : (d.emisor || 'Abogado')) + (d.fecha ? ' · ' + d.fecha : ''); b.appendChild(s);
+    const s = document.createElement('small'); s.textContent = (cli ? 'Cliente' : (d.emisor || 'Abogado')) + (d.ts ? ' · ' + cqHora(d.ts) : (d.fecha ? ' · ' + d.fecha : '')); b.appendChild(s);
     const c = String(d.contenido || '');
     if (d.tipo === 'audio' && c.startsWith('data:audio/')) { const a = document.createElement('audio'); a.controls = true; a.src = c; b.appendChild(a); }
     else if (d.tipo === 'imagen' && c.startsWith('data:image/')) { const i = document.createElement('img'); i.src = c; b.appendChild(i); }
@@ -3389,7 +3497,7 @@ function hoyLocal() { const d = new Date(); return new Date(d.getFullYear(), d.g
 function parseFechaEx(f) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
 function diasHasta(f) { const x = parseFechaEx(f); return x ? Math.round((x - hoyLocal()) / 86400000) : null; }
 function textoDias(n) { if (n === null) return ''; if (n === 0) return 'Hoy'; if (n === 1) return 'Mañana'; if (n === -1) return 'Ayer'; return n > 1 ? 'En ' + n + ' días' : 'Hace ' + (-n) + ' días'; }
-function fechaLarga(f) { const x = parseFechaEx(f); return x ? x.toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : (f || ''); }
+function fechaLarga(f) { const x = parseFechaEx(f); return x ? x.toLocaleDateString('es-VE', { weekday: 'long' }) + ', ' + fmtFechaPr(f) : (f || ''); }
 function fmtMonto(n) { return (Number(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function enlaceSeguro(u) { return typeof u === 'string' && /^https:\/\//.test(u); }
 function btnArchivo(u, et) { return enlaceSeguro(u) ? '<a class="pr-pdf" target="_blank" rel="noopener noreferrer" href="' + esc(u) + '">' + et + '</a>' : ''; }
@@ -3618,7 +3726,7 @@ const DIAS_SEMANA = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie']
 // Convierte un texto con fechas AAAA-MM-DD (sueltas o en rangos "AAAA-MM-DD a AAAA-MM-DD") en un conjunto de fechas
 function expandirFechas(txt) {
     const set = new Set();
-    let t = String(txt || '');
+    let t = dmyAIso(txt);
     t = t.replace(/(\d{4}-\d{2}-\d{2})\s*(?:a|al|hasta)\s*(\d{4}-\d{2}-\d{2})/gi, (m, a, b) => {
         let f = a, g = 0;
         while (f <= b && g < 800) { set.add(f); f = isoSumar(f, 1); g++; }
@@ -3953,11 +4061,11 @@ EX_SECC.lapsos = {
 EX_FICHAS.sindespacho = {
     global: true, ficha: true, soloAdmin: true, acordeon: true, cont: 'ex-computos', titulo: '📆 Días sin despacho (calendario de los tribunales)',
     campos: [
-        { k: 'general', l: 'Días sin despacho para todos los tribunales (feriados, vacaciones judiciales…). Una fecha por línea, formato AAAA-MM-DD', t: 'area' },
-        { k: 'porTribunal', l: 'Días sin despacho de un tribunal. Una línea por tribunal: Nombre del tribunal: AAAA-MM-DD, AAAA-MM-DD', t: 'area' }
+        { k: 'general', l: 'Días sin despacho para todos los tribunales (feriados, vacaciones judiciales…). Una fecha por línea, formato dd/mm/aaaa', t: 'area', fechas: 1 },
+        { k: 'porTribunal', l: 'Días sin despacho de un tribunal. Una línea por tribunal: Nombre del tribunal: dd/mm/aaaa, dd/mm/aaaa', t: 'area', fechas: 1 }
     ],
     tarjeta: f => {
-        const n1 = (String(f.general || '').match(/\d{4}-\d{2}-\d{2}/g) || []).length;
+        const n1 = (dmyAIso(f.general).match(/\d{4}-\d{2}-\d{2}/g) || []).length;
         const n2 = String(f.porTribunal || '').split('\n').filter(x => x.indexOf(':') > 0).length;
         return '<div class="ex-fila">Fechas generales cargadas: <b>' + n1 + '</b></div><div class="ex-fila">Tribunales con fechas propias: <b>' + n2 + '</b></div>' +
             '<p class="ex-nota">Después de cambiar esta lista, use “🔄 Recalcular lapsos” en cada cliente para actualizar sus vencimientos.</p>';
@@ -4516,7 +4624,7 @@ function formEx(key, i, it) {
         const v = it[f.k] != null ? it[f.k] : '';
         h += '<label>' + esc(f.l) + (f.req ? ' *' : '') + '</label>';
         if (f.t === 'sel') h += '<select data-k="' + f.k + '">' + (f.oFn ? f.oFn() : f.o).map(o => '<option' + ((v || (f.oFn ? f.oFn() : f.o)[0]) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
-        else if (f.t === 'area') h += '<textarea data-k="' + f.k + '">' + esc(v) + '</textarea>';
+        else if (f.t === 'area') h += '<textarea data-k="' + f.k + '">' + esc(f.fechas ? isoADmy(v) : v) + '</textarea>';
         else if (f.t === 'file') h += '<input type="file" data-k="' + f.k + '" accept="application/pdf,image/*">' + (it.url ? '<small>Ya tiene un archivo; si sube otro, lo reemplaza.</small>' : '');
         else h += '<input type="' + (f.t || 'text') + '" data-k="' + f.k + '"' + (f.t === 'number' ? ' step="0.01" min="0"' : '') + (f.lista ? ' list="dl-' + f.lista + '" autocomplete="off"' : '') + ' value="' + esc(v) + '">';
     });
@@ -4545,7 +4653,7 @@ async function guardarEx(form, btn) {
     for (const f of c.campos) {
         const el = form.querySelector('[data-k="' + f.k + '"]'); if (!el) continue;
         if (f.t === 'file') { campoArchivo = el; continue; }
-        const val = (el.value || '').trim();
+        const val = f.fechas ? dmyAIso((el.value || '').trim()) : (el.value || '').trim();
         if (f.req && !val) { alert('Complete: ' + f.l); return; }
         item[f.k] = f.t === 'number' ? (parseFloat(val) || 0) : val;
     }
@@ -5047,10 +5155,10 @@ function agClick(ev) {
     }
     if (a === 'pro-hecho' || a === 'pro-mover') {
         const p = ((agendaCuentas[id] || {}).prospecto) || {}, hecho = a === 'pro-hecho';
-        const r = prompt(hecho ? 'Contacto registrado. ¿Cuándo volver a contactarlo? (AAAA-MM-DD). Déjelo vacío si no habrá otro contacto:' : 'Nueva fecha para recontactarlo (AAAA-MM-DD):', hecho ? '' : (p.recontactar || ''));
+        const r = prompt(hecho ? 'Contacto registrado. ¿Cuándo volver a contactarlo? (dd/mm/aaaa). Déjelo vacío si no habrá otro contacto:' : 'Nueva fecha para recontactarlo (dd/mm/aaaa):', hecho ? '' : fmtFechaPr(p.recontactar));
         if (r === null) return;
-        const f = r.trim();
-        if (f !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(f)) { alert('Use el formato AAAA-MM-DD, por ejemplo 2026-12-15.'); return; }
+        const f = leerFecha(r);
+        if (f === null) { alert('Use el formato dd/mm/aaaa, por ejemplo 15/12/2026.'); return; }
         if (!hecho && !f) { alert('Escriba una fecha.'); return; }
         const upd = { recontactar: f || null }; if (hecho) upd.ultimoContacto = isoHoy();
         db.ref('portal_independiente/' + id + '/prospecto').update(upd).then(() => avisoRapido('✅ Seguimiento del prospecto actualizado')).catch(e => alert('No se pudo guardar: ' + e.message));
@@ -5081,10 +5189,10 @@ function agClick(ev) {
     if (a === 'mover') {
         const esAud = k === 'audiencias';
         const actual = (agArr(((agendaCuentas[id] || {}).extras || {})[k])[i] || {})[k === 'lapsos' ? 'vence' : 'fecha'] || '';
-        const r = prompt(k === 'lapsos' ? 'Nueva fecha de vencimiento (AAAA-MM-DD):' : esAud ? 'Nueva fecha de la audiencia (AAAA-MM-DD):' : 'Nueva fecha de ejecución (AAAA-MM-DD). Déjela vacía para quitar la fecha:', actual);
+        const r = prompt(k === 'lapsos' ? 'Nueva fecha de vencimiento (dd/mm/aaaa):' : esAud ? 'Nueva fecha de la audiencia (dd/mm/aaaa):' : 'Nueva fecha de ejecución (dd/mm/aaaa). Déjela vacía para quitar la fecha:', fmtFechaPr(actual));
         if (r === null) return;
-        const f = r.trim();
-        if (f !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(f)) { alert('Use el formato AAAA-MM-DD, por ejemplo 2026-12-15.'); return; }
+        const f = leerFecha(r);
+        if (f === null) { alert('Use el formato dd/mm/aaaa, por ejemplo 15/12/2026.'); return; }
         if ((esAud || k === 'lapsos') && !f) { alert('La audiencia necesita una fecha.'); return; }
         agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], k === 'lapsos' ? { vence: f, venceManual: f } : { fecha: f }, esAud ? { estado: 'Pendiente' } : {}); });
     }
@@ -5121,7 +5229,7 @@ function fmtDur(s) {
     if (m < 60) return m + ' min' + (r ? ' ' + r + ' s' : '');
     return Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
 }
-function fmtFH(ts) { return new Date(ts).toLocaleString('es-VE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }); }
+function fmtFH(ts) { return new Date(ts).toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); }
 function fmtHM(ts) { return new Date(ts).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); }
 function claveDia(ts) { return new Date(ts - 4 * 3600 * 1000).toISOString().slice(0, 10); }
 
@@ -5197,7 +5305,7 @@ function renderAnalitica() {
         h += '<div class="vis-sub">Visitas por hora (hoy)</div><div class="vis-horas">' + hs.map((n, i) => '<i title="' + i + ':00 · ' + n + '" style="height:' + Math.round(n * 100 / mx) + '%"></i>').join('') + '</div><div class="vis-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>';
     } else {
         const dias = {}; ses.forEach(x => { dias[x.dia] = (dias[x.dia] || 0) + 1; });
-        h += '<div class="vis-sub">Visitas por día</div><div class="vis-dias">' + Object.keys(dias).sort().reverse().map(d => '<span><b>' + dias[d] + '</b> · ' + esc(d.slice(8) + '/' + d.slice(5, 7)) + '</span>').join('') + '</div>';
+        h += '<div class="vis-sub">Visitas por día</div><div class="vis-dias">' + Object.keys(dias).sort().reverse().map(d => '<span><b>' + dias[d] + '</b> · ' + esc(d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4)) + '</span>').join('') + '</div>';
     }
 
     h += '<div class="vis-sub">Detalle de cada visita <small style="font-weight:400">(toque una fila para ver todos sus eventos)</small></div>';
@@ -5240,7 +5348,7 @@ let visitaKey = null, visitaTabs = {}, visitaDur = 0, visitaTimer = null;
 function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {
     if (visitaKey) return;
     const timestamp = Date.now();
-    const fechaHoraActual = new Date().toLocaleString("es-ES", { timeZone: "America/Caracas", dateStyle: "short", timeStyle: "medium" });
+    const fechaHoraActual = new Date().toLocaleString("es-ES", { timeZone: "America/Caracas", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const r = db.ref('visitas').push({ usuario: usuarioId, nombre: nombreCliente || "Administrador", rol: rolUsuario, fechaHora: fechaHoraActual, timestamp: timestamp, dur: 0, last: timestamp });
     visitaKey = r.key;
     iniciarCronometroVisita();
