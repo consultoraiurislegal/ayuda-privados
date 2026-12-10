@@ -569,6 +569,42 @@ body.con-wa-fijo{padding-bottom:84px}
         <!-- PESTAÑA 1: INFORMACIÓN GENERAL -->
         <div id="tab-info" class="tab-content active">
             <h4 style="color:var(--primary); margin-top:0;">📋 Información General del Caso</h4>
+            <div id="aviso-dia-juez" style="display:none; max-width:420px; margin:0 auto 14px; border-radius:12px; overflow:hidden; box-shadow:0 4px 16px rgba(15,27,61,.3); background:#fff;"><svg style="display:block;width:100%;height:auto;border-radius:12px 12px 0 0" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Día Nacional del Juez, 11 de diciembre. Consultora Iuris">
+  <defs>
+    <linearGradient id="jfondoP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2a5c"/><stop offset="1" stop-color="#0f1b3d"/></linearGradient>
+    <linearGradient id="joroP" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="400" y2="400"><stop offset="0" stop-color="#ecd089"/><stop offset="1" stop-color="#b8924a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#jfondoP)"/>
+  <path d="M-10 40 C80 0 190 74 410 18 L410 44 C200 104 90 30 -10 70 Z" fill="#fcd116"/>
+  <path d="M-10 70 C90 34 200 104 410 48 L410 70 C210 128 100 62 -10 94 Z" fill="#1f4fb4"/>
+  <path d="M-10 94 C100 66 210 128 410 74 L410 92 C220 148 110 92 -10 116 Z" fill="#cf142b"/>
+  <text x="24" y="198" font-family="Georgia,'Times New Roman',serif" font-size="68" font-weight="700" fill="#fff">11</text>
+  <text x="26" y="222" font-family="Georgia,'Times New Roman',serif" font-size="15" letter-spacing="4" fill="#ecd089">DICIEMBRE</text>
+  <text x="150" y="168" font-family="Georgia,'Times New Roman',serif" font-size="21" font-weight="700" letter-spacing="1" fill="#fff">DÍA NACIONAL</text>
+  <text x="150" y="204" font-family="Georgia,'Times New Roman',serif" font-size="33" font-weight="700" fill="#ecd089">DEL JUEZ</text>
+  <line x1="150" y1="216" x2="376" y2="216" stroke="#b8924a" stroke-width="2"/>
+  <!-- balanza -->
+  <g stroke="#d9b968" stroke-width="4" stroke-linecap="round" fill="none">
+    <line x1="300" y1="262" x2="300" y2="346"/>
+    <line x1="250" y1="274" x2="350" y2="274"/>
+    <line x1="262" y1="274" x2="242" y2="316"/><line x1="262" y1="274" x2="282" y2="316"/>
+    <line x1="338" y1="274" x2="318" y2="316"/><line x1="338" y1="274" x2="358" y2="316"/>
+    <line x1="276" y1="346" x2="324" y2="346"/>
+  </g>
+  <circle cx="300" cy="258" r="7" fill="#d9b968"/>
+  <path d="M236 316 H288 Q286 334 262 336 Q238 334 236 316 Z" fill="url(#joroP)"/>
+  <path d="M312 316 H364 Q362 334 338 336 Q314 334 312 316 Z" fill="url(#joroP)"/>
+  <!-- mazo -->
+  <g transform="translate(108 290) rotate(-28)">
+    <rect x="-8" y="-6" width="16" height="78" rx="7" fill="url(#joroP)"/>
+    <rect x="-46" y="-52" width="92" height="46" rx="12" fill="url(#joroP)"/>
+    <rect x="-46" y="-38" width="92" height="5" fill="#0f1b3d" opacity=".25"/>
+    <rect x="-46" y="-23" width="92" height="5" fill="#0f1b3d" opacity=".25"/>
+  </g>
+  <ellipse cx="96" cy="348" rx="60" ry="11" fill="url(#joroP)"/>
+  <rect x="48" y="338" width="96" height="10" fill="url(#joroP)"/>
+  <text x="200" y="388" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="19" font-style="italic" letter-spacing="2" fill="#ecd089">Consultora Iuris</text>
+</svg><div style="padding:10px 14px; text-align:center; color:#0f1b3d;"><b>¡Feliz Día del Juez!</b><div style="margin-top:6px; background:#fff8e1; border:1px solid #ffe082; border-radius:8px; padding:7px 10px; color:#6d5a00; font-size:.92em;">📢 <b>Aviso:</b> el viernes 11 de diciembre no hay despacho.</div></div></div>
             <div id="ex-info"></div>
             <div id="contenido-info-general">
                 <p style="color:#777;">Cargando información del expediente...</p>
@@ -5738,6 +5774,16 @@ function estProspectosHtml() {
     return h + '</div>';
 }
 
+</script>
+
+<script>
+/* Aviso del Día del Juez: solo el 10 y 11 de diciembre de 2026 */
+(function () {
+    var h = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var f = h.getFullYear() + '-' + p(h.getMonth() + 1) + '-' + p(h.getDate());
+    var a = document.getElementById('aviso-dia-juez');
+    if (a && (f === '2026-12-10' || f === '2026-12-11')) a.style.display = '';
+})();
 </script>
 
 </body>

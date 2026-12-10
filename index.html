@@ -366,5 +366,79 @@ async function mic(){
   }catch(e){}
 })();
 </script>
+<!-- ===== Modal Día del Juez (solo el 10 y 11 de diciembre de 2026) =====
+     Pegar justo antes de </body> en index.html. Después del 11 puede dejarlo: no vuelve a salir. -->
+<style>
+#juez-modal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(8,14,34,.72)}
+#juez-modal.on{display:flex}
+#juez-modal .jm-caja{background:#fff;max-width:400px;width:100%;max-height:96vh;overflow:auto;border-radius:16px;box-shadow:0 12px 44px rgba(0,0,0,.5);text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#juez-modal .jm-img{display:block;width:100%;height:auto;border-radius:16px 16px 0 0}
+#juez-modal .jm-txt{padding:16px 20px 18px}
+#juez-modal h2{margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:1.3em;color:#0f1b3d}
+#juez-modal p{margin:6px 0;color:#37474f;font-size:.96em;line-height:1.5}
+#juez-modal .jm-aviso{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:8px 10px;font-size:.92em;color:#6d5a00;margin-top:10px}
+#juez-modal button{margin-top:14px;background:#0f1b3d;color:#fff;border:0;border-radius:10px;padding:11px 30px;font-weight:700;font-size:1em;cursor:pointer}
+</style>
+<div id="juez-modal" role="dialog" aria-modal="true" aria-labelledby="jm-titulo">
+  <div class="jm-caja">
+    <svg class="jm-img" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Día Nacional del Juez, 11 de diciembre. Consultora Iuris">
+  <defs>
+    <linearGradient id="jfondo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2a5c"/><stop offset="1" stop-color="#0f1b3d"/></linearGradient>
+    <linearGradient id="joro" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="400" y2="400"><stop offset="0" stop-color="#ecd089"/><stop offset="1" stop-color="#b8924a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#jfondo)"/>
+  <path d="M-10 40 C80 0 190 74 410 18 L410 44 C200 104 90 30 -10 70 Z" fill="#fcd116"/>
+  <path d="M-10 70 C90 34 200 104 410 48 L410 70 C210 128 100 62 -10 94 Z" fill="#1f4fb4"/>
+  <path d="M-10 94 C100 66 210 128 410 74 L410 92 C220 148 110 92 -10 116 Z" fill="#cf142b"/>
+  <text x="24" y="198" font-family="Georgia,'Times New Roman',serif" font-size="68" font-weight="700" fill="#fff">11</text>
+  <text x="26" y="222" font-family="Georgia,'Times New Roman',serif" font-size="15" letter-spacing="4" fill="#ecd089">DICIEMBRE</text>
+  <text x="150" y="168" font-family="Georgia,'Times New Roman',serif" font-size="21" font-weight="700" letter-spacing="1" fill="#fff">DÍA NACIONAL</text>
+  <text x="150" y="204" font-family="Georgia,'Times New Roman',serif" font-size="33" font-weight="700" fill="#ecd089">DEL JUEZ</text>
+  <line x1="150" y1="216" x2="376" y2="216" stroke="#b8924a" stroke-width="2"/>
+  <!-- balanza -->
+  <g stroke="#d9b968" stroke-width="4" stroke-linecap="round" fill="none">
+    <line x1="300" y1="262" x2="300" y2="346"/>
+    <line x1="250" y1="274" x2="350" y2="274"/>
+    <line x1="262" y1="274" x2="242" y2="316"/><line x1="262" y1="274" x2="282" y2="316"/>
+    <line x1="338" y1="274" x2="318" y2="316"/><line x1="338" y1="274" x2="358" y2="316"/>
+    <line x1="276" y1="346" x2="324" y2="346"/>
+  </g>
+  <circle cx="300" cy="258" r="7" fill="#d9b968"/>
+  <path d="M236 316 H288 Q286 334 262 336 Q238 334 236 316 Z" fill="url(#joro)"/>
+  <path d="M312 316 H364 Q362 334 338 336 Q314 334 312 316 Z" fill="url(#joro)"/>
+  <!-- mazo -->
+  <g transform="translate(108 290) rotate(-28)">
+    <rect x="-8" y="-6" width="16" height="78" rx="7" fill="url(#joro)"/>
+    <rect x="-46" y="-52" width="92" height="46" rx="12" fill="url(#joro)"/>
+    <rect x="-46" y="-38" width="92" height="5" fill="#0f1b3d" opacity=".25"/>
+    <rect x="-46" y="-23" width="92" height="5" fill="#0f1b3d" opacity=".25"/>
+  </g>
+  <ellipse cx="96" cy="348" rx="60" ry="11" fill="url(#joro)"/>
+  <rect x="48" y="338" width="96" height="10" fill="url(#joro)"/>
+  <text x="200" y="388" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="19" font-style="italic" letter-spacing="2" fill="#ecd089">Consultora Iuris</text>
+</svg>
+    <div class="jm-txt">
+      <h2 id="jm-titulo">¡Feliz Día del Juez!</h2>
+      <p>Felicitamos a todos los jueces y juezas de Venezuela en su día y reconocemos su labor en la administración de justicia.</p>
+      <p class="jm-aviso">📢 El viernes 11 de diciembre no hay despacho.</p>
+      <button type="button" id="jm-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var hoy = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  var f = hoy.getFullYear() + '-' + p(hoy.getMonth() + 1) + '-' + p(hoy.getDate());
+  if (f !== '2026-12-10' && f !== '2026-12-11') return;   // solo hoy y mañana
+  var m = document.getElementById('juez-modal'), clave = 'iuris_juez_' + f;
+  try { if (localStorage.getItem(clave)) return; } catch (e) { }   // una vez por día en cada dispositivo
+  function cerrar() { m.classList.remove('on'); try { localStorage.setItem(clave, '1'); } catch (e) { } }
+  document.getElementById('jm-cerrar').onclick = cerrar;
+  m.addEventListener('click', function (ev) { if (ev.target === m) cerrar(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrar(); });
+  m.classList.add('on');
+})();
+</script>
+
 </body>
 </html>
