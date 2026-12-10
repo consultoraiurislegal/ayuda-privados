@@ -415,6 +415,36 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .imprimiendo #pdf-computos .pres-admin{display:none!important}
 .imprimiendo #pdf-computos .pres-pdf{display:inline}
 .imprimiendo #pdf-computos .pres-lista{max-height:none;overflow:visible}
+
+/* ===================== CONDICIÓN: PROSPECTO / ACTIVO / ARCHIVADO ===================== */
+.cond-chip{display:inline-block;font-size:.72em;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.cond-pro{background:#fff8e1;color:#8d6e00;border:1px solid #ffe082}
+.cond-act{background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7}
+.cond-arc{background:#eceff1;color:#546e7a;border:1px solid #cfd8dc}
+.bus-item .cond-chip{margin-left:0;margin-right:6px}
+.pro-box{background:#fffde7;border:1px solid #ffe082;border-radius:10px;padding:12px;margin:4px 0 12px}
+.pro-box h6{margin:0 0 8px;color:#8d6e00;font-size:.95em}
+.pro-box label{font-size:.85em;font-weight:bold}
+.pro-fila{display:grid;grid-template-columns:1fr 110px;gap:8px}
+.pro-nota{font-size:.78em;color:#6d5a00;margin:-4px 0 10px}
+.ag-stats{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.ag-card.pro{border-left-color:#f9a825}
+/* Vista del prospecto */
+.tab-content.pros-bloq > *:not(.pros-lock){display:none!important}
+.pros-lock{background:#fff;border:1px dashed #f9a825;border-radius:12px;padding:16px;text-align:center}
+.pros-lock h5{margin:0 0 6px;color:#8d6e00;font-size:1.05em}
+.pros-lock p{margin:6px 0;font-size:.9em;color:#555}
+.pros-lock ul{list-style:none;padding:0;margin:10px 0;text-align:left;display:inline-block}
+.pros-lock li{padding:4px 0;font-size:.92em;color:#455a64}
+.pros-lock li::before{content:"🔒 "}
+.pros-lock li small{color:#f57f17;font-weight:700;margin-left:4px}
+.pros-wa-btn{display:block;background:#25d366;color:#fff!important;text-decoration:none;font-weight:700;border-radius:10px;padding:12px 14px;margin-top:10px;text-align:center}
+.pros-diag{white-space:pre-wrap;line-height:1.5}
+.pros-fecha{background:#e8eaf6;border-radius:10px;padding:10px 12px}
+.pros-fecha b{color:var(--primary)}
+#pros-wa-fijo{position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+body.con-wa-fijo{padding-bottom:84px}
+.pro-lista-meta{display:block;color:#607d8b}
 </style>
 </head>
 <body>
@@ -533,7 +563,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <button class="tab-btn" id="btn-tab-consultas" onclick="cambiarPestaña(event, 'tab-consultas')">💬 Consultas</button>
             <button class="tab-btn" id="btn-tab-moderacion" onclick="cambiarPestaña(event, 'tab-moderacion')">✅ Moderación</button>
             <button class="tab-btn" id="btn-tab-admin" onclick="cambiarPestaña(event, 'tab-admin')">🛠️ Admin</button>
-            <button class="tab-btn" id="btn-tab-estadisticas" onclick="cambiarPestaña(event, 'tab-estadisticas'); renderEstadisticas();">📈 Estadísticas</button>
+            <button class="tab-btn" id="btn-tab-estadisticas" onclick="cambiarPestaña(event, 'tab-estadisticas'); renderEstadisticas(); if (typeof cargarAnalitica === 'function') cargarAnalitica();">📈 Estadísticas</button>
         </div>
 
         <!-- PESTAÑA 1: INFORMACIÓN GENERAL -->
@@ -674,6 +704,20 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <h4 style="color:#6a1b9a; margin-top:0;">📈 Estadísticas de casos</h4>
             <p style="font-size:0.9em; color:#666;">Toque una cifra para ver los casos y cambiar su etapa.</p>
             <div id="est-contenido"></div>
+
+            <!-- USO DE LA APP (antes estaba en Admin) -->
+            <div class="seccion-form" style="background: #e8f5e9; border-color: #a5d6a7;">
+    <h5 style="color: #2e7d32;">📊 Uso de la app: visitas y actividad</h5>
+    <div class="vis-top">
+        <div class="cq-chips" id="vis-chips">
+            <button class="cq-chip on" data-v="index">🌐 Index (público)</button>
+            <button class="cq-chip" data-v="portal">👤 Portal (usuarios)</button>
+        </div>
+        <button class="cq-sonido" type="button" onclick="cargarAnalitica()" title="Actualizar">🔄</button>
+    </div>
+    <div id="vis-index"><em style="color:#666;">Cargando actividad del index...</em></div>
+    <div id="vis-portal" hidden><em style="color:#666;">Cargando visitas del portal...</em></div>
+</div>
         </div>
 
         <!-- PESTAÑA 4: PANEL DE ADMINISTRADOR -->
@@ -691,18 +735,7 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             </div>
 
   
-<div class="seccion-form" style="background: #e8f5e9; border-color: #a5d6a7;">
-    <h5 style="color: #2e7d32;">📊 Visitas y actividad</h5>
-    <div class="vis-top">
-        <div class="cq-chips" id="vis-chips">
-            <button class="cq-chip on" data-v="index">🌐 Index (público)</button>
-            <button class="cq-chip" data-v="portal">👤 Portal (usuarios)</button>
-        </div>
-        <button class="cq-sonido" type="button" onclick="cargarAnalitica()" title="Actualizar">🔄</button>
-    </div>
-    <div id="vis-index"><em style="color:#666;">Cargando actividad del index...</em></div>
-    <div id="vis-portal" hidden><em style="color:#666;">Cargando visitas del portal...</em></div>
-</div>
+
 
             
   <!-- Formulario simple para subir imagen individual y nota -->
@@ -758,6 +791,38 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             <!-- BLOQUE 2: DATOS GENERALES DEL CASO Y CLIENTE -->
             <div class="seccion-form" id="bloque-datos-cliente">
                 <h5>2. Datos Generales y del Cliente</h5>
+
+                <!-- CONDICIÓN DEL CLIENTE -->
+                <label style="font-size:0.85em; font-weight:bold;">Condición del cliente:</label>
+                <select id="adm-condicion" class="input-field" onchange="alternarCondicion()">
+                    <option value="activo">🟢 Cliente activo (pagó y llevamos el caso)</option>
+                    <option value="prospecto">🟡 Prospecto (investigó su caso, aún no paga)</option>
+                    <option value="archivado">⚪ Archivado (caso terminado o no siguió)</option>
+                </select>
+                <div id="bloque-prospecto" class="pro-box" style="display:none;">
+                    <h6>🎯 Seguimiento del prospecto</h6>
+                    <label>Fecha en que le presentó la información:</label>
+                    <input type="date" id="adm-pro-fecha" class="input-field" onchange="alternarCondicion()">
+                    <label>Monto propuesto:</label>
+                    <div class="pro-fila">
+                        <input type="number" id="adm-pro-monto" class="input-field" min="0" step="0.01" placeholder="Ej: 500">
+                        <select id="adm-pro-moneda" class="input-field"><option>USD</option><option>Bs</option></select>
+                    </div>
+                    <label>Volver a contactarlo el (aparece en su Agenda):</label>
+                    <input type="date" id="adm-pro-recontactar" class="input-field">
+                    <label>Resultado:</label>
+                    <select id="adm-pro-resultado" class="input-field">
+                        <option>Pendiente de respuesta</option>
+                        <option>En negociación</option>
+                        <option>Contrató</option>
+                        <option>No contrató</option>
+                    </select>
+                    <label>Diagnóstico breve (lo ve el prospecto):</label>
+                    <textarea id="adm-pro-diagnostico" class="input-field" style="height:90px; resize:vertical;" placeholder="Ej: Su caso está en etapa intermedia; hay elementos para solicitar una medida menos gravosa…"></textarea>
+                    <label>Notas internas (solo usted):</label>
+                    <textarea id="adm-pro-notas" class="input-field" style="height:60px; resize:vertical;" placeholder="Cómo lo conoció, objeciones, acuerdos…"></textarea>
+                    <div class="pro-nota">Al pasarlo a “Cliente activo” conserva su usuario, clave y expediente; el resultado queda en “Contrató”. Al archivarlo sin que haya contratado, queda en “No contrató”.</div>
+                </div>
                 
                 <label style="font-size:0.85em; font-weight:bold;">Fecha de Recepción del Caso (Contratación):</label>
                 <input type="date" id="adm-fecha-recepcion" class="input-field">
@@ -899,9 +964,14 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
             const datos = { usuario: usuario, rol: rol, nombre: nombre || usuario };
             if (clave) datos.clave = clave;
             await llamar('crearUsuario', datos);
+            // Contraseña visible para el admin: se guarda en una ruta de configuración (debe ser solo del admin en las reglas)
+            if (clave) { try { await db.ref('config_iuris/claves/' + usuario).set({ clave: clave, actualizada: Date.now() }); } catch (e2) { console.warn('No se pudo guardar la contraseña visible:', e2); } }
             return true;
         } catch (e) {
-            alert('No se pudo crear/actualizar la cuenta de acceso: ' + (e && e.message ? e.message : e));
+            const msg = (e && e.message) ? e.message : String(e);
+            // Al editar sin cambiar la contraseña, el servidor puede exigirla: los demás datos se guardan igual
+            if (!clave && /contrase/i.test(msg)) return true;
+            alert('No se pudo crear/actualizar la cuenta de acceso: ' + msg);
             return false;
         }
     }
@@ -1311,6 +1381,7 @@ function agregarOtraFechaDetencion(btn) {
         document.getElementById('adm-usuario').value = "";
         document.getElementById('adm-clave').value = "";
         document.getElementById('adm-rol').value = "cliente";
+        cargarCondicionForm({});
         document.getElementById('adm-fecha-recepcion').value = "";
         document.getElementById('adm-abogado').value = "Dr. Charles Reyes";
         document.getElementById('adm-nombre-cliente').value = "";
@@ -1341,6 +1412,12 @@ function agregarOtraFechaDetencion(btn) {
             document.getElementById('adm-usuario').value = d.usuario || usuarioSel;
             document.getElementById('adm-clave').value = "";
             document.getElementById('adm-clave').placeholder = "Dejar vacío para no cambiar la contraseña";
+            db.ref('config_iuris/claves/' + usuarioSel).once('value').then(s => {
+                const v = s.val(), e = document.getElementById('adm-clave');
+                if (!e || document.getElementById('adm-usuario').value !== (d.usuario || usuarioSel)) return;
+                if (v && v.clave) e.value = v.clave;
+                else e.placeholder = 'Sin contraseña guardada: escriba una nueva para registrarla';
+            }).catch(() => { });
             document.getElementById('adm-rol').value = d.rol || "cliente";
             alternarRolAdmin();
 
@@ -1362,6 +1439,7 @@ function agregarOtraFechaDetencion(btn) {
             document.getElementById('adm-cedula-cliente').value = d.cedulaCliente || "";
             document.getElementById('adm-dir-cliente').value = d.dirCliente || "";
             document.getElementById('adm-tel-cliente').value = d.telCliente || "";
+            cargarCondicionForm(d);
             
             
             // 3. Apoyo familiar
@@ -1389,7 +1467,7 @@ function agregarOtraFechaDetencion(btn) {
             const idCasoBusqueda = d.cedulaCliente ? d.cedulaCliente.trim() : (d.nombreCliente ? d.nombreCliente.trim() : usuarioSel);
             cargarHistorialNotas(idCasoBusqueda);
 
-            marcarClienteActivo(d.nombreCliente || usuarioSel);
+            marcarClienteActivo((d.nombreCliente || usuarioSel) + condEtiquetaTxt(d));
             avisoRapido('✅ Cliente cargado: ' + (d.nombreCliente || usuarioSel));
         } else {
             alert("No se encontraron los datos del cliente seleccionado.");
@@ -1591,6 +1669,7 @@ function agregarOtraFechaDetencion(btn) {
 
         if (!(await asegurarCuentaAuth(usuario, clave, rol, document.getElementById('adm-nombre-cliente').value.trim()))) return;
 
+        const condPro = leerCondicionForm(usuario);
         const payload = {
             usuario: usuario,
             rol: rol,
@@ -1607,9 +1686,14 @@ function agregarOtraFechaDetencion(btn) {
             expedientes: expedientes
         };
 
-        db.ref("portal_independiente/" + usuario).update(payload).then(() => {
+        db.ref("portal_independiente/" + usuario).update(payload).then(() =>
+            // La condición y el seguimiento del prospecto se guardan aparte: si Firebase los rechazara, el resto de los datos queda guardado igual
+            db.ref("portal_independiente/" + usuario).update({ condicion: condPro.condicion, prospecto: condPro.prospecto }).then(() => '', e => (e && e.message) || 'error desconocido')
+        ).then(falloCond => {
             tribGuardarCatalogo();
-            alert("¡Expediente guardado / actualizado y sincronizado exitosamente!");
+            alert(falloCond
+                ? "Se guardó el expediente, pero NO la Condición ni el seguimiento del prospecto:\n" + falloCond + "\n\nSi dice permission_denied: en Firebase → Realtime Database → Reglas debe permitirse escribir 'condicion' y 'prospecto' dentro de portal_independiente/{usuario}."
+                : "¡Expediente guardado / actualizado y sincronizado exitosamente!");
             cargarListaCuentasAdmin();
         }).catch(error => {
             alert("Error al guardar: " + error.message);
@@ -1694,6 +1778,9 @@ function agregarOtraFechaDetencion(btn) {
             mostrarBarraAdmin(false);
         }
 
+        const _cond = condDe(datos);
+        if (!esAdmin && _cond !== 'activo') { configurarVistaCondicion(usuario, datos, _cond); return; }
+
         renderizarInformacionGeneral(usuario, datos, esAdmin);
         renderizarComputosYPena(usuario, datos, esAdmin);
         renderizarMonitoreoPruebasTab3(datos, esAdmin, usuario);
@@ -1741,12 +1828,12 @@ function agregarOtraFechaDetencion(btn) {
                 
                 // Excluir al admin temporal de los selectores de clientes si se desea, o mantenerlo
                 if (id !== ADMIN_TEMPORAL_USER) {
-                    clientesIndice.push({ id: id, nombre: c.nombreCliente || '', cedula: c.cedulaCliente || '', rol: c.rol || '' });
+                    clientesIndice.push({ id: id, nombre: c.nombreCliente || '', cedula: c.cedulaCliente || '', rol: c.rol || '', condicion: condDe(c) });
                 }
 
                 contenedor.innerHTML += `
                     <div style="background:#f9f9f9; padding:8px; margin-bottom:6px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; border:1px solid #eee;">
-                        <div><b>Usuario:</b> ${id} - <small>${c.nombreCliente || 'Sin nombre'}</small><br><small style="color:var(--primary);">Rol: <b>${c.rol}</b></small></div>
+                        <div><b>Usuario:</b> ${id} - <small>${c.nombreCliente || 'Sin nombre'}</small><br><small style="color:var(--primary);">Rol: <b>${c.rol}</b></small>${(c.rol === 'abogado' || c.rol === 'admin') ? '' : condChipHtml(c)}</div>
                         <div>
                             <button onclick="cargarClienteDirecto('${id}')" style="background:var(--primary); color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-right:4px;" title="Cargar para editar">✏️ Editar</button>
                             <button onclick="eliminarCuenta('${id}')" style="background:var(--secondary); color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;" title="Eliminar">🗑️</button>
@@ -1769,6 +1856,7 @@ function agregarOtraFechaDetencion(btn) {
         if (confirm(`¿Está seguro de eliminar la cuenta ${id}?`)) {
             llamar('eliminarUsuario', { usuario: id }).catch(e => console.warn('No se pudo borrar el acceso:', e)).then(() => db.ref("portal_independiente/" + id).once("value")).then(snap => {
                 const era = snap.val() || {};
+                db.ref('config_iuris/claves/' + id).remove().catch(() => { });
                 return db.ref("portal_independiente/" + id).remove().then(async () => {
                     if (era.rol === 'abogado') {
                         try {
@@ -2989,7 +3077,7 @@ function sugerirClientes() {
     if (!top.length) { box.innerHTML = '<div class="bus-vacio">Sin resultados para “' + esc(q) + '”.</div>'; box.hidden = false; return; }
     box.innerHTML = top.map(c =>
         '<button type="button" class="bus-item" data-id="' + esc(c.id) + '"><b>' + esc(c.nombre || 'Sin nombre') + '</b><small>' +
-        esc(c.id) + (c.cedula ? ' · CI ' + esc(c.cedula) : '') + (c.rol === 'abogado' ? ' · abogado' : '') + '</small></button>'
+        esc(c.id) + (c.cedula ? ' · CI ' + esc(c.cedula) : '') + (c.rol === 'abogado' ? ' · abogado' : '') + ((c.rol === 'abogado' || c.rol === 'admin') ? '' : ' ' + condChipHtml(c)) + '</small></button>'
     ).join('') + (res.length > 8 ? '<div class="bus-mas">Mostrando 8 de ' + res.length + '. Escriba más letras para afinar.</div>' : '');
     box.hidden = false;
 }
@@ -4580,7 +4668,9 @@ function agMismoLugar(a, k) { const x = agKey(a); return !!x && !!k && (x === k 
 const AG_PRIO = { 'Urgente': 0, 'Alta': 1, 'Normal': 2 };
 
 const AG_GENERAL = 'Sin cliente (actividad general)';
-function agEsCuentaCaso(id, c) { return !!c && id !== ADMIN_TEMPORAL_USER && c.rol !== 'abogado' && c.rol !== 'admin'; }
+// Solo los clientes activos cuentan como casos del despacho (prospectos y archivados quedan aparte)
+function agEsCuentaCaso(id, c) { return !!c && id !== ADMIN_TEMPORAL_USER && c.rol !== 'abogado' && c.rol !== 'admin' && condDe(c) === 'activo'; }
+function agEsProspecto(id, c) { return !!c && id !== ADMIN_TEMPORAL_USER && c.rol !== 'abogado' && c.rol !== 'admin' && condDe(c) === 'prospecto'; }
 
 // Aplana audiencias y actividades de TODOS los clientes en una sola lista
 function agItems() {
@@ -4588,10 +4678,11 @@ function agItems() {
     Object.keys(agendaCuentas).forEach(id => {
         const c = agendaCuentas[id];
         const general = (id === ADMIN_TEMPORAL_USER && !!c);
-        if (!agEsCuentaCaso(id, c) && !general) return;
+        const pros = agEsProspecto(id, c);
+        if (!agEsCuentaCaso(id, c) && !general && !pros) return;
         const ex = c.extras || {}, nombre = general ? AG_GENERAL : (c.nombreCliente || id);
         const expN = agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ');
-        if (!general) agArr(ex.audiencias).forEach((a, i) => {
+        if (!general && !pros) agArr(ex.audiencias).forEach((a, i) => {
             if (!a) return;
             out.push({ t: 'aud', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'audiencias', i: i, titulo: a.tipo || 'Audiencia', fecha: a.fecha || '', hora: a.hora || '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.espera || '', extra: a.modalidad || '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
         });
@@ -4629,6 +4720,18 @@ function agItems() {
             });
         });
     });
+    // Prospectos: fecha para volver a contactarlos
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id]; if (!agEsProspecto(id, c)) return;
+        const p = c.prospecto || {};
+        if (!p.recontactar || p.resultado === 'Contrató' || p.resultado === 'No contrató') return;
+        const partes = [];
+        if (p.monto) partes.push('Propuesto: ' + p.moneda + ' ' + p.monto);
+        if (p.fechaPresentacion) partes.push('Se le presentó el ' + fmtFechaPr(p.fechaPresentacion));
+        if (p.resultado) partes.push(p.resultado);
+        if (p.ultimoContacto) partes.push('Último contacto: ' + fmtFechaPr(p.ultimoContacto));
+        out.push({ t: 'pro', id: id, nombre: c.nombreCliente || id, centro: '', exp: '', k: 'prospecto', i: 0, titulo: 'Recontactar prospecto', fecha: p.recontactar, hora: '', lugar: '', estado: 'Pendiente', nota: partes.join(' · ') });
+    });
     return out;
 }
 
@@ -4659,10 +4762,12 @@ function agDiaDatos(D) {
         .sort((a, b) => String(a.fecha || a.creada || '0000').localeCompare(String(b.fecha || b.creada || '0000')));
     const venc = D >= hoy ? items.filter(x => ((x.t === 'aud' && x.estado === 'Pendiente') || (x.t === 'lap' && x.estado !== 'Cumplido')) && x.fecha && x.fecha < D).sort(agOrdenar) : [];
     const lap = items.filter(x => x.t === 'lap' && x.fecha === D).sort(agOrdenarDia);
-    return { aud: aud, act: act, arr: arr, venc: venc, lap: lap };
+    const pro = items.filter(x => x.t === 'pro' && x.fecha && (x.fecha === D || (D >= hoy && x.fecha < D))).sort(agOrdenar);
+    return { aud: aud, act: act, arr: arr, venc: venc, lap: lap, pro: pro };
 }
 
 function agChipsItem(x, D) {
+    if (x.t === 'pro') { const n = diasHasta(x.fecha); return (n !== null && n < 0) ? chipEx('Atrasado', 'bad') : chipEx(textoDias(n), 'warn'); }
     if (x.t === 'lap') { if (x.estado === 'Cumplido') return chipEx('Cumplido', 'ok'); const n = diasHasta(x.fecha); return (n !== null && n < 0) ? chipEx('Vencido', 'bad') : chipEx(textoDias(n), 'warn'); }
     let c = '';
     if (x.t === 'aud') {
@@ -4686,9 +4791,9 @@ function agChipsItem(x, D) {
 function agCard(x, D, opts) {
     opts = opts || {};
     const cerrada = x.estado === 'Realizada' || x.estado === 'Cumplida' || x.estado === 'Cumplido';
-    const tarde = !cerrada && (((x.t === 'aud' || x.t === 'lap') && x.fecha && x.fecha < isoHoy()) || (x.t === 'act' && ((x.fecha && x.fecha < (D || isoHoy())) || (!x.fecha && x.creada && difDias(x.creada, D || isoHoy()) >= 3))));
+    const tarde = !cerrada && (((x.t === 'aud' || x.t === 'lap' || x.t === 'pro') && x.fecha && x.fecha < isoHoy()) || (x.t === 'act' && ((x.fecha && x.fecha < (D || isoHoy())) || (!x.fecha && x.creada && difDias(x.creada, D || isoHoy()) >= 3))));
     let h = '<article class="ag-card ' + x.t + (tarde ? ' late' : '') + (cerrada ? ' hecha' : '') + '">';
-    h += '<div class="ag-top"><b>' + (x.t === 'aud' ? '⚖️ ' : (x.t === 'lap' ? '⏳ ' : '🛠️ ')) + esc(x.titulo) + '</b><span>' + agChipsItem(x, D) + '</span></div>';
+    h += '<div class="ag-top"><b>' + (x.t === 'aud' ? '⚖️ ' : (x.t === 'lap' ? '⏳ ' : (x.t === 'pro' ? '📞 ' : '🛠️ '))) + esc(x.titulo) + '</b><span>' + agChipsItem(x, D) + '</span></div>';
     if (!opts.sinCliente) h += '<div class="ag-fila">👤 <b>' + esc(x.nombre) + '</b>' + (x.exp ? ' · Exp. ' + esc(x.exp) : '') + '</div>';
     if (x.fecha || x.hora) h += '<div class="ag-fila">📅 ' + esc(x.fecha ? fmtFechaPr(x.fecha) : 'Sin fecha') + (x.hora ? ' · 🕒 ' + esc(x.hora) : '') + '</div>';
     if (x.lugar && !opts.sinLugar) h += '<div class="ag-fila">📍 ' + esc(x.lugar) + '</div>';
@@ -4696,6 +4801,10 @@ function agCard(x, D, opts) {
     if (x.nota) h += '<p class="ag-nota">' + esc(x.nota) + '</p>';
     const d = 'data-id="' + esc(x.id) + '" data-k="' + x.k + '" data-i="' + x.i + '"';
     h += '<div class="ag-acc">';
+    if (x.t === 'pro') {
+        h += '<button type="button" class="ok" data-ag="pro-hecho" data-id="' + esc(x.id) + '">✔ Ya lo contacté</button><button type="button" data-ag="pro-mover" data-id="' + esc(x.id) + '">📆 Nueva fecha</button><button type="button" data-ag="pro-wa" data-id="' + esc(x.id) + '">📲 WhatsApp</button><button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir ficha</button></div></article>';
+        return h;
+    }
     if (x.t === 'lap' && x.k === 'presentacion') {
         h += '<button type="button" class="ok" data-ag="presento" ' + d + ' data-j="' + x.j + '">✔ Se presentó</button><button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir caso</button></div></article>';
         return h;
@@ -4776,7 +4885,8 @@ function renderAgenda() {
     document.getElementById('ag-resumen').innerHTML =
         '<div class="ag-stats"><div class="ag-stat"><b>' + dh.aud.filter(x => x.estado === 'Pendiente').length + '</b><small>Audiencias hoy</small></div>' +
         '<div class="ag-stat"><b>' + dh.act.filter(x => x.estado !== 'Cumplida').length + '</b><small>Actividades hoy</small></div>' +
-        '<div class="ag-stat ' + ((dh.arr.length + dh.venc.length) ? 'rojo' : '') + '"><b>' + (dh.arr.length + dh.venc.length) + '</b><small>Arrastradas / vencidas</small></div></div>';
+        '<div class="ag-stat ' + ((dh.arr.length + dh.venc.length) ? 'rojo' : '') + '"><b>' + (dh.arr.length + dh.venc.length) + '</b><small>Arrastradas / vencidas</small></div>' +
+        '<div class="ag-stat ' + (dh.pro.length ? 'rojo' : '') + '"><b>' + dh.pro.length + '</b><small>Prospectos por recontactar</small></div></div>';
     document.querySelectorAll('#ag-vistas button').forEach(b => b.classList.toggle('on', b.dataset.v === agVista));
     if (agVista === 'dia') pintarAgDia(); else if (agVista === 'caso') pintarAgCaso(); else pintarAgLugar();
 }
@@ -4800,6 +4910,7 @@ function pintarAgDia() {
     h += agBloque('⚖️ Audiencias del día', dd.aud, D, null, 'No hay audiencias para este día.');
     h += agBloque('🛠️ Actividades programadas para el día', dd.act, D, null, 'No hay actividades con fecha para este día.');
     if (dd.lap.length) h += agBloque('⏳ Lapsos que vencen este día', dd.lap, D);
+    if (dd.pro.length) h += agBloque('📞 Prospectos por recontactar', dd.pro, D);
     h += agBloque('🔁 Arrastradas: pendientes sin cumplir', dd.arr, D, null, 'No hay actividades arrastradas. ✅');
     if (dd.venc.length) h += agBloque('⚠️ Audiencias vencidas sin cerrar', dd.venc, D);
     document.getElementById('ag-contenido').innerHTML = h;
@@ -4828,6 +4939,8 @@ function pintarAgCaso() {
     h += agBloque('🛠️ Actividades con fecha', actF, null, o, 'No hay actividades con fecha.');
     const lapC = todos.filter(x => x.t === 'lap' && agAbierta(x)).sort(agOrdenar);
     if (lapC.length) h += agBloque('⏳ Lapsos y presentaciones por vencer', lapC, null, o);
+    const proC = todos.filter(x => x.t === 'pro');
+    if (proC.length) h += agBloque('📞 Recontactar prospecto', proC, null, o);
     h += agBloque('🔁 Actividades sin fecha (se arrastran)', actS, null, o, 'No hay actividades sin fecha. ✅');
     if (hist.length) h += '<details class="ag-hist"><summary>✔ Historial reciente (' + hist.length + ')</summary>' + hist.map(x => agCard(x, null, o)).join('') + '</details>';
     cont.innerHTML = h;
@@ -4888,6 +5001,23 @@ function agClick(ev) {
         try { seleccionarClienteBuscador(id); } catch (e) { }
         cambiarPestaña({ currentTarget: document.getElementById('btn-tab-info') }, 'tab-info');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    if (a === 'pro-wa') {
+        const c = agendaCuentas[id] || {}, dg = soloDigitos(c.telCliente);
+        if (dg.length < 10) { alert('Este prospecto no tiene un teléfono válido registrado.'); return; }
+        window.open('https://wa.me/' + dg + '?text=' + encodeURIComponent('Hola ' + (c.nombreCliente || '') + ', le escribe Consultora Iuris para darle seguimiento a su caso. ¿Pudo revisar la información que le presentamos?'), '_blank');
+        return;
+    }
+    if (a === 'pro-hecho' || a === 'pro-mover') {
+        const p = ((agendaCuentas[id] || {}).prospecto) || {}, hecho = a === 'pro-hecho';
+        const r = prompt(hecho ? 'Contacto registrado. ¿Cuándo volver a contactarlo? (AAAA-MM-DD). Déjelo vacío si no habrá otro contacto:' : 'Nueva fecha para recontactarlo (AAAA-MM-DD):', hecho ? '' : (p.recontactar || ''));
+        if (r === null) return;
+        const f = r.trim();
+        if (f !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(f)) { alert('Use el formato AAAA-MM-DD, por ejemplo 2026-12-15.'); return; }
+        if (!hecho && !f) { alert('Escriba una fecha.'); return; }
+        const upd = { recontactar: f || null }; if (hecho) upd.ultimoContacto = isoHoy();
+        db.ref('portal_independiente/' + id + '/prospecto').update(upd).then(() => avisoRapido('✅ Seguimiento del prospecto actualizado')).catch(e => alert('No se pudo guardar: ' + e.message));
         return;
     }
     if (a === 'presento') {
@@ -4979,7 +5109,7 @@ function cargarRegistroVisitasAdmin() {
     };
     cargarAnalitica();
     clearInterval(anTimer);
-    anTimer = setInterval(() => { const d = document.getElementById('vis-index'); const det = d && d.closest('details'); if (det && det.open && !document.hidden) cargarAnalitica(); }, 60000);
+    anTimer = setInterval(() => { const tb = document.getElementById('tab-estadisticas'); if (tb && tb.classList.contains('active') && !document.hidden) cargarAnalitica(); }, 60000);
     db.ref('visitas').orderByKey().startAt('-').limitToLast(100).on('value', s => {
         visPortalDatos = [];
         s.forEach(c => { const v = c.val(); if (v && v.usuario) visPortalDatos.push(v); });
@@ -5331,7 +5461,9 @@ function renderEstadisticas() {
     const box = document.getElementById('est-contenido'); if (!box) return;
     const todos = estCasos();
     const penal = todos.filter(x => x.materia === 'Penal'), otros = todos.filter(x => x.materia !== 'Penal');
-    let h = '<div class="vis-grid3"><div class="vis-kpi"><b>' + todos.length + '</b><small>Casos en total</small></div><div class="vis-kpi"><b>' + penal.length + '</b><small>Penales</small></div><div class="vis-kpi"><b>' + otros.length + '</b><small>No penales</small></div></div>';
+    let h = '<div class="vis-grid3"><div class="vis-kpi"><b>' + todos.length + '</b><small>Casos en total (clientes activos)</small></div><div class="vis-kpi"><b>' + penal.length + '</b><small>Penales</small></div><div class="vis-kpi"><b>' + otros.length + '</b><small>No penales</small></div></div>';
+
+    try { h += estProspectosHtml(); } catch (e) { console.warn('Prospectos:', e); }
 
     h += '<div class="info-bloque"><h5 class="est-h">⚖️ Área Penal (' + penal.length + ')</h5><div class="vis-grid">' +
         FASES_PENAL.map(f => estKpi('p|' + f, penal.filter(x => x.fase === f).length, f, FASE_PENAL_INFO[f])).join('') + '</div>';
@@ -5378,6 +5510,234 @@ function renderEstadisticas() {
         guardarExp(s.dataset.id, +s.dataset.i, cambios).then(renderEstadisticas);
     });
 })();
+</script>
+
+<script>
+/* ===================== CONDICIÓN DEL CLIENTE: PROSPECTO / ACTIVO / ARCHIVADO ===================== */
+/* Sin "condicion" guardada, la cuenta se trata como cliente activo (nada cambia para los clientes actuales). */
+const COND_INFO = {
+    prospecto: { ic: '🟡', txt: 'Prospecto', cls: 'cond-pro' },
+    activo: { ic: '🟢', txt: 'Activo', cls: 'cond-act' },
+    archivado: { ic: '⚪', txt: 'Archivado', cls: 'cond-arc' }
+};
+const PRO_PENDIENTES = ['Pendiente de respuesta', 'En negociación'];
+
+function condDe(c) { const k = c && c.condicion; return COND_INFO[k] ? k : 'activo'; }
+function condChipHtml(c) { const i = COND_INFO[condDe(c)]; return '<span class="cond-chip ' + i.cls + '">' + i.ic + ' ' + i.txt + '</span>'; }
+function condEtiquetaTxt(c) { const i = COND_INFO[condDe(c)]; return ' · ' + i.ic + ' ' + i.txt; }
+
+/* ---------- Formulario del admin ---------- */
+function alternarCondicion() {
+    const sel = document.getElementById('adm-condicion'), box = document.getElementById('bloque-prospecto');
+    if (!sel || !box) return;
+    const fecha = document.getElementById('adm-pro-fecha');
+    box.style.display = (sel.value !== 'activo' || (fecha && fecha.value)) ? '' : 'none';
+}
+
+function cargarCondicionForm(d) {
+    d = d || {};
+    const p = d.prospecto || {};
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = (v == null ? '' : v); };
+    set('adm-condicion', condDe(d));
+    set('adm-pro-fecha', p.fechaPresentacion);
+    set('adm-pro-monto', p.monto || '');
+    set('adm-pro-moneda', p.moneda || 'USD');
+    set('adm-pro-recontactar', p.recontactar);
+    set('adm-pro-resultado', p.resultado || 'Pendiente de respuesta');
+    set('adm-pro-diagnostico', p.diagnostico);
+    set('adm-pro-notas', p.notas);
+    alternarCondicion();
+}
+
+function leerCondicionForm(usuario) {
+    const g = id => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+    const v = g('adm-condicion');
+    const condicion = COND_INFO[v] ? v : 'activo';
+    const prev = ((typeof agendaCuentas === 'object' && agendaCuentas && agendaCuentas[usuario]) || {}).prospecto || {};
+    const hoy = isoHoy();
+    const p = Object.assign({}, prev, {
+        fechaPresentacion: g('adm-pro-fecha'),
+        monto: parseFloat(g('adm-pro-monto')) || 0,
+        moneda: g('adm-pro-moneda') || 'USD',
+        recontactar: g('adm-pro-recontactar'),
+        resultado: g('adm-pro-resultado') || 'Pendiente de respuesta',
+        diagnostico: g('adm-pro-diagnostico'),
+        notas: g('adm-pro-notas')
+    });
+    const tuvoDatos = !!(p.fechaPresentacion || p.monto || p.recontactar || p.diagnostico || p.notas || prev.fechaPresentacion);
+    if (!tuvoDatos) return { condicion: condicion, prospecto: null };
+
+    // Al pasar a cliente activo, el prospecto "contrató" y conserva todo su expediente
+    if (condicion === 'activo' && p.resultado !== 'Contrató') p.resultado = 'Contrató';
+    if (p.resultado === 'Contrató' && !p.fechaContrato) p.fechaContrato = hoy;
+    // Archivado sin haber contratado: no siguió
+    if (condicion === 'archivado' && PRO_PENDIENTES.indexOf(p.resultado) >= 0) p.resultado = 'No contrató';
+    // Con el caso cerrado ya no hay nada que recontactar
+    if (p.resultado === 'Contrató' || p.resultado === 'No contrató') p.recontactar = '';
+    return { condicion: condicion, prospecto: p };
+}
+
+/* ---------- Vista que ve la persona cuando NO es cliente activo ---------- */
+function proWaLink(d, texto) {
+    const nombre = (d && d.nombreCliente) || '';
+    return 'https://wa.me/' + DUENO_TEL + '?text=' + encodeURIComponent(texto || ('Hola, soy ' + nombre + '. Quiero que lleven mi caso.'));
+}
+
+function proProximaFecha(d) {
+    const hoy = isoHoy(), ex = (d && d.extras) || {}, c = [];
+    agArr(ex.audiencias).forEach(a => {
+        if (a && a.fecha && a.visible !== false && (a.estado || 'Pendiente') === 'Pendiente' && a.fecha >= hoy)
+            c.push({ f: a.fecha, hora: a.hora || '', t: a.tipo || 'Audiencia', lugar: a.lugar || '' });
+    });
+    agArr(ex.lapsos).forEach(l => {
+        if (l && l.vence && l.visible !== false && l.estado !== 'Cumplido' && l.vence >= hoy)
+            c.push({ f: l.vence, hora: '', t: 'Vence: ' + ((l.titulo === 'Otro' && l.detalle) ? l.detalle : (l.titulo || 'lapso')), lugar: '' });
+    });
+    c.sort((a, b) => (a.f + ' ' + a.hora).localeCompare(b.f + ' ' + b.hora));
+    return c[0] || null;
+}
+
+function proBloqueoHtml(titulo, texto) {
+    return '<div class="pros-lock"><h5>🔒 ' + esc(titulo) + '</h5><p>' + esc(texto) + '</p><div class="pros-wa-btn-wrap"></div></div>';
+}
+
+function proInfoHtml(d) {
+    const p = d.prospecto || {};
+    const primer = String(d.nombreCliente || '').trim().split(/\s+/)[0] || '';
+    const exps = agArr(d.expedientes).filter(Boolean);
+    let h = '<div class="info-bloque" style="border-left-color:#f9a825"><h5 style="margin:0 0 6px;color:var(--primary)">👋 ' + (primer ? 'Hola, ' + esc(primer) : 'Hola') + '</h5>' +
+        '<p>Esto es lo que ya conocemos de su caso. Lo que está bloqueado se activa cuando usted decide que lo llevemos.</p></div>';
+
+    if (exps.length) {
+        h += '<div class="info-bloque"><h5 style="margin:0 0 8px;color:var(--primary)">🏛️ Datos de su caso (' + exps.length + ')</h5>';
+        exps.forEach((e, i) => {
+            const penal = esPenal(e);
+            const tipo = penal ? (e.delito || '') : ((e.tipoJuicio === 'Otro' && e.tipoOtro) ? e.tipoOtro : (e.tipoJuicio || ''));
+            const etapa = penal ? (e.fase || 'Preparatoria') : (e.faseCivil || FASES_CIVIL[0]);
+            h += '<div style="' + (i ? 'border-top:1px solid #eceff1;margin-top:8px;padding-top:8px' : '') + '">' +
+                '<p><b>Materia:</b> <span class="mat-badge">' + esc(e.materia || 'Penal') + '</span></p>' +
+                '<p><b>Nro. de expediente:</b> ' + esc(e.numExpediente || 'Por confirmar') + '</p>' +
+                '<p><b>Tribunal:</b> ' + esc(e.tipoTribunal || 'Por confirmar') + (e.circuito ? ' · ' + esc(e.circuito) : '') + '</p>' +
+                (tipo ? '<p><b>' + (penal ? 'Delito(s)' : 'Tipo de juicio') + ':</b> ' + esc(tipo) + '</p>' : '') +
+                '<p><b>Etapa actual:</b> <span style="color:var(--secondary);font-weight:bold">' + esc(etapa) + '</span></p></div>';
+        });
+        h += '</div>';
+    }
+
+    h += '<div class="info-bloque" style="border-left-color:#f9a825"><h5 style="margin:0 0 8px;color:var(--primary)">🩺 Diagnóstico preliminar</h5>' +
+        (p.diagnostico ? '<p class="pros-diag">' + esc(p.diagnostico) + '</p>' : '<p style="color:#666">Estamos preparando el diagnóstico de su caso. Escríbanos y se lo presentamos.</p>') + '</div>';
+
+    const pf = proProximaFecha(d);
+    h += '<div class="info-bloque"><h5 style="margin:0 0 8px;color:var(--primary)">📅 Próxima fecha importante</h5>' +
+        (pf ? '<div class="pros-fecha"><div><b>' + esc(pf.t) + '</b></div><div>' + esc(fechaLarga(pf.f)) + (pf.hora ? ' · ' + esc(pf.hora) : '') + ' <b>(' + esc(textoDias(diasHasta(pf.f))) + ')</b></div>' + (pf.lugar ? '<div>📍 ' + esc(pf.lugar) + '</div>' : '') + '</div>'
+            : '<p style="color:#666">Aún no hay una fecha próxima registrada en su caso.</p>') + '</div>';
+
+    h += '<div class="pros-lock"><h5>🔒 Disponible al contratar</h5>' +
+        '<ul><li>Estrategia de defensa</li><li>Cómputos y beneficios detallados</li><li>Documentos para descargar</li><li>Seguimiento de su caso</li></ul>' +
+        '<p>Ya conocemos su caso. El trabajo completo se entrega al contratar.</p>' +
+        '<a class="pros-wa-btn" target="_blank" rel="noopener" href="' + esc(proWaLink(d)) + '">💬 Quiero que lleven mi caso</a></div>';
+    return h;
+}
+
+function proArchivadoHtml(d) {
+    return '<div class="pros-lock"><h5>📁 Expediente archivado</h5>' +
+        '<p>Este expediente está archivado y por ahora no tiene información disponible.</p>' +
+        '<p>Si desea retomarlo o tiene un caso nuevo, escríbanos y lo atendemos.</p>' +
+        '<a class="pros-wa-btn" target="_blank" rel="noopener" href="' + esc(proWaLink(d, 'Hola, soy ' + (d.nombreCliente || '') + '. Quiero retomar mi expediente.')) + '">💬 Contactar a Consultora Iuris</a></div>';
+}
+
+function configurarVistaCondicion(usuario, d, cond) {
+    const arch = cond === 'archivado';
+    const q = id => document.getElementById(id);
+    q('subtitulo-rol').innerText = arch ? 'Expediente archivado' : 'Diagnóstico preliminar de su caso';
+    q('btn-tab-info').textContent = arch ? '📁 Mi expediente' : '📁 Su caso';
+    q('contenido-info-general').innerHTML = arch ? proArchivadoHtml(d) : proInfoHtml(d);
+
+    const bc = q('btn-tab-computos'), bm = q('btn-tab-monitoreo');
+    if (arch) {
+        bc.style.display = 'none'; bm.style.display = 'none';
+    } else {
+        bc.textContent = '🔒 Cómputos'; bm.textContent = '🔒 Seguimiento';
+        const tc = q('tab-computos'), tm = q('tab-monitoreo');
+        tc.classList.add('pros-bloq'); tm.classList.add('pros-bloq');
+        tc.insertAdjacentHTML('afterbegin', proBloqueoHtml('Cómputos y beneficios detallados', 'Disponible al contratar. Aquí verá el cálculo de su pena o sus lapsos procesales, con fechas y beneficios.'));
+        tm.insertAdjacentHTML('afterbegin', proBloqueoHtml('Seguimiento y documentos de su caso', 'Disponible al contratar. Aquí verá los reportes de avance, las pruebas y los documentos para descargar.'));
+        [tc, tm].forEach(tab => {
+            const w = tab.querySelector('.pros-wa-btn-wrap');
+            if (w) w.outerHTML = '<a class="pros-wa-btn" target="_blank" rel="noopener" href="' + esc(proWaLink(d)) + '">💬 Quiero que lleven mi caso</a>';
+        });
+    }
+
+    // Botón de WhatsApp siempre visible
+    if (!q('pros-wa-fijo')) {
+        document.body.insertAdjacentHTML('beforeend', '<a id="pros-wa-fijo" class="pros-wa-btn" target="_blank" rel="noopener" href="' + esc(proWaLink(d, arch ? 'Hola, soy ' + (d.nombreCliente || '') + '. Quiero retomar mi expediente.' : null)) + '">💬 ' + (arch ? 'Escribir a Consultora Iuris' : 'Quiero que lleven mi caso') + '</a>');
+        document.body.classList.add('con-wa-fijo');
+    }
+}
+
+/* ---------- Estadísticas: prospectos aparte ---------- */
+function estProspectosDatos() {
+    const out = [];
+    Object.keys(agendaCuentas).forEach(id => {
+        const c = agendaCuentas[id];
+        if (!c || id === ADMIN_TEMPORAL_USER || c.rol === 'abogado' || c.rol === 'admin') return;
+        const p = c.prospecto || {}, cond = condDe(c);
+        const tuvo = cond === 'prospecto' || !!(p.fechaPresentacion || p.monto || p.resultado === 'Contrató' || p.resultado === 'No contrató');
+        if (!tuvo) return;
+        out.push({ id: id, nombre: c.nombreCliente || id, cond: cond, p: p });
+    });
+    return out;
+}
+
+function proMontoTxt(p) { return p && p.monto ? (p.moneda || 'USD') + ' ' + Number(p.monto).toLocaleString('es-VE') : ''; }
+
+function estProspectosFilas(lista) {
+    if (!lista.length) return '<div class="ex-nota">No hay registros en este grupo.</div>';
+    return '<div class="est-lista">' + lista.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(x => {
+        const p = x.p || {};
+        const meta = [
+            p.fechaPresentacion ? 'Presentado: ' + fmtFechaPr(p.fechaPresentacion) : '',
+            proMontoTxt(p) ? 'Propuesto: ' + proMontoTxt(p) : '',
+            p.recontactar ? 'Recontactar: ' + fmtFechaPr(p.recontactar) : '',
+            p.resultado ? p.resultado : ''
+        ].filter(Boolean).join(' · ');
+        return '<div class="est-caso"><div><b>' + esc(x.nombre) + '</b>' + condChipHtml({ condicion: x.cond }) + '<small class="pro-lista-meta">' + esc(meta || 'Sin datos de seguimiento') + '</small></div>' +
+            '<div class="pres-dos"><button type="button" class="btn-secundario" data-abrir="' + esc(x.id) + '">📂 Abrir</button></div></div>';
+    }).join('') + '</div>';
+}
+
+function estProspectosHtml() {
+    const lista = estProspectosDatos(), hoy = isoHoy();
+    const si = lista.filter(x => x.p.resultado === 'Contrató');
+    const no = lista.filter(x => x.p.resultado === 'No contrató');
+    const abiertos = lista.filter(x => x.cond === 'prospecto' && x.p.resultado !== 'Contrató' && x.p.resultado !== 'No contrató');
+    const recont = abiertos.filter(x => x.p.recontactar && x.p.recontactar <= hoy);
+    const archivados = Object.keys(agendaCuentas).filter(id => {
+        const c = agendaCuentas[id];
+        return c && id !== ADMIN_TEMPORAL_USER && c.rol !== 'abogado' && c.rol !== 'admin' && condDe(c) === 'archivado';
+    }).map(id => ({ id: id, nombre: agendaCuentas[id].nombreCliente || id, cond: 'archivado', p: agendaCuentas[id].prospecto || {} }));
+
+    const montos = {};
+    abiertos.forEach(x => { if (x.p.monto) { const m = x.p.moneda || 'USD'; montos[m] = (montos[m] || 0) + Number(x.p.monto); } });
+    const montoTxt = Object.keys(montos).map(m => m + ' ' + montos[m].toLocaleString('es-VE')).join(' · ');
+    const decididos = si.length + no.length;
+    const pct = decididos ? Math.round(si.length * 100 / decididos) + '% de los que respondieron' : 'Aún sin respuestas';
+
+    let h = '<div class="info-bloque" style="border-left-color:#f9a825"><h5 class="est-h">🎯 Prospectos (aparte de los casos)</h5>' +
+        '<div class="vis-grid">' +
+        estKpi('pr|abiertos', abiertos.length, 'Prospectos abiertos', montoTxt ? 'Propuesto: ' + montoTxt : '') +
+        estKpi('pr|recont', recont.length, 'Por recontactar', 'Hoy o atrasados') +
+        estKpi('pr|si', si.length, 'Terminaron contratando', pct) +
+        estKpi('pr|no', no.length, 'No contrataron', '') +
+        '</div><div class="vis-grid">' + estKpi('arch', archivados.length, 'Archivados', 'No cuentan como casos') + '</div>';
+    if (estSel === 'pr|abiertos') h += estProspectosFilas(abiertos);
+    else if (estSel === 'pr|recont') h += estProspectosFilas(recont);
+    else if (estSel === 'pr|si') h += estProspectosFilas(si);
+    else if (estSel === 'pr|no') h += estProspectosFilas(no);
+    else if (estSel === 'arch') h += estProspectosFilas(archivados);
+    return h + '</div>';
+}
+
 </script>
 
 </body>
