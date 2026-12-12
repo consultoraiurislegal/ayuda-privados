@@ -4,12 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal Jurídico - Consultora Iuris</title>
+    <link rel="manifest" href="manifest-portal.json">
+    <meta name="theme-color" content="#1a237e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Portal Iuris">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-messaging.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 
@@ -445,6 +453,13 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 #pros-wa-fijo{position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 body.con-wa-fijo{padding-bottom:84px}
 .pro-lista-meta{display:block;color:#607d8b}
+
+/* ===== Instalar app ===== */
+.instalar-app{display:none;margin-top:14px;padding:12px 14px;border:1px dashed var(--primary);border-radius:10px;background:#eef0fb;text-align:center}
+.instalar-app.visible{display:block}
+.instalar-app button{background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:10px 14px;font-weight:bold;cursor:pointer;width:100%}
+.instalar-app small{display:block;margin-top:6px;color:#555;font-size:.8em;line-height:1.35}
+.instalar-ios{display:none;font-size:.85em;color:#333;text-align:left;line-height:1.5}
 </style>
 <style>
 .fdma{display:flex;align-items:stretch;gap:4px;width:100%;box-sizing:border-box;position:relative}
@@ -573,6 +588,18 @@ function leerFecha(t) {
         <input type="password" id="login-clave" name="password" class="input-field" placeholder="Contraseña" autocomplete="current-password">
         <button onclick="intentarIngresoPortal()" class="btn-principal">INGRESAR AL SISTEMA</button>
 
+        <!-- Instalar aplicación -->
+        <div id="instalar-app" class="instalar-app js-inst-box">
+            <button type="button" id="btn-instalar-app" class="js-inst-btn" onclick="instalarApp()">📲 Instalar el portal en mi teléfono</button>
+            <small id="instalar-nota" class="js-inst-nota">Queda como una app en su pantalla de inicio, sin descargar nada de la tienda.</small>
+            <div id="instalar-ios" class="instalar-ios js-inst-ios">
+                <strong>📲 Para instalar en iPhone:</strong><br>
+                1. Abra esta página en <b>Safari</b>.<br>
+                2. Toque el botón <b>Compartir</b> (cuadro con flecha ↑).<br>
+                3. Elija <b>“Añadir a pantalla de inicio”</b>.
+            </div>
+        </div>
+
  <!-- Sección de Beneficios del Portal -->
 <div class="portal-beneficios-container" style="margin-top: 25px; padding: 20px; background: #f8f9fa; border-radius: 12px; border: 1px solid #e9ecef; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
     <h3 style="color: #2c3e50; font-size: 1.1rem; margin-bottom: 15px; text-align: center; font-weight: 600;">
@@ -647,6 +674,19 @@ function leerFecha(t) {
                 <small style="color: #666;" id="subtitulo-rol">Rol: --</small>
             </div>
             <button onclick="cerrarSesion()" class="btn-regresar">Cerrar Sesión</button>
+        </div>
+
+        <!-- Avisos push (cliente) e instalar app (después de ingresar) -->
+        <div id="push-box" class="instalar-app"></div>
+        <div id="instalar-app2" class="instalar-app js-inst-box">
+            <button type="button" class="js-inst-btn" onclick="instalarApp()">📲 Instalar el portal en mi teléfono</button>
+            <small class="js-inst-nota">Queda como una app en su pantalla de inicio, sin descargar nada de la tienda.</small>
+            <div class="instalar-ios js-inst-ios">
+                <strong>📲 Para instalar en iPhone:</strong><br>
+                1. Abra esta página en <b>Safari</b>.<br>
+                2. Toque el botón <b>Compartir</b> (cuadro con flecha ↑).<br>
+                3. Elija <b>“Añadir a pantalla de inicio”</b>.
+            </div>
         </div>
 
         <!-- BARRA SUPERIOR DEL ADMIN: BUSCADOR DE CLIENTES (solo visible para el administrador) -->
@@ -739,6 +779,7 @@ function leerFecha(t) {
             <p style="font-size:0.9em; color:#666; margin-bottom: 15px;">Pruebas del juicio, actas, actuaciones y notas de control del caso.</p>
             
             <!-- 1) Plazos, documentos, honorarios y demás -->
+            <div id="push-admin"></div>
             <div id="ex-seg-top"></div>
             <div id="ex-seg-bottom"></div>
 
@@ -1999,6 +2040,7 @@ function agregarOtraFechaDetencion(btn) {
         renderizarInformacionGeneral(usuario, datos, esAdmin);
         renderizarComputosYPena(usuario, datos, esAdmin);
         renderizarMonitoreoPruebasTab3(datos, esAdmin, usuario);
+        try { pushPanel(usuario, esAdmin); } catch (e) { console.warn('push', e); }
         // El cliente recibe al momento los pagos y demás registros que se carguen mientras tiene el portal abierto
         if (!esAdmin) db.ref('portal_independiente/' + usuario + '/extras').on('value', snap => {
             if (exState.usuario !== usuario || exState.esAdmin) return;
@@ -4559,6 +4601,7 @@ function getFicha(key) {
 function renderizarExtras(d, esAdmin, usuario) {
     exState = { usuario: usuario || (d && d.usuario) || '', datos: d || {}, esAdmin: !!esAdmin };
     exEdit = null;
+    try { pushAdminRender(); } catch (e) { }
     if (!exCfgCargado) { exCfgCargado = true; cargarConfigGlobal(); }
     pintarExtras();
 }
@@ -6024,5 +6067,134 @@ function estProspectosHtml() {
 })();
 </script>
 
+
+<script>
+/* ===== Avisos push (Firebase Cloud Messaging) ===== */
+// Pegue aquí la clave: Firebase → Configuración del proyecto → Cloud Messaging → Certificados push web → Generar par de claves
+const PUSH_VAPID_KEY = 'BNyuVrTaP0ZNQw2vyR7I6dk2ekl04iu-sMElyy0FwUZzQlfurgbzQ8XTngwTgFGVH4bdS3j9Vj7rdpM8ATpTApQ';
+let _pushSesion = '';
+function pushSoportado() {
+    try { return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window) && firebase.messaging.isSupported(); } catch (e) { return false; }
+}
+async function pushToken() {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const msg = firebase.messaging();
+    if (!window._pushOnMsg) {
+        window._pushOnMsg = true;
+        msg.onMessage(p => { const d = (p && p.data) || {}; avisoRapido('🔔 ' + (d.title || 'Aviso') + ': ' + (d.body || '')); });
+    }
+    return msg.getToken({ vapidKey: PUSH_VAPID_KEY, serviceWorkerRegistration: reg });
+}
+async function pushRegistrar(usuario) {
+    const token = await pushToken();
+    if (!token) throw new Error('No se obtuvo el permiso o la clave del dispositivo.');
+    await llamar('registrarPush', { usuario: usuario, token: token, ua: navigator.userAgent.slice(0, 120) });
+    return true;
+}
+async function pushActivarClick() {
+    const box = document.getElementById('push-box');
+    try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') { box.innerHTML = '<small>🔕 Los avisos están bloqueados. Actívelos en los ajustes del navegador para este sitio.</small>'; return; }
+        await pushRegistrar(_pushSesion);
+        box.innerHTML = '<small>✅ Avisos activados en este dispositivo. Le recordaremos sus audiencias y fechas importantes.</small>';
+    } catch (e) { alert('No se pudieron activar los avisos: ' + (e && e.message)); }
+}
+function pushPanel(usuario, esAdmin) {
+    _pushSesion = usuario;
+    const box = document.getElementById('push-box');
+    if (!box || esAdmin) return;
+    const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const instalada = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    box.classList.add('visible');
+    if (!pushSoportado()) {
+        box.innerHTML = (esIOS && !instalada)
+            ? '<small>🔔 Para recibir avisos en iPhone, primero instale el portal (Compartir → Añadir a pantalla de inicio), ábralo desde ese ícono y active los avisos.</small>'
+            : '<small>Este navegador no admite avisos en el teléfono.</small>';
+        return;
+    }
+    if (Notification.permission === 'granted') {
+        box.innerHTML = '<small>✅ Avisos activados en este dispositivo.</small>';
+        pushRegistrar(usuario).catch(() => { });   // renueva el token si cambió
+    } else if (Notification.permission === 'denied') {
+        box.innerHTML = '<small>🔕 Los avisos están bloqueados. Actívelos en los ajustes del navegador para este sitio.</small>';
+    } else {
+        box.innerHTML = '<button type="button" onclick="pushActivarClick()">🔔 Activar avisos de audiencias y recordatorios</button>' +
+            '<small>Le avisaremos un día antes de cada audiencia, presentación o vencimiento.</small>';
+    }
+}
+
+/* --- Panel del administrador: enviar un aviso al cliente seleccionado --- */
+const PUSH_PLANTILLAS = {
+    cobro: { t: 'Recordatorio de pago', x: n => 'Estimado(a) ' + n + ': le recordamos que tiene un pago de honorarios pendiente. Escríbanos para coordinarlo. — Consultora Iuris' },
+    seguimiento: { t: 'Nueva nota en su expediente', x: n => 'Estimado(a) ' + n + ': hay una nota de seguimiento nueva en su expediente. Ingrese al portal para verla.' },
+    libre: { t: 'Consultora Iuris', x: n => '' }
+};
+function pushAdminRender() {
+    const cont = document.getElementById('push-admin');
+    if (!cont) return;
+    if (!exState.esAdmin || !exState.usuario) { cont.innerHTML = ''; return; }
+    const u = exState.usuario, nombre = (exState.datos && exState.datos.nombreCliente) || u;
+    cont.innerHTML = '<div style="background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:12px;margin-bottom:14px">' +
+        '<h5 style="margin:0 0 8px;color:var(--primary)">🔔 Enviar aviso al teléfono de ' + esc(nombre) + '</h5>' +
+        '<select id="push-tipo" class="input-field" onchange="pushPlantilla()"><option value="cobro">💰 Recordar un cobro</option><option value="seguimiento">📋 Recordar nota de seguimiento</option><option value="libre">✏️ Mensaje libre</option></select>' +
+        '<input id="push-titulo" class="input-field" maxlength="60">' +
+        '<textarea id="push-texto" class="input-field" rows="3" maxlength="180"></textarea>' +
+        '<button type="button" class="btn-principal" onclick="pushEnviarAdmin()">📤 Enviar aviso</button>' +
+        '<small id="push-estado" style="display:block;margin-top:6px;color:#555">Comprobando dispositivos…</small></div>';
+    pushPlantilla();
+    db.ref('portal_independiente/' + u + '/pushTokens').once('value').then(s => {
+        const n = s.exists() ? Object.keys(s.val()).length : 0, el = document.getElementById('push-estado');
+        if (el && exState.usuario === u) el.textContent = n ? ('📱 ' + n + ' dispositivo(s) con avisos activados.') : '⚠️ Este cliente aún no activó los avisos en su teléfono.';
+    }).catch(() => { const el = document.getElementById('push-estado'); if (el) el.textContent = ''; });
+}
+function pushPlantilla() {
+    const k = document.getElementById('push-tipo').value, n = (exState.datos && exState.datos.nombreCliente) || exState.usuario;
+    document.getElementById('push-titulo').value = PUSH_PLANTILLAS[k].t;
+    document.getElementById('push-texto').value = PUSH_PLANTILLAS[k].x(n);
+}
+async function pushEnviarAdmin() {
+    const titulo = document.getElementById('push-titulo').value.trim(), texto = document.getElementById('push-texto').value.trim(), el = document.getElementById('push-estado');
+    if (!titulo || !texto) { alert('Escriba el título y el mensaje.'); return; }
+    el.textContent = 'Enviando…';
+    try {
+        const r = await llamar('enviarRecordatorio', { desde: _pushSesion, usuario: exState.usuario, titulo: titulo, texto: texto });
+        el.textContent = r.enviados ? ('✅ Enviado a ' + r.enviados + ' dispositivo(s).') : '⚠️ No se envió: el cliente no tiene dispositivos con avisos activados.';
+    } catch (e) { el.textContent = '❌ ' + (e && e.message); }
+}
+
+/* ===== Instalación como app (PWA) ===== */
+(function(){
+  var cajas=[].slice.call(document.querySelectorAll('.js-inst-box'));
+  if(!cajas.length) return;
+  var yaInstalada=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  var esIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var evento=null;
+  function mostrar(v){ cajas.forEach(function(c){ c.classList[v?'add':'remove']('visible'); }); }
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+  }
+  if(yaInstalada) return;
+
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); evento=e; mostrar(true); });
+  window.addEventListener('appinstalled',function(){ evento=null; mostrar(false); });
+
+  if(esIOS){ // iOS no tiene el aviso automático: se muestran los pasos
+    mostrar(true);
+    cajas.forEach(function(c){
+      c.querySelector('.js-inst-btn').style.display='none';
+      c.querySelector('.js-inst-nota').style.display='none';
+      c.querySelector('.js-inst-ios').style.display='block';
+    });
+  }
+  window.instalarApp=function(){
+    if(!evento) return;
+    evento.prompt();
+    evento.userChoice.then(function(){ evento=null; mostrar(false); });
+  };
+})();
+</script>
 </body>
 </html>
