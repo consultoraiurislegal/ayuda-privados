@@ -10,8 +10,8 @@ self.addEventListener('push', e => {
   const d = p.data || p;
   e.waitUntil(self.registration.showNotification(d.title || 'Consultora Iuris', {
     body: d.body || '',
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
+    icon: 'android-chrome-192x192.png',
+    badge: 'android-chrome-192x192.png',
     tag: d.tag || undefined,
     data: { url: d.url || './portal-cliente.html' }
   }));
