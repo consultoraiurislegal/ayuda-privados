@@ -263,7 +263,7 @@ function enviarOp(){
   let u=0;try{u=+localStorage.getItem('op_enviado')||0}catch(x){}
   if(Date.now()-u<86400000){alert('Ya recibimos su testimonio. ¡Gracias!');return}
   db.ref('sitio/testimonios_pendientes').push({autor:n,texto:t,estrellas:e,relacion:rl,fecha:Date.now()})
-    .then(()=>{tg(TG_DUENO,'\u2B50 Nuevo testimonio por moderar de '+n);try{localStorage.setItem('op_enviado',Date.now())}catch(x){}$('op-f').hidden=true;$('op-ok').hidden=false;gtag('event','testimonio_enviado')})
+    .then(()=>{try{localStorage.setItem('op_enviado',Date.now())}catch(x){}$('op-f').hidden=true;$('op-ok').hidden=false;gtag('event','testimonio_enviado')})
     .catch(()=>alert('No se pudo enviar. Intente de nuevo.'));
 }
 
@@ -274,13 +274,10 @@ function enviarApp(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)||t.replace(/\D/g,'').length<7||d.length<15){alert('Indique un correo válido, su teléfono y una descripción de lo que necesita (mínimo 15 caracteres).');return}
   let u=0;try{u=+localStorage.getItem('pa_enviado')||0}catch(x){}
   if(Date.now()-u<3600000){alert('Ya recibimos su solicitud. Le contactaremos pronto.');return}
-  tg(TG_DUENO,'\u{1F4BB} Nueva solicitud de app o página web\n\u2709\uFE0F '+m+'\n\u{1F4DE} '+t+'\n\u{1F4DD} '+d.slice(0,300));
   db.ref('visitas/!solicitudes').push({correo:m,telefono:t,descripcion:d,fecha:Date.now(),estado:'nueva'}).catch(()=>{});
   try{localStorage.setItem('pa_enviado',Date.now())}catch(x){}
   $('pa-f').hidden=true;$('pa-ok').hidden=false;gtag('event','solicitud_app');
 }
-const TG_TOKEN='8017218933:AAEyBytMfs9MQ4avkjquRR1gOuKp-K4RDk8',TG_DUENO='8377293331',COPIAR_AL_DUENO=false;
-function tg(chat,txt){if(!chat)return;try{fetch('https://api.telegram.org/bot'+TG_TOKEN+'/sendMessage?chat_id='+encodeURIComponent(chat)+'&text='+encodeURIComponent(String(txt).slice(0,900))).catch(function(){})}catch(e){}}
 let consulta=null,ultNotif=0;
 let cid=localStorage.getItem('id_consulta_activa'),rec,chunks=[],grab=false;
 function abrirChat(){$('chat').classList.add('on');gtag('event','click_consulta_abogado');if(cid)montar()}
@@ -293,7 +290,6 @@ function iniciar(){
   db.ref('consultas_privadas/'+cid).set({cliente:n,motivo:m,timestamp:Date.now(),estado:'pendiente'});
   db.ref('base_contactos/'+cid).set({nombre:n,telefono:t,motivo:m,fecha_registro:Date.now(),chat_id:cid,fuente:fuente()});
   db.ref('consultas_resumen/'+cid).set({cliente:n,motivo:m,telefono:t,timestamp:Date.now(),estado:'pendiente',ultimoTs:Date.now(),ultimoEmisor:'Familiar',ultimoTexto:'Nueva consulta: '+m});
-  tg(TG_DUENO,'\u{1F195} Nueva consulta en el chat\n\u{1F464} '+n+'\n\u{1F4CC} '+m+'\n\u{1F4DE} '+t);
   gtag('event','inicio_chat');montar();
 }
 function montar(){
@@ -319,9 +315,7 @@ function envia(o){if(!cid)return;const ts=Date.now();
   db.ref('consultas_privadas/'+cid+'/mensajes').push(Object.assign({emisor:'Familiar',fecha:new Date().toLocaleTimeString(),ts:ts},o));
   const pv=o.tipo==='audio'?'\u{1F3A4} Nota de voz':o.tipo==='imagen'?'\u{1F5BC} Imagen':o.tipo==='archivo'?'\u{1F4C4} '+(o.nombreArchivo||'Archivo'):(o.texto||'').slice(0,120);
   db.ref('consultas_resumen/'+cid).update({ultimoTs:ts,ultimoEmisor:'Familiar',ultimoTexto:pv});
-  if(ts-ultNotif>6000){ultNotif=ts;const c=consulta||{},nom=c.cliente||'Cliente';
-    tg(c.abogadoChatId||TG_DUENO,'\u{1F4AC} '+nom+(c.abogadoNombre?' (caso de '+c.abogadoNombre+')':'')+': '+pv);
-    if(c.abogadoChatId&&COPIAR_AL_DUENO&&c.abogadoChatId!==TG_DUENO)tg(TG_DUENO,'\u{1F4AC} '+nom+' \u2192 '+c.abogadoNombre+': '+pv)}}
+}
 function enviar(){const t=$('txt').value.trim();if(t){envia({tipo:'texto',texto:t});$('txt').value=''}}
 function adjuntar(e){const f=e.target.files[0];if(!f)return;
   if(f.size>1500000){alert('El archivo es muy pesado (máximo 1.5 MB).');return}

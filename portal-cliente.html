@@ -707,7 +707,7 @@ function leerFecha(t) {
             <button class="tab-btn active" id="btn-tab-info" onclick="cambiarPestaña(event, 'tab-info')">📁 Información</button>
             <button class="tab-btn" id="btn-tab-computos" onclick="cambiarPestaña(event, 'tab-computos')">⚖️ Cómputos</button>
             <button class="tab-btn" id="btn-tab-monitoreo" onclick="cambiarPestaña(event, 'tab-monitoreo')">📊 Seguimiento</button>
-            <button class="tab-btn" id="btn-tab-agenda" onclick="cambiarPestaña(event, 'tab-agenda'); renderAgenda();">🗓️ Agenda</button>
+            <button class="tab-btn" id="btn-tab-agenda" onclick="cambiarPestaña(event, 'tab-agenda'); (window._esAbogado ? agCargarEquipo() : renderAgenda());">🗓️ Agenda</button>
             <button class="tab-btn" id="btn-tab-consultas" onclick="cambiarPestaña(event, 'tab-consultas')">💬 Consultas</button>
             <button class="tab-btn" id="btn-tab-moderacion" onclick="cambiarPestaña(event, 'tab-moderacion')">✅ Moderación</button>
             <button class="tab-btn" id="btn-tab-admin" onclick="cambiarPestaña(event, 'tab-admin')">🛠️ Admin</button>
@@ -838,10 +838,10 @@ function leerFecha(t) {
                 <details class="acordeon" id="cq-equipo-box" style="display:none">
                     <summary>👥 Equipo de abogados y avisos</summary>
                     <div class="acordeon-body">
-                        <p class="cq-ayuda">Cuando asignes una consulta, el aviso llega al Telegram de ese abogado. Antes de asignarla, los avisos te llegan a ti.</p>
+                        <p class="cq-ayuda">Cuando asignes una consulta, el aviso llega al teléfono de ese abogado (debe activar los avisos en el portal). Antes de asignarla, los avisos te llegan a ti.</p>
                         <div id="cq-equipo-lista"></div>
                         <div id="cq-enlace-box"></div>
-                        <p class="cq-ayuda" style="margin-top:14px">➕ Para agregar un abogado, créelo en <b>Admin → Credenciales de Acceso → Rol: Abogado</b>. Se agrega aquí automáticamente, con su WhatsApp y su Telegram.</p>
+                        <p class="cq-ayuda" style="margin-top:14px">➕ Para agregar un abogado, créelo en <b>Admin → Credenciales de Acceso → Rol: Abogado</b>. Se agrega aquí automáticamente, con su WhatsApp. Después debe entrar al portal y tocar “Activar avisos”.</p>
                         </div>
                 </details>
             </div>
@@ -969,8 +969,7 @@ function leerFecha(t) {
                 <label style="font-size:0.85em; font-weight:bold;">WhatsApp:</label>
                 <input type="tel" id="adm-ab-tel" class="input-field" placeholder="Ej: 04141234567">
 
-                <label style="font-size:0.85em; font-weight:bold;">ID de Telegram (opcional):</label>
-                <input type="text" id="adm-ab-tg" class="input-field" placeholder="Si lo deja vacío, se vincula después con el enlace en Consultas">
+                <input type="hidden" id="adm-ab-tg">
             </div>
 
             <!-- BLOQUE 2: DATOS GENERALES DEL CASO Y CLIENTE -->
@@ -2005,6 +2004,9 @@ function agregarOtraFechaDetencion(btn) {
         document.getElementById('subtitulo-rol').innerText = (datos.nombreCliente || usuario);
         ['btn-tab-info', 'btn-tab-computos', 'btn-tab-monitoreo', 'btn-tab-admin', 'btn-tab-moderacion'].forEach(i => document.getElementById(i).style.display = 'none');
         mostrarBarraAdmin(false);
+        window._esAbogado = true; window._miUsuario = usuario;
+        document.getElementById('btn-tab-agenda').style.display = 'block';
+        try { pushPanel(usuario, false); } catch (e) { }
         iniciarPanelConsultas(usuario, datos, false);
         return;
     }
@@ -2628,7 +2630,7 @@ function formatearTextoNota(texto) {
 
 function notificarLoginTelegram(usuario) {
     // El aviso lo envía el servidor (usa la sesión del usuario; el token de Telegram no está en la página)
-    llamar('avisarLogin').catch(() => { });
+    llamar('avisarIngresoPush').catch(() => { });
 }
 
   async function guardarImagenYNotaStorage() {
@@ -2860,7 +2862,6 @@ function descargarTab2PDF() {
 
 
 /* ===================== CONSULTAS DEL CHAT + NOTIFICACIONES ===================== */
-const TG_DUENO = "8377293331";
 const DUENO_NOMBRE = "Dr. Charles Reyes";
 const DUENO_TEL = "584247640846";
 const RESPUESTAS_RAPIDAS = [
@@ -2873,15 +2874,11 @@ let cqYo = { usuario: '', nombre: '', admin: false };
 let cqResumen = {}, cqPrev = null, cqEquipo = {}, cqIniciado = false;
 let cqRes = {}, cqLeg = {}, cqLegRefs = {}, cqListoRes = false, cqListoLeg = false;
 let cqCid = null, cqMsgRef = null, cqFiltro = 'todas', cqSonido = true;
-let cqToastCid = null, cqToastTimer = null, audioCtx = null, botUser = null;
+let cqToastCid = null, cqToastTimer = null, audioCtx = null;
 
 const cqEl = id => document.getElementById(id);
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function soloDigitos(t) { let d = String(t || '').replace(/\D/g, ''); if (d.length === 11 && d.startsWith('0')) d = '58' + d.slice(1); return d; }
-function tgSend(chat, texto) {
-    if (!chat) return Promise.resolve();
-    return llamar('enviarTelegram', { chatId: String(chat), texto: String(texto).slice(0, 900) }).catch(() => { });
-}
 function cqVistas() { try { return JSON.parse(localStorage.getItem('cq_vistas') || '{}'); } catch (e) { return {}; } }
 function cqMarcarVista(cid, ts) { const v = cqVistas(); v[cid] = Math.max(Date.now(), ts || 0); try { localStorage.setItem('cq_vistas', JSON.stringify(v)); } catch (e) { } }
 function cqNoLeida(cid, r) { return r.ultimoEmisor === 'Familiar' && (r.ultimoTs || 0) > (cqVistas()[cid] || 0); }
@@ -2889,7 +2886,7 @@ function cqVisible(r) { return cqYo.admin || (r.abogadoUsuario && r.abogadoUsuar
 function cqHora(ts) { return ts ? new Date(ts).toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; }
 
 function equipoLista() {
-    const l = [{ id: 'yo', nombre: DUENO_NOMBRE + ' (yo)', telefono: DUENO_TEL, telegramChatId: TG_DUENO, usuarioPortal: 'admin' }];
+    const l = [{ id: 'yo', nombre: DUENO_NOMBRE + ' (yo)', telefono: DUENO_TEL, usuarioPortal: 'admin' }];
     Object.keys(cqEquipo || {}).forEach(k => l.push(Object.assign({ id: k }, cqEquipo[k])));
     return l;
 }
@@ -3125,12 +3122,11 @@ function asignarConsulta() {
     db.ref('consultas_resumen/' + cqCid).update({ abogadoNombre: nombre, abogadoId: a.id, abogadoUsuario: a.usuarioPortal || '', estado: 'asignada' }).catch(() => { });
     if (cqLeg[cqCid]) { Object.assign(cqLeg[cqCid], { abogadoNombre: nombre, abogadoUsuario: a.usuarioPortal || '', estado: 'asignada' }); cqRecalcular(); }
     if (a.id !== 'yo') {
-        if (a.telegramChatId) {
-            tgSend(a.telegramChatId, '📌 Se te asignó una consulta\n👤 ' + (r.cliente || '') + '\n📌 ' + (r.motivo || '') + '\n📞 ' + (r.telefono || 'No indicado') + '\nEntra al portal > Consultas para responder el chat.');
-            alert('Asignada a ' + nombre + '. Se le envió el aviso por Telegram.');
-        } else {
-            alert('Asignada a ' + nombre + ', pero NO tiene Telegram vinculado y no recibirá avisos. Vincúlalo en "Equipo de abogados" o avísale por WhatsApp.');
-        }
+        if (a.usuarioPortal) {
+            llamar('avisarConsultaAsignada', { abogadoUsuario: a.usuarioPortal, cliente: r.cliente || '', motivo: r.motivo || '', telefono: r.telefono || '' })
+                .then(x => alert(x && x.enviados ? 'Asignada a ' + nombre + '. Se le envió el aviso al teléfono.' : 'Asignada a ' + nombre + ', pero todavía no activó los avisos en su teléfono. Avísale por WhatsApp.'))
+                .catch(() => alert('Asignada a ' + nombre + ', pero no se pudo enviar el aviso. Avísale por WhatsApp.'));
+        } else alert('Asignada a ' + nombre + ', pero ese abogado no tiene usuario del portal. Avísale por WhatsApp.');
     }
 }
 function quitarAsignacion() {
@@ -3150,51 +3146,26 @@ function cerrarYEliminar() {
     db.ref('consultas_resumen/' + cid).remove();
 }
 
-/* ---------- Equipo de abogados y Telegram ---------- */
+/* ---------- Equipo de abogados y avisos push ---------- */
 function renderEquipo() {
     const box = cqEl('cq-equipo-lista'); if (!box) return;
     box.innerHTML = equipoLista().map(a => {
-        const ok = !!a.telegramChatId, id = esc(a.id);
-        return '<div class="cq-eq"><b>' + esc(a.nombre) + '</b><small>WhatsApp: ' + esc(a.telefono || '—') + ' · Usuario: ' + esc(a.usuarioPortal || '—') + '<br>Telegram: ' + (ok ? '✅ vinculado' : '⚠️ sin vincular') + '</small>' +
-            (a.id === 'yo' ? '' : '<div class="cq-acciones"><button data-eq="enlace" data-id="' + id + '">🔗 Enlace Telegram</button>' +
-                (ok ? '<button class="cq-gris" data-eq="probar" data-id="' + id + '">🔔 Probar</button>' : '<button class="cq-gris" data-eq="verificar" data-id="' + id + '">✔️ Verificar</button>') +
+        const id = esc(a.id);
+        return '<div class="cq-eq"><b>' + esc(a.nombre) + '</b><small>WhatsApp: ' + esc(a.telefono || '—') + ' · Usuario: ' + esc(a.usuarioPortal || '—') + '<br>Avisos: <span data-pushest="' + esc(a.usuarioPortal || '') + '">' + (a.usuarioPortal ? 'comprobando…' : '⚠️ sin usuario del portal') + '</span></small>' +
+            (a.id === 'yo' ? '' : '<div class="cq-acciones">' + (a.usuarioPortal ? '<button class="cq-gris" data-eq="probar" data-id="' + id + '">🔔 Probar aviso</button>' : '') +
                 '<button class="cq-del" data-eq="borrar" data-id="' + id + '">🗑</button></div>') + '</div>';
     }).join('');
+    box.querySelectorAll('[data-pushest]').forEach(sp => {
+        const u = sp.dataset.pushest; if (!u) return;
+        const ruta = u === 'admin' ? 'config_iuris/pushAdmin' : 'portal_independiente/' + u + '/pushTokens';
+        db.ref(ruta).once('value').then(sn => { sp.textContent = sn.exists() ? '✅ activados (' + Object.keys(sn.val()).length + ' dispositivo/s)' : '⚠️ aún no los activó en su teléfono'; }).catch(() => { sp.textContent = ''; });
+    });
 }
 function equipoClick(e) {
     const b = e.target.closest('button[data-eq]'); if (!b) return;
     const id = b.dataset.id, a = equipoLista().find(x => x.id === id); if (!a) return;
-    if (b.dataset.eq === 'enlace') enlaceTelegram(a);
-    if (b.dataset.eq === 'verificar') verificarTelegram(a);
-    if (b.dataset.eq === 'probar') { tgSend(a.telegramChatId, '🔔 Prueba de aviso de Consultora Iuris. Si ves esto, recibirás las consultas asignadas.'); alert('Prueba enviada.'); }
+    if (b.dataset.eq === 'probar') llamar('probarPush', { usuario: a.usuarioPortal }).then(r => alert(r && r.enviados ? 'Prueba enviada.' : 'Ese abogado aún no activó los avisos en su teléfono.')).catch(err => alert('No se pudo enviar: ' + ((err && err.message) || err)));
     if (b.dataset.eq === 'borrar' && confirm('¿Quitar a ' + a.nombre + ' del equipo de Consultas? Su cuenta de acceso sigue en Admin: si quiere eliminarla, hágalo desde la lista de cuentas.')) db.ref('config_iuris/abogados/' + id).remove();
-}
-async function botUsername() {
-    if (botUser) return botUser;
-    const j = await llamar('telegramBot', { accion: 'getMe' });
-    botUser = j.result.username; return botUser;
-}
-async function enlaceTelegram(a) {
-    try {
-        const u = await botUsername(), url = 'https://t.me/' + u + '?start=' + a.id;
-        const msg = 'Hola ' + a.nombre + ', para recibir los avisos de consultas de Consultora Iuris toca este enlace y presiona INICIAR: ' + url;
-        const d = soloDigitos(a.telefono);
-        cqEl('cq-enlace-box').innerHTML = '<div class="info-bloque"><b>Enlace para ' + esc(a.nombre) + '</b><p style="word-break:break-all;font-size:.85em">' + esc(url) + '</p>' +
-            '<div class="cq-acciones"><a class="cq-wa" target="_blank" rel="noopener" href="https://wa.me/' + d + '?text=' + encodeURIComponent(msg) + '">📲 Enviar por WhatsApp</a>' +
-            '<button onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + url + '\').then(()=>alert(\'Enlace copiado\'))">📋 Copiar</button></div>' +
-            '<p class="cq-ayuda">Cuando el abogado presione INICIAR, vuelve aquí y toca "Verificar".</p></div>';
-    } catch (e) { alert('No se pudo consultar Telegram. Revisa tu conexión.'); }
-}
-async function verificarTelegram(a) {
-    try {
-        const j = await llamar('telegramBot', { accion: 'getUpdates' });
-        let chat = null;
-        (j.result || []).forEach(u => { const m = u.message; if (m && m.text && m.text.trim() === '/start ' + a.id) chat = m.chat.id; });
-        if (!chat) { alert('Todavía no aparece. Pídele que toque el enlace y presione INICIAR; luego verifica otra vez.'); return; }
-        await db.ref('config_iuris/abogados/' + a.id).update({ telegramChatId: String(chat) });
-        tgSend(chat, '✅ Listo, ' + a.nombre + '. Recibirás aquí los avisos de las consultas que se te asignen.');
-        alert('Telegram vinculado.');
-    } catch (e) { alert('No se pudo verificar: ' + (e && e.message)); }
 }
 
 /* ---------- Avisos dentro de la app ---------- */
@@ -3651,10 +3622,12 @@ const EX_SECC = {
             { k: 'fecha', l: 'Fecha', t: 'date', req: 1 },
             { k: 'hora', l: 'Hora', t: 'time' },
             { k: 'lugar', l: 'Tribunal / sala (aparece en la Agenda)', t: 'text', lista: 'lugares' },
+            { k: 'responsable', l: 'Abogado responsable (recibe el aviso)', t: 'sel', oFn: () => respOpciones() },
             { k: 'modalidad', l: 'Modalidad', t: 'sel', o: ['Presencial', 'Telemática', 'Traslado desde el centro'] },
             { k: 'espera', l: 'Qué se espera en esta audiencia', t: 'area' },
             { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Realizada', 'Diferida'] }
         ],
+        alGuardar: it => agAsignarResp(it),
         orden: (a, b) => {
             const pa = (a.estado || 'Pendiente') === 'Realizada' ? 1 : 0, pb = (b.estado || 'Pendiente') === 'Realizada' ? 1 : 0;
             if (pa !== pb) return pa - pb;
@@ -3673,16 +3646,18 @@ const EX_SECC = {
         rapido: [{ et: '✔ Realizada', set: { estado: 'Realizada' }, si: a => (a.estado || 'Pendiente') !== 'Realizada' }, { et: '↻ Diferida', set: { estado: 'Diferida' }, si: a => (a.estado || 'Pendiente') === 'Pendiente' }]
     },
     actividades: {
-        cont: 'ex-info', acordeon: true, soloAdmin: true, titulo: '🛠️ Actividades pendientes (solo usted)', add: '➕ Agregar actividad pendiente', vacio: 'No hay actividades pendientes en este caso.',
+        cont: 'ex-info', acordeon: true, soloAdmin: true, titulo: '🛠️ Actividades pendientes (equipo del despacho)', add: '➕ Agregar actividad pendiente', vacio: 'No hay actividades pendientes en este caso.',
         campos: [
             { k: 'titulo', l: 'Diligencia o actividad (ej: retirar copias, visitar al cliente)', t: 'text', req: 1 },
             { k: 'lugar', l: 'Lugar donde se hace (ej: Control 5, Palacio de Justicia)', t: 'text', lista: 'lugares' },
+            { k: 'responsable', l: 'Abogado responsable (recibe el aviso)', t: 'sel', oFn: () => respOpciones() },
             { k: 'fecha', l: 'Fecha de ejecución (opcional: sin fecha se arrastra cada día)', t: 'date' },
             { k: 'prioridad', l: 'Prioridad', t: 'sel', o: ['Normal', 'Alta', 'Urgente'] },
             { k: 'nota', l: 'Detalle', t: 'area' },
             { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Cumplida'] }
         ],
         alGuardar: (it) => {
+            agAsignarResp(it);
             if (!it.creada) it.creada = isoHoy();
             if (it.estado === 'Cumplida') { if (!it.cumplidaEl) it.cumplidaEl = isoHoy(); } else it.cumplidaEl = '';
         },
@@ -4997,11 +4972,11 @@ function agItems() {
         const expN = agArr(c.expedientes).map(e => e && e.numExpediente).filter(Boolean).join(', ');
         if (!general && !pros) agArr(ex.audiencias).forEach((a, i) => {
             if (!a) return;
-            out.push({ t: 'aud', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'audiencias', i: i, titulo: a.tipo || 'Audiencia', fecha: a.fecha || '', hora: a.hora || '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.espera || '', extra: a.modalidad || '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
+            out.push({ t: 'aud', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'audiencias', i: i, iid: a.id || '', resp: a.respUsuario || '', respNombre: a.responsable || '', titulo: a.tipo || 'Audiencia', fecha: a.fecha || '', hora: a.hora || '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.espera || '', extra: a.modalidad || '', prioridad: 'Normal', creada: '', cumplidaEl: '' });
         });
         agArr(ex.actividades).forEach((a, i) => {
             if (!a) return;
-            out.push({ t: 'act', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'actividades', i: i, titulo: a.titulo || 'Actividad', fecha: a.fecha || '', hora: '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.nota || '', extra: '', prioridad: a.prioridad || 'Normal', creada: a.creada || '', cumplidaEl: a.cumplidaEl || '' });
+            out.push({ t: 'act', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'actividades', i: i, iid: a.id || '', resp: a.respUsuario || '', respNombre: a.responsable || '', titulo: a.titulo || 'Actividad', fecha: a.fecha || '', hora: '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.nota || '', extra: '', prioridad: a.prioridad || 'Normal', creada: a.creada || '', cumplidaEl: a.cumplidaEl || '' });
         });
     });
     Object.keys(agendaCuentas).forEach(id => {
@@ -5045,6 +5020,7 @@ function agItems() {
         if (p.ultimoContacto) partes.push('Último contacto: ' + fmtFechaPr(p.ultimoContacto));
         out.push({ t: 'pro', id: id, nombre: c.nombreCliente || id, centro: '', exp: '', k: 'prospecto', i: 0, titulo: 'Recontactar prospecto', fecha: p.recontactar, hora: '', lugar: '', estado: 'Pendiente', nota: partes.join(' · ') });
     });
+    if (window._esAbogado && window._agSoloMias) return out.filter(x => x.resp === window._miUsuario);
     return out;
 }
 
@@ -5112,8 +5088,21 @@ function agCard(x, D, opts) {
     if (x.lugar && !opts.sinLugar) h += '<div class="ag-fila">📍 ' + esc(x.lugar) + '</div>';
     if (x.extra) h += '<div class="ag-fila">Modalidad: ' + esc(x.extra) + '</div>';
     if (x.nota) h += '<p class="ag-nota">' + esc(x.nota) + '</p>';
+    if (x.respNombre) h += '<div class="ag-fila">🧑‍⚖️ Responsable: <b>' + esc(x.respNombre) + '</b></div>';
     const d = 'data-id="' + esc(x.id) + '" data-k="' + x.k + '" data-i="' + x.i + '"';
     h += '<div class="ag-acc">';
+    if (window._esAbogado) {
+        const mio = !!x.iid && !!x.resp && x.resp === window._miUsuario && (x.k === 'audiencias' || x.k === 'actividades');
+        const dl = 'data-id="' + esc(x.id) + '" data-k="' + x.k + '" data-iid="' + esc(x.iid || '') + '"';
+        if (mio) {
+            if (x.t === 'aud') {
+                if (x.estado === 'Pendiente') h += '<button type="button" class="ok" data-ag="ab-realizada" ' + dl + '>✔ Realizada</button><button type="button" data-ag="ab-diferida" ' + dl + '>↻ Diferida</button>';
+                h += '<button type="button" data-ag="ab-mover" ' + dl + '>📆 Reprogramar</button>';
+            } else if (x.estado !== 'Cumplida') h += '<button type="button" class="ok" data-ag="ab-cumplida" ' + dl + '>✔ Cumplida</button><button type="button" data-ag="ab-mover" ' + dl + '>📆 ' + (x.fecha ? 'Mover fecha' : 'Fijar fecha') + '</button>';
+            else h += '<button type="button" data-ag="ab-reabrir" ' + dl + '>↩ Reabrir</button>';
+        } else h += '<small style="color:#78909c">Solo lectura: no está asignada a usted.</small>';
+        return h + '</div></article>';
+    }
     if (x.t === 'pro') {
         h += '<button type="button" class="ok" data-ag="pro-hecho" data-id="' + esc(x.id) + '">✔ Ya lo contacté</button><button type="button" data-ag="pro-mover" data-id="' + esc(x.id) + '">📆 Nueva fecha</button><button type="button" data-ag="pro-wa" data-id="' + esc(x.id) + '">📲 WhatsApp</button><button type="button" data-ag="abrir" data-id="' + esc(x.id) + '">📂 Abrir ficha</button></div></article>';
         return h;
@@ -5199,7 +5188,8 @@ function renderAgenda() {
         '<div class="ag-stats"><div class="ag-stat"><b>' + dh.aud.filter(x => x.estado === 'Pendiente').length + '</b><small>Audiencias hoy</small></div>' +
         '<div class="ag-stat"><b>' + dh.act.filter(x => x.estado !== 'Cumplida').length + '</b><small>Actividades hoy</small></div>' +
         '<div class="ag-stat ' + ((dh.arr.length + dh.venc.length) ? 'rojo' : '') + '"><b>' + (dh.arr.length + dh.venc.length) + '</b><small>Arrastradas / vencidas</small></div>' +
-        '<div class="ag-stat ' + (dh.pro.length ? 'rojo' : '') + '"><b>' + dh.pro.length + '</b><small>Prospectos por recontactar</small></div></div>';
+        (window._esAbogado ? '' : '<div class="ag-stat ' + (dh.pro.length ? 'rojo' : '') + '"><b>' + dh.pro.length + '</b><small>Prospectos por recontactar</small></div>') + '</div>' +
+        (window._esAbogado ? '<div class="ag-ctl" style="margin:8px 0"><button type="button" class="ag-btn" onclick="agCargarEquipo()">🔄 Actualizar agenda</button> <button type="button" class="ag-btn" onclick="window._agSoloMias=!window._agSoloMias;renderAgenda()">' + (window._agSoloMias ? '👥 Ver toda la agenda' : '🧑‍⚖️ Ver solo mis asignaciones') + '</button></div>' : '');
     document.querySelectorAll('#ag-vistas button').forEach(b => b.classList.toggle('on', b.dataset.v === agVista));
     if (agVista === 'dia') pintarAgDia(); else if (agVista === 'caso') pintarAgCaso(); else pintarAgLugar();
 }
@@ -5303,6 +5293,7 @@ async function agMutar(id, key, i, fn) {
 function agClick(ev) {
     const b = ev.target.closest('[data-ag]'); if (!b) return;
     const a = b.dataset.ag, id = b.dataset.id, k = b.dataset.k, i = +b.dataset.i;
+    if (a && a.indexOf('ab-') === 0) { agAccionAbogado(b); return; }
     if (a === 'vista') { agVista = b.dataset.v; renderAgenda(); return; }
     if (a === 'dia-ant') { agDia = isoSumar(agDia || isoHoy(), -1); renderAgenda(); return; }
     if (a === 'dia-sig') { agDia = isoSumar(agDia || isoHoy(), 1); renderAgenda(); return; }
@@ -5365,6 +5356,40 @@ function agClick(ev) {
         if ((esAud || k === 'lapsos') && !f) { alert('La audiencia necesita una fecha.'); return; }
         agMutar(id, k, i, arr => { arr[i] = Object.assign({}, arr[i], k === 'lapsos' ? { vence: f, venceManual: f } : { fecha: f }, esAud ? { estado: 'Pendiente' } : {}); });
     }
+}
+/* ---------- Agenda para los abogados (datos y acciones por el servidor) ---------- */
+function respOpciones() { return equipoLista().filter(a => a.id === 'yo' || a.usuarioPortal).map(a => a.nombre); }
+function agAsignarResp(it) {
+    if (!it.id) it.id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const a = equipoLista().find(x => x.nombre === it.responsable);
+    it.respUsuario = a ? (a.id === 'yo' ? 'admin' : a.usuarioPortal) : (it.respUsuario || 'admin');
+}
+async function agCargarEquipo() {
+    const cont = document.getElementById('ag-contenido');
+    try {
+        const r = await llamar('agendaEquipo');
+        agendaCuentas = (r && r.cuentas) || {};
+        renderAgenda();
+    } catch (e) { if (cont) cont.innerHTML = '<div class="ag-vacio">⚠️ No se pudo cargar la agenda: ' + esc((e && e.message) || e) + '</div>'; }
+}
+async function agAccionAbogado(b) {
+    const accion = b.dataset.ag.slice(3), cliente = b.dataset.id, tipo = b.dataset.k, itemId = b.dataset.iid;
+    let fecha = '', nota = '';
+    if (accion === 'mover') {
+        const r = prompt('Nueva fecha (dd/mm/aaaa):'); if (r === null) return;
+        const f = leerFecha(r); if (!f) { alert('Use el formato dd/mm/aaaa, por ejemplo 15/12/2026.'); return; }
+        fecha = f;
+    }
+    if (accion === 'diferida' || accion === 'mover') {
+        const n = prompt('Motivo o comentario para el despacho (opcional):', ''); if (n === null) return;
+        nota = n.trim();
+    }
+    b.disabled = true;
+    try {
+        await llamar('actualizarAgenda', { cliente: cliente, tipo: tipo, itemId: itemId, accion: accion, fecha: fecha, nota: nota });
+        avisoRapido('✅ Agenda actualizada. Se avisó al despacho.');
+        await agCargarEquipo();
+    } catch (e) { alert('No se pudo actualizar: ' + ((e && e.message) || e)); b.disabled = false; }
 }
 function agChange(ev) {
     const t = ev.target;
@@ -6104,7 +6129,8 @@ async function pushActivarClick() {
 function pushPanel(usuario, esAdmin) {
     _pushSesion = usuario;
     const box = document.getElementById('push-box');
-    if (!box || esAdmin) return;
+    if (!box) return;
+    const equipo = esAdmin || !!window._esAbogado;
     const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const instalada = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
     box.classList.add('visible');
@@ -6120,8 +6146,8 @@ function pushPanel(usuario, esAdmin) {
     } else if (Notification.permission === 'denied') {
         box.innerHTML = '<small>🔕 Los avisos están bloqueados. Actívelos en los ajustes del navegador para este sitio.</small>';
     } else {
-        box.innerHTML = '<button type="button" onclick="pushActivarClick()">🔔 Activar avisos de audiencias y recordatorios</button>' +
-            '<small>Le avisaremos un día antes de cada audiencia, presentación o vencimiento.</small>';
+        box.innerHTML = '<button type="button" onclick="pushActivarClick()">' + (equipo ? '🔔 Activar avisos de consultas y agenda' : '🔔 Activar avisos de audiencias y recordatorios') + '</button>' +
+            '<small>' + (equipo ? 'Recibirá aquí las alertas del despacho.' : 'Le avisaremos un día antes de cada audiencia, presentación o vencimiento.') + '</small>';
     }
 }
 
