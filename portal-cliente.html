@@ -1674,7 +1674,7 @@ function agregarOtraFechaDetencion(btn) {
         const rolEl = document.getElementById('adm-rol'); if (!rolEl) return;
         const esAb = rolEl.value === 'abogado';
         ['bloque-datos-cliente', 'bloque-apoyo', 'bloque-expedientes'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = esAb ? 'none' : ''; });
-        const ba = document.getElementById('bloque-abogado'); if (ba) ba.style.display = esAb ? '' : 'none';
+        const ba = document.getElementById('bloque-abogado'); if (ba) { ba.style.display = esAb ? '' : 'none'; if (esAb) ba.open = true; }
         const bt = document.getElementById('btn-guardar-expediente');
         if (bt) { if (!bt.dataset.txt) bt.dataset.txt = bt.textContent; bt.textContent = esAb ? '💾 GUARDAR ABOGADO' : bt.dataset.txt; }
         const cont = document.getElementById('contenedor-expedientes-dinamicos');
@@ -3210,6 +3210,7 @@ function acordeonizarAdmin() {
         const h = sec.querySelector(':scope > h5'); if (!h) return;
         const det = document.createElement('details');
         det.className = sec.className + ' acordeon';
+        if (sec.id) det.id = sec.id;   // conserva el id para poder mostrar/ocultar según el rol
         det.setAttribute('style', sec.getAttribute('style') || '');
         if (sec.dataset.abierto) det.open = true;
         const sm = document.createElement('summary'); sm.textContent = h.textContent;
