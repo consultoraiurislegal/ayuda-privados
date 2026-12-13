@@ -485,6 +485,28 @@ body.con-wa-fijo{padding-bottom:84px}
 .instalar-app.discreto{margin:2px 0 4px;padding:0;border:0;background:none;text-align:right}
 .instalar-app.discreto small{display:inline;margin:0;color:#90a4ae;font-size:.72em}
 .instalar-ios{display:none;font-size:.85em;color:#333;text-align:left;line-height:1.5}
+
+/* ===== Bandeja de avisos ===== */
+#btn-tab-bandeja{display:none;background:#fff3e0;color:#e65100}
+#btn-tab-bandeja.active{background:var(--primary);color:#fff}
+.bj-badge{display:inline-block;background:#c62828;color:#fff;border-radius:999px;padding:1px 7px;font-size:.78em;margin-left:6px;line-height:1.4}
+.bj-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.bj-cab h4{margin:0;color:var(--primary)}
+.bj-btn{background:#fff;border:1px solid #c5cae9;color:var(--primary);border-radius:999px;padding:7px 14px;font-weight:bold;cursor:pointer;font-size:.85em}
+.bj-item{background:#fff;border:1px solid #e0e0e0;border-left:5px solid #cfd8dc;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.bj-item.nuevo{border-left-color:#e65100;background:#fffaf3}
+.bj-item.foco{box-shadow:0 0 0 3px #ffcc80}
+.bj-top{display:flex;align-items:flex-start;gap:8px}
+.bj-ic{font-size:1.3em;line-height:1.2}
+.bj-tit{flex:1;font-weight:bold;color:#263238}
+.bj-pill{font-size:.72em;font-weight:bold;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.bj-pill.nueva{background:#e65100;color:#fff}
+.bj-pill.leida{background:#e8f5e9;color:#1b5e20}
+.bj-pill.sin{background:#fff3e0;color:#bf360c}
+.bj-txt{margin:8px 0 6px;color:#37474f;font-size:.93em;white-space:pre-wrap;word-break:break-word}
+.bj-pie{font-size:.76em;color:#78909c}
+.bj-vacio{text-align:center;color:#78909c;padding:28px 10px;background:#fff;border:1px dashed #cfd8dc;border-radius:10px}
+.bj-nota{font-size:.78em;color:#78909c;margin-top:12px;text-align:center}
 </style>
 <style>
 .fdma{display:flex;align-items:stretch;gap:4px;width:100%;box-sizing:border-box;position:relative}
@@ -732,6 +754,7 @@ function leerFecha(t) {
             <button class="tab-btn active" id="btn-tab-info" onclick="cambiarPestaña(event, 'tab-info')">📁 Información</button>
             <button class="tab-btn" id="btn-tab-computos" onclick="cambiarPestaña(event, 'tab-computos')">⚖️ Cómputos</button>
             <button class="tab-btn" id="btn-tab-monitoreo" onclick="cambiarPestaña(event, 'tab-monitoreo')">📊 Seguimiento</button>
+            <button class="tab-btn" id="btn-tab-bandeja" onclick="cambiarPestaña(event, 'tab-bandeja'); bjRender();">🔔 Avisos<span id="bj-badge" class="bj-badge" hidden></span></button>
             <button class="tab-btn" id="btn-tab-agenda" onclick="cambiarPestaña(event, 'tab-agenda'); (window._esAbogado ? agCargarEquipo() : renderAgenda());">🗓️ Agenda</button>
             <button class="tab-btn" id="btn-tab-miscasos" onclick="cambiarPestaña(event, 'tab-miscasos'); mcCargar();">📂 Mis casos</button>
             <button class="tab-btn" id="btn-tab-consultas" onclick="cambiarPestaña(event, 'tab-consultas')">💬 Consultas</button>
@@ -786,6 +809,11 @@ function leerFecha(t) {
         </div>
 
 
+
+        <!-- PESTAÑA: BANDEJA DE AVISOS (cliente: sus avisos; administrador: los del cliente cargado, con estado de lectura) -->
+        <div id="tab-bandeja" class="tab-content">
+            <div id="bj-contenido"><div class="bj-vacio">Cargando avisos…</div></div>
+        </div>
 
         <!-- PESTAÑA: AGENDA DEL DESPACHO (solo administrador) -->
         <!-- PESTAÑA MIS CASOS (solo abogados) -->
@@ -2005,6 +2033,7 @@ function agregarOtraFechaDetencion(btn) {
         document.getElementById('btn-tab-agenda').style.display = 'block';
         document.getElementById('btn-tab-miscasos').style.display = 'block';
         try { pushPanel(usuario, false); } catch (e) { }
+        try { bjIniciar(usuario, 'propio'); } catch (e) { console.warn('bandeja', e); }
         iniciarPanelConsultas(usuario, datos, false);
         return;
     }
@@ -2035,6 +2064,7 @@ function agregarOtraFechaDetencion(btn) {
             mostrarBarraAdmin(false);
         }
 
+        try { bjIniciar(usuario, esAdmin ? 'admin' : 'propio'); } catch (e) { console.warn('bandeja', e); }
         const _cond = condDe(datos);
         if (!esAdmin && _cond !== 'activo') { configurarVistaCondicion(usuario, datos, _cond); return; }
 
@@ -4577,6 +4607,7 @@ function renderizarExtras(d, esAdmin, usuario) {
     exState = { usuario: usuario || (d && d.usuario) || '', datos: d || {}, esAdmin: !!esAdmin };
     exEdit = null;
     try { pushAdminRender(); } catch (e) { }
+    try { bjAdminCargar(); } catch (e) { }
     if (!exCfgCargado) { exCfgCargado = true; cargarConfigGlobal(); }
     pintarExtras();
 }
@@ -6367,6 +6398,109 @@ function estProspectosHtml() {
 </script>
 
 <script>
+
+/* ===== Bandeja de avisos =====
+   Los avisos se guardan en portal_independiente/<usuario>/bandeja/<id> = { titulo, texto, tipo, ts, leida, leidaTs, enviados }
+   Los escribe el servidor al enviar cada push; el cliente los marca como leídos; a los 30 días se borran solos. */
+const BJ_DIAS = 30, BJ_MS = BJ_DIAS * 86400000;
+const BJ_ICONOS = { cobro: '💰', audiencia: '⚖️', presentacion: '📅', vencimiento: '⏳', seguimiento: '📋', libre: '🔔' };
+let bj = { ref: null, usuario: '', modo: '', items: {}, nuevas: {}, foco: '', timer: null };
+// Si la app se abrió desde una notificación (?bandeja=1&aviso=ID) se recuerda para abrir la bandeja al ingresar
+(function () {
+    try {
+        const q = new URLSearchParams(location.search);
+        if (q.get('bandeja')) { bj.abrir = true; bj.foco = q.get('aviso') || ''; history.replaceState(null, '', location.pathname); }
+    } catch (e) { }
+    try {
+        if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+            const m = e.data || {};
+            if (m.tipo === 'abrir-bandeja') { bj.foco = m.aviso || ''; bjAbrirTab(); }
+        });
+    } catch (e) { }
+})();
+function bjAbrirTab() {
+    const b = document.getElementById('btn-tab-bandeja');
+    if (!b || b.style.display === 'none' || bj.modo !== 'propio') return;
+    cambiarPestaña({ currentTarget: b }, 'tab-bandeja');
+    bjRender();
+}
+function bjIniciar(usuario, modo) {
+    bj.modo = modo;
+    document.getElementById('btn-tab-bandeja').style.display = 'block';
+    if (modo === 'propio') {
+        bjEscuchar(usuario);
+        if (bj.abrir) { bj.abrir = false; setTimeout(bjAbrirTab, 400); }
+    } else bjRender();
+}
+function bjAdminCargar() {
+    if (!exState.esAdmin) return;
+    bj.modo = 'admin';
+    if (!exState.usuario) { bjEscuchar(''); return; }
+    if (bj.usuario !== exState.usuario) bjEscuchar(exState.usuario);
+}
+function bjEscuchar(usuario) {
+    if (bj.ref) { try { bj.ref.off(); } catch (e) { } bj.ref = null; }
+    bj.usuario = usuario; bj.items = {}; bj.nuevas = {};
+    if (!usuario) { bjRender(); return; }
+    bj.ref = db.ref('portal_independiente/' + usuario + '/bandeja');
+    bj.ref.on('value', s => { bj.items = s.val() || {}; bjRender(); bjLimpiar(); },
+        e => { console.warn('bandeja', e); const c = document.getElementById('bj-contenido'); if (c) c.innerHTML = '<div class="bj-vacio">No se pudieron cargar los avisos.</div>'; });
+}
+function bjLista() {
+    const lim = Date.now() - BJ_MS;
+    return Object.keys(bj.items || {}).map(id => Object.assign({ id: id }, bj.items[id]))
+        .filter(a => a && (+a.ts || 0) >= lim).sort((a, b) => (+b.ts || 0) - (+a.ts || 0));
+}
+function bjLimpiar() {   // borra los de más de 30 días (también lo hace el servidor cada noche)
+    if (!bj.ref) return;
+    const lim = Date.now() - BJ_MS;
+    Object.keys(bj.items || {}).forEach(id => { if ((+(bj.items[id] || {}).ts || 0) < lim) bj.ref.child(id).remove().catch(() => { }); });
+}
+function bjFecha(ts) {
+    try { return new Date(+ts).toLocaleString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+}
+function bjRender() {
+    const cont = document.getElementById('bj-contenido'), badge = document.getElementById('bj-badge');
+    if (!cont) return;
+    const admin = bj.modo === 'admin', lista = bjLista(), sinLeer = lista.filter(a => !a.leida);
+    if (badge) { badge.hidden = !sinLeer.length; badge.textContent = sinLeer.length; }
+    if (admin && !bj.usuario) { cont.innerHTML = '<div class="bj-vacio">Cargue un cliente para ver los avisos que se le han enviado y si ya los leyó.</div>'; return; }
+    const nombre = admin ? ((exState.datos && exState.datos.nombreCliente) || bj.usuario) : '';
+    let h = '<div class="bj-cab"><h4>' + (admin ? '📬 Avisos enviados a ' + esc(nombre) : '🔔 Mis avisos') + '</h4>' +
+        (!admin && sinLeer.length ? '<button type="button" class="bj-btn" onclick="bjMarcarTodas()">✓ Marcar todas como leídas</button>' : '') + '</div>';
+    if (admin) h += '<p style="margin:0 0 12px;font-size:.88em;color:#546e7a">' + (lista.length ? (sinLeer.length ? '⏳ <b>' + sinLeer.length + '</b> sin leer de ' + lista.length : '✅ El cliente leyó todos sus avisos') : '') + '</p>';
+    if (!lista.length) h += '<div class="bj-vacio">' + (admin ? 'Este cliente no tiene avisos en los últimos ' + BJ_DIAS + ' días.' : 'No tiene avisos por ahora. Aquí quedarán guardados los recordatorios que le enviemos.') + '</div>';
+    lista.forEach(a => {
+        const nuevo = !a.leida || bj.nuevas[a.id], dias = Math.max(0, Math.ceil(((+a.ts || 0) + BJ_MS - Date.now()) / 86400000));
+        let pill;
+        if (admin) pill = a.leida ? '<span class="bj-pill leida">✅ Leído' + (a.leidaTs ? ' · ' + esc(bjFecha(a.leidaTs)) : '') + '</span>' : '<span class="bj-pill sin">⏳ Sin leer</span>';
+        else pill = nuevo ? '<span class="bj-pill nueva">Nuevo</span>' : '';
+        h += '<div class="bj-item' + (!admin && nuevo ? ' nuevo' : '') + (bj.foco === a.id ? ' foco' : '') + '">' +
+            '<div class="bj-top"><span class="bj-ic">' + (BJ_ICONOS[a.tipo] || '🔔') + '</span><span class="bj-tit">' + esc(a.titulo || 'Aviso') + '</span>' + pill + '</div>' +
+            '<div class="bj-txt">' + esc(a.texto || '') + '</div>' +
+            '<div class="bj-pie">Enviado ' + esc(bjFecha(a.ts)) + ' · se elimina en ' + dias + ' día' + (dias === 1 ? '' : 's') + '</div></div>';
+    });
+    h += '<div class="bj-nota">Los avisos se borran automáticamente a los ' + BJ_DIAS + ' días.</div>';
+    cont.innerHTML = h;
+    // El cliente "leyó" los avisos cuando tiene la bandeja abierta a la vista
+    clearTimeout(bj.timer);
+    if (!admin && sinLeer.length) {
+        const ids = sinLeer.map(a => a.id);
+        bj.timer = setTimeout(() => {
+            const tab = document.getElementById('tab-bandeja');
+            if (tab && tab.classList.contains('active') && document.visibilityState === 'visible') bjMarcar(ids);
+        }, 2000);
+    }
+}
+function bjMarcar(ids) {
+    if (!bj.ref || !ids.length) return;
+    const ahora = Date.now(), up = {};
+    ids.forEach(id => { bj.nuevas[id] = true; up[id + '/leida'] = true; up[id + '/leidaTs'] = ahora; });
+    bj.ref.update(up).catch(() => llamar('marcarAvisosLeidos', { usuario: bj.usuario, ids: ids }).catch(e => console.warn('bandeja leída', e)));
+}
+function bjMarcarTodas() { bjMarcar(bjLista().filter(a => !a.leida).map(a => a.id)); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bjRender(); });
+
 /* ===== Avisos push (Firebase Cloud Messaging) ===== */
 // Pegue aquí la clave: Firebase → Configuración del proyecto → Cloud Messaging → Certificados push web → Generar par de claves
 const PUSH_VAPID_KEY = 'BNyuVrTaP0ZNQw2vyR7I6dk2ekl04iu-sMElyy0FwUZzQlfurgbzQ8XTngwTgFGVH4bdS3j9Vj7rdpM8ATpTApQ';
@@ -6380,7 +6514,7 @@ async function pushToken() {
     const msg = firebase.messaging();
     if (!window._pushOnMsg) {
         window._pushOnMsg = true;
-        msg.onMessage(p => { const d = (p && p.data) || {}; avisoRapido('🔔 ' + (d.title || 'Aviso') + ': ' + (d.body || '')); });
+        msg.onMessage(p => { const d = (p && p.data) || {}; if (d.avisoId) bj.foco = d.avisoId; avisoRapido('🔔 ' + (d.title || 'Aviso') + ': ' + (d.body || '')); });
     }
     return msg.getToken({ vapidKey: PUSH_VAPID_KEY, serviceWorkerRegistration: reg });
 }
