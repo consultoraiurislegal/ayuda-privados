@@ -19,9 +19,16 @@ self.addEventListener('push', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './portal-cliente.html', self.registration.scope).href;
+  const d = e.notification.data || {};
+  const url = new URL(d.url || './portal-cliente.html', self.registration.scope);
+  const aviso = url.searchParams.get('aviso') || '';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    for (const w of ws) { if ('focus' in w) return w.focus(); }
-    return self.clients.openWindow(url);
+    for (const w of ws) {
+      if ('focus' in w) {
+        if (aviso) w.postMessage({ tipo: 'abrir-bandeja', aviso: aviso });
+        return w.focus();
+      }
+    }
+    return self.clients.openWindow(url.href);
   }));
 });
