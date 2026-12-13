@@ -5221,6 +5221,7 @@ function renderAgenda() {
         '<div class="ag-stat ' + ((dh.arr.length + dh.venc.length) ? 'rojo' : '') + '"><b>' + (dh.arr.length + dh.venc.length) + '</b><small>Arrastradas / vencidas</small></div>' +
         (window._esAbogado ? '' : '<div class="ag-stat ' + (dh.pro.length ? 'rojo' : '') + '"><b>' + dh.pro.length + '</b><small>Prospectos por recontactar</small></div>') + '</div>' +
         (window._esAbogado ? '<div class="ag-ctl" style="margin:8px 0"><button type="button" class="ag-btn" onclick="agCargarEquipo()">🔄 Actualizar agenda</button> <button type="button" class="ag-btn" onclick="window._agSoloMias=!window._agSoloMias;renderAgenda()">' + (window._agSoloMias ? '👥 Ver todos mis casos' : '🧑‍⚖️ Ver solo lo que tengo a mi cargo') + '</button></div>' : '');
+    if (agVista === 'dia' || agVista === 'semana') { const g = document.querySelector('#ag-resumen .ag-stats'); if (g) g.remove(); }
     document.querySelectorAll('#ag-vistas button').forEach(b => b.classList.toggle('on', b.dataset.v === agVista));
     if (agVista === 'dia') pintarAgDia(); else if (agVista === 'semana') pintarAgSemana(); else if (agVista === 'caso') pintarAgCaso(); else pintarAgLugar();
 }
@@ -5238,7 +5239,15 @@ function pintarAgDia() {
     document.getElementById('ag-controles').innerHTML =
         '<div class="ag-ctl"><div class="ag-nav"><button type="button" data-ag="dia-ant">◀</button><input type="date" id="ag-dia" value="' + esc(D) + '"><button type="button" data-ag="dia-sig">▶</button><button type="button" data-ag="hoy">Hoy</button></div></div>';
     const pend = dd.aud.concat(dd.act, dd.arr, dd.venc).filter(x => agAbierta(x) || x.estado === 'Realizada' || x.estado === 'Cumplida');
-    let h = '<div class="ag-fecha">' + esc(fechaLarga(D)) + (D === hoy ? ' · Hoy' : '') + '</div>';
+    const audP = dd.aud.filter(x => x.estado === 'Pendiente').length, actP = dd.act.filter(x => x.estado !== 'Cumplida').length, atrasD = dd.arr.length + dd.venc.length;
+    const plP = n => n + (n === 1 ? ' pendiente' : ' pendientes');
+    let h = '<div class="ag-stats">' +
+        '<div class="ag-stat"><b>' + dd.aud.length + '</b><small>Audiencias (' + plP(audP) + ')</small></div>' +
+        '<div class="ag-stat"><b>' + dd.act.length + '</b><small>Actividades (' + plP(actP) + ')</small></div>' +
+        '<div class="ag-stat"><b>' + dd.lap.length + '</b><small>Lapsos y presentaciones</small></div>' +
+        '<div class="ag-stat ' + (atrasD ? 'rojo' : '') + '"><b>' + atrasD + '</b><small>Arrastradas / vencidas</small></div>' +
+        (window._esAbogado ? '' : '<div class="ag-stat ' + (dd.pro.length ? 'rojo' : '') + '"><b>' + dd.pro.length + '</b><small>Prospectos por recontactar</small></div>') + '</div>';
+    h += '<div class="ag-fecha">' + esc(fechaLarga(D)) + (D === hoy ? ' · Hoy' : '') + '</div>';
     const lug = agPorLugar(dd.aud.concat(dd.act, dd.arr, dd.venc).filter(x => x.estado !== 'Realizada' && x.estado !== 'Cumplida'));
     if (lug) h += '<div style="font-size:.78em;color:#607d8b">Lugares con pendientes este día (toque para ver todo lo de ese lugar):</div>' + lug;
     h += agBloque('⚖️ Audiencias del día', dd.aud, D, null, 'No hay audiencias para este día.');
