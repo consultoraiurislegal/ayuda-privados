@@ -259,6 +259,21 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 
 /* ===================== AGENDA DEL DESPACHO ===================== */
 #btn-tab-agenda{display:none;background:#e8f5e9;color:#1b5e20}
+#btn-tab-miscasos{display:none;background:#e3f2fd;color:#0d47a1}
+#btn-tab-miscasos.active{background:var(--primary);color:#fff}
+.mc-card{background:#fff;border:1px solid #cfd8dc;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.mc-card h5{margin:0 0 6px;color:var(--primary)}
+.mc-fila{font-size:.88em;color:#455a64;margin:3px 0}
+.mc-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mc-acc button,.mc-btn{border:0;background:#e8eaf6;color:#283593;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer}
+.mc-acc button.ok,.mc-btn.ok{background:#2e7d32;color:#fff}
+.mc-form label{display:block;font-size:.8em;font-weight:700;color:#444;margin:8px 0 3px}
+.mc-form input,.mc-form select,.mc-form textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #b0bec5;border-radius:8px;font:inherit;background:#fff}
+.mc-form textarea{min-height:60px;resize:vertical}
+.mc-estatus{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:8px;margin:8px 0}
+.mc-tit{margin:16px 0 6px;color:var(--primary);font-size:1em}
+.mc-vacio{color:#78909c;font-size:.9em;padding:8px 0}
+
 #btn-tab-agenda.active{background:var(--primary);color:#fff}
 .ag-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .ag-stat{background:#fff;border-radius:12px;padding:10px 6px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -459,6 +474,8 @@ body.con-wa-fijo{padding-bottom:84px}
 .instalar-app.visible{display:block}
 .instalar-app button{background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:10px 14px;font-weight:bold;cursor:pointer;width:100%}
 .instalar-app small{display:block;margin-top:6px;color:#555;font-size:.8em;line-height:1.35}
+.instalar-app.discreto{margin:2px 0 4px;padding:0;border:0;background:none;text-align:right}
+.instalar-app.discreto small{display:inline;margin:0;color:#90a4ae;font-size:.72em}
 .instalar-ios{display:none;font-size:.85em;color:#333;text-align:left;line-height:1.5}
 </style>
 <style>
@@ -708,6 +725,7 @@ function leerFecha(t) {
             <button class="tab-btn" id="btn-tab-computos" onclick="cambiarPestaña(event, 'tab-computos')">⚖️ Cómputos</button>
             <button class="tab-btn" id="btn-tab-monitoreo" onclick="cambiarPestaña(event, 'tab-monitoreo')">📊 Seguimiento</button>
             <button class="tab-btn" id="btn-tab-agenda" onclick="cambiarPestaña(event, 'tab-agenda'); (window._esAbogado ? agCargarEquipo() : renderAgenda());">🗓️ Agenda</button>
+            <button class="tab-btn" id="btn-tab-miscasos" onclick="cambiarPestaña(event, 'tab-miscasos'); mcCargar();">📂 Mis casos</button>
             <button class="tab-btn" id="btn-tab-consultas" onclick="cambiarPestaña(event, 'tab-consultas')">💬 Consultas</button>
             <button class="tab-btn" id="btn-tab-moderacion" onclick="cambiarPestaña(event, 'tab-moderacion')">✅ Moderación</button>
             <button class="tab-btn" id="btn-tab-admin" onclick="cambiarPestaña(event, 'tab-admin')">🛠️ Admin</button>
@@ -717,42 +735,6 @@ function leerFecha(t) {
         <!-- PESTAÑA 1: INFORMACIÓN GENERAL -->
         <div id="tab-info" class="tab-content active">
             <h4 style="color:var(--primary); margin-top:0;">📋 Información General del Caso</h4>
-            <div id="aviso-dia-juez" style="display:none; max-width:420px; margin:0 auto 14px; border-radius:12px; overflow:hidden; box-shadow:0 4px 16px rgba(15,27,61,.3); background:#fff;"><svg style="display:block;width:100%;height:auto;border-radius:12px 12px 0 0" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Día Nacional del Juez, 11 de diciembre. Consultora Iuris">
-  <defs>
-    <linearGradient id="jfondoP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2a5c"/><stop offset="1" stop-color="#0f1b3d"/></linearGradient>
-    <linearGradient id="joroP" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="400" y2="400"><stop offset="0" stop-color="#ecd089"/><stop offset="1" stop-color="#b8924a"/></linearGradient>
-  </defs>
-  <rect width="400" height="400" fill="url(#jfondoP)"/>
-  <path d="M-10 40 C80 0 190 74 410 18 L410 44 C200 104 90 30 -10 70 Z" fill="#fcd116"/>
-  <path d="M-10 70 C90 34 200 104 410 48 L410 70 C210 128 100 62 -10 94 Z" fill="#1f4fb4"/>
-  <path d="M-10 94 C100 66 210 128 410 74 L410 92 C220 148 110 92 -10 116 Z" fill="#cf142b"/>
-  <text x="24" y="198" font-family="Georgia,'Times New Roman',serif" font-size="68" font-weight="700" fill="#fff">11</text>
-  <text x="26" y="222" font-family="Georgia,'Times New Roman',serif" font-size="15" letter-spacing="4" fill="#ecd089">DICIEMBRE</text>
-  <text x="150" y="168" font-family="Georgia,'Times New Roman',serif" font-size="21" font-weight="700" letter-spacing="1" fill="#fff">DÍA NACIONAL</text>
-  <text x="150" y="204" font-family="Georgia,'Times New Roman',serif" font-size="33" font-weight="700" fill="#ecd089">DEL JUEZ</text>
-  <line x1="150" y1="216" x2="376" y2="216" stroke="#b8924a" stroke-width="2"/>
-  <!-- balanza -->
-  <g stroke="#d9b968" stroke-width="4" stroke-linecap="round" fill="none">
-    <line x1="300" y1="262" x2="300" y2="346"/>
-    <line x1="250" y1="274" x2="350" y2="274"/>
-    <line x1="262" y1="274" x2="242" y2="316"/><line x1="262" y1="274" x2="282" y2="316"/>
-    <line x1="338" y1="274" x2="318" y2="316"/><line x1="338" y1="274" x2="358" y2="316"/>
-    <line x1="276" y1="346" x2="324" y2="346"/>
-  </g>
-  <circle cx="300" cy="258" r="7" fill="#d9b968"/>
-  <path d="M236 316 H288 Q286 334 262 336 Q238 334 236 316 Z" fill="url(#joroP)"/>
-  <path d="M312 316 H364 Q362 334 338 336 Q314 334 312 316 Z" fill="url(#joroP)"/>
-  <!-- mazo -->
-  <g transform="translate(108 290) rotate(-28)">
-    <rect x="-8" y="-6" width="16" height="78" rx="7" fill="url(#joroP)"/>
-    <rect x="-46" y="-52" width="92" height="46" rx="12" fill="url(#joroP)"/>
-    <rect x="-46" y="-38" width="92" height="5" fill="#0f1b3d" opacity=".25"/>
-    <rect x="-46" y="-23" width="92" height="5" fill="#0f1b3d" opacity=".25"/>
-  </g>
-  <ellipse cx="96" cy="348" rx="60" ry="11" fill="url(#joroP)"/>
-  <rect x="48" y="338" width="96" height="10" fill="url(#joroP)"/>
-  <text x="200" y="388" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="19" font-style="italic" letter-spacing="2" fill="#ecd089">Consultora Iuris</text>
-</svg><div style="padding:10px 14px; text-align:center; color:#0f1b3d;"><b>¡Feliz Día del Juez!</b><div style="margin-top:6px; background:#fff8e1; border:1px solid #ffe082; border-radius:8px; padding:7px 10px; color:#6d5a00; font-size:.92em;">📢 <b>Aviso:</b> el viernes 11 de diciembre no hay despacho.</div></div></div>
             <div id="ex-info"></div>
             <div id="contenido-info-general">
                 <p style="color:#777;">Cargando información del expediente...</p>
@@ -798,6 +780,12 @@ function leerFecha(t) {
 
 
         <!-- PESTAÑA: AGENDA DEL DESPACHO (solo administrador) -->
+        <!-- PESTAÑA MIS CASOS (solo abogados) -->
+        <div id="tab-miscasos" class="tab-content">
+            <h4 style="color:var(--primary); margin-top:0;">📂 Mis casos asignados</h4>
+            <div id="mc-contenido"><div class="mc-vacio">Cargando…</div></div>
+        </div>
+
         <div id="tab-agenda" class="tab-content">
             <h4 style="color:#1b5e20; margin-top:0;">🗓️ Agenda del despacho</h4>
             <datalist id="dl-lugares"></datalist>
@@ -1575,7 +1563,7 @@ function agregarOtraFechaDetencion(btn) {
         document.getElementById('adm-rol').value = "cliente";
         cargarCondicionForm({});
         document.getElementById('adm-fecha-recepcion').value = "";
-        document.getElementById('adm-abogado').value = "Dr. Charles Reyes";
+        admSetAbogado("Dr. Charles Reyes");
         document.getElementById('adm-nombre-cliente').value = "";
         document.getElementById('adm-cedula-cliente').value = "";
         document.getElementById('adm-dir-cliente').value = "";
@@ -1626,7 +1614,7 @@ function agregarOtraFechaDetencion(btn) {
             
             // 2. Datos generales y del cliente
             document.getElementById('adm-fecha-recepcion').value = d.fechaRecepcion || "";
-            document.getElementById('adm-abogado').value = d.abogadoAsignado || "Dr. Charles Reyes";
+            admSetAbogado(d.abogadoAsignado || "Dr. Charles Reyes");
             document.getElementById('adm-nombre-cliente').value = d.nombreCliente || "";
             document.getElementById('adm-cedula-cliente').value = d.cedulaCliente || "";
             document.getElementById('adm-dir-cliente').value = d.dirCliente || "";
@@ -2004,8 +1992,9 @@ function agregarOtraFechaDetencion(btn) {
         document.getElementById('subtitulo-rol').innerText = (datos.nombreCliente || usuario);
         ['btn-tab-info', 'btn-tab-computos', 'btn-tab-monitoreo', 'btn-tab-admin', 'btn-tab-moderacion'].forEach(i => document.getElementById(i).style.display = 'none');
         mostrarBarraAdmin(false);
-        window._esAbogado = true; window._miUsuario = usuario;
+        window._esAbogado = true; window._miUsuario = usuario; window._miNombre = datos.nombreCliente || usuario;
         document.getElementById('btn-tab-agenda').style.display = 'block';
+        document.getElementById('btn-tab-miscasos').style.display = 'block';
         try { pushPanel(usuario, false); } catch (e) { }
         iniciarPanelConsultas(usuario, datos, false);
         return;
@@ -2027,6 +2016,7 @@ function agregarOtraFechaDetencion(btn) {
             document.getElementById('btn-tab-agenda').style.display = 'block';
             document.getElementById('btn-tab-estadisticas').style.display = 'block';
             cargarListaCuentasAdmin();
+            admPoblarAbogados();
             cargarRegistroVisitasAdmin();
             iniciarPanelConsultas(usuario, datos, true);
             iniciarModeracion();
@@ -5190,7 +5180,7 @@ function renderAgenda() {
         '<div class="ag-stat"><b>' + dh.act.filter(x => x.estado !== 'Cumplida').length + '</b><small>Actividades hoy</small></div>' +
         '<div class="ag-stat ' + ((dh.arr.length + dh.venc.length) ? 'rojo' : '') + '"><b>' + (dh.arr.length + dh.venc.length) + '</b><small>Arrastradas / vencidas</small></div>' +
         (window._esAbogado ? '' : '<div class="ag-stat ' + (dh.pro.length ? 'rojo' : '') + '"><b>' + dh.pro.length + '</b><small>Prospectos por recontactar</small></div>') + '</div>' +
-        (window._esAbogado ? '<div class="ag-ctl" style="margin:8px 0"><button type="button" class="ag-btn" onclick="agCargarEquipo()">🔄 Actualizar agenda</button> <button type="button" class="ag-btn" onclick="window._agSoloMias=!window._agSoloMias;renderAgenda()">' + (window._agSoloMias ? '👥 Ver toda la agenda' : '🧑‍⚖️ Ver solo mis asignaciones') + '</button></div>' : '');
+        (window._esAbogado ? '<div class="ag-ctl" style="margin:8px 0"><button type="button" class="ag-btn" onclick="agCargarEquipo()">🔄 Actualizar agenda</button> <button type="button" class="ag-btn" onclick="window._agSoloMias=!window._agSoloMias;renderAgenda()">' + (window._agSoloMias ? '👥 Ver todos mis casos' : '🧑‍⚖️ Ver solo lo que tengo a mi cargo') + '</button></div>' : '');
     document.querySelectorAll('#ag-vistas button').forEach(b => b.classList.toggle('on', b.dataset.v === agVista));
     if (agVista === 'dia') pintarAgDia(); else if (agVista === 'caso') pintarAgCaso(); else pintarAgLugar();
 }
@@ -5369,7 +5359,7 @@ async function agCargarEquipo() {
     const cont = document.getElementById('ag-contenido');
     try {
         const r = await llamar('agendaEquipo');
-        agendaCuentas = (r && r.cuentas) || {};
+        agendaCuentas = agFiltrarMios((r && r.cuentas) || {});
         renderAgenda();
     } catch (e) { if (cont) cont.innerHTML = '<div class="ag-vacio">⚠️ No se pudo cargar la agenda: ' + esc((e && e.message) || e) + '</div>'; }
 }
@@ -5403,6 +5393,236 @@ function agChange(ev) {
     t.addEventListener('click', agClick);
     t.addEventListener('change', agChange);
 })();
+
+
+/* ===================== MIS CASOS (ABOGADO) ===================== */
+// Un abogado solo ve los casos que le asignó el despacho (campo "Abogado asignado" del cliente).
+function agEsMiCaso(c) {
+    if (!c) return false;
+    const mn = normTxt(window._miNombre || '').trim();
+    return (!!c.abogadoUsuario && c.abogadoUsuario === window._miUsuario) || (!!mn && normTxt(c.abogadoAsignado || '').trim() === mn);
+}
+function agFiltrarMios(cuentas) {
+    const out = {}, yo = window._miUsuario;
+    Object.keys(cuentas).forEach(id => {
+        const c = cuentas[id]; if (!c) return;
+        const ex = c.extras || {};
+        if (id === ADMIN_TEMPORAL_USER) {
+            const mias = agArr(ex.actividades).filter(a => a && a.respUsuario === yo);
+            if (mias.length) out[id] = Object.assign({}, c, { extras: Object.assign({}, ex, { actividades: mias }) });
+            return;
+        }
+        if (agEsProspecto(id, c) || condDe(c) === 'archivado') return;
+        const tengo = ['audiencias', 'actividades'].some(k => agArr(ex[k]).some(a => a && a.respUsuario === yo));
+        if (agEsMiCaso(c) || tengo) out[id] = c;
+    });
+    return out;
+}
+
+let mcCasos = {}, mcEquipo = [], mcSel = '', mcEdit = null, mcListo = false;
+const MC_ESTATUS_PENAL = ['Preparatoria', 'Intermedia', 'Juicio', 'Ejecución'];
+const MC_PENAL = [
+    ['numExpediente', 'N.º de expediente', 'text'], ['tipoTribunal', 'Tribunal', 'text'], ['circuito', 'Circuito judicial', 'text'], ['juez', 'Juez', 'text'],
+    ['numFiscalia', 'N.º de fiscalía (MP)', 'text'], ['nombreFiscal', 'Fiscal', 'text'], ['delito', 'Delito', 'text'],
+    ['centroReclusion', 'Centro de reclusión', 'text'], ['numCarcelario', 'N.º carcelario', 'text'],
+    ['fPresentacion', 'Audiencia de presentación', 'date'], ['fPreliminar', 'Audiencia preliminar', 'date'], ['fJuicio', 'Apertura a juicio', 'date'],
+    ['resultado', 'Resultado / observaciones', 'area']
+];
+const MC_CIVIL = [
+    ['numExpediente', 'N.º de expediente', 'text'], ['tipoJuicio', 'Tipo de juicio o procedimiento', 'sel', TIPOS_JUICIO], ['tipoTribunal', 'Tribunal', 'text'], ['juez', 'Juez', 'text'],
+    ['demandante', 'Parte demandante / solicitante', 'text'], ['demandado', 'Parte demandada', 'text'],
+    ['abogadoContrario', 'Abogado de la parte contraria', 'text'], ['domicilioContrario', 'Domicilio de la parte contraria', 'text'],
+    ['cuantia', 'Cuantía', 'number'], ['objeto', 'Objeto de la demanda', 'text'],
+    ['fDemanda', 'Fecha de la demanda', 'date'], ['fAdmision', 'Fecha de admisión', 'date'], ['fCitacion', 'Fecha de citación', 'date'],
+    ['fContestacion', 'Fecha de contestación', 'date'], ['fSentencia', 'Fecha de sentencia', 'date'], ['fUltimaActuacion', 'Última actuación', 'date'],
+    ['resultado', 'Resultado / observaciones', 'area']
+];
+const MC_AUD_TIPOS = ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Informes', 'Sentencia', 'Otra'];
+const MC_AUD = [
+    ['tipo', 'Tipo de audiencia', 'sel', MC_AUD_TIPOS], ['fecha', 'Fecha', 'date', null, 1], ['hora', 'Hora', 'time'],
+    ['lugar', 'Tribunal / sala (aparece en la Agenda)', 'text'], ['responsable', 'Abogado responsable', 'resp'],
+    ['modalidad', 'Modalidad', 'sel', ['Presencial', 'Telemática', 'Traslado desde el centro']],
+    ['espera', 'Qué se espera en esta audiencia', 'area'], ['estado', 'Estado', 'sel', ['Pendiente', 'Realizada', 'Diferida']]
+];
+const MC_ACT = [
+    ['titulo', 'Diligencia o actividad', 'text', null, 1], ['lugar', 'Lugar donde se hace', 'text'], ['responsable', 'Abogado responsable', 'resp'],
+    ['fecha', 'Fecha de ejecución (sin fecha se arrastra cada día)', 'date'], ['prioridad', 'Prioridad', 'sel', ['Normal', 'Alta', 'Urgente']],
+    ['nota', 'Detalle', 'area'], ['estado', 'Estado', 'sel', ['Pendiente', 'Cumplida']]
+];
+
+function mcCampoHtml(f, v, defecto) {
+    const k = f[0], t = f[2], o = f[3], lab = '<label>' + esc(f[1]) + (f[4] ? ' *' : '') + '</label>';
+    v = (v == null || v === '') ? (defecto == null ? '' : defecto) : v;
+    if (t === 'area') return lab + '<textarea data-f="' + k + '">' + esc(v) + '</textarea>';
+    if (t === 'resp') {
+        const lista = mcEquipo.slice(); if (v && !lista.some(a => a.nombre === v)) lista.unshift({ usuario: '', nombre: v });
+        return lab + '<select data-f="' + k + '">' + lista.map(a => '<option value="' + esc(a.nombre) + '"' + (a.nombre === v ? ' selected' : '') + '>' + esc(a.nombre) + '</option>').join('') + '</select>';
+    }
+    if (t === 'sel') {
+        const lista = (o || []).slice(); if (v && lista.indexOf(v) < 0) lista.unshift(v);
+        return lab + '<select data-f="' + k + '">' + lista.map(x => '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
+    }
+    const tipo = t === 'date' ? 'date' : (t === 'time' ? 'time' : (t === 'number' ? 'number' : 'text'));
+    return lab + '<input data-f="' + k + '" type="' + tipo + '"' + (t === 'number' ? ' min="0" step="0.01"' : '') + ' value="' + esc(v) + '">';
+}
+function mcLeerForm(cont) {
+    const o = {};
+    cont.querySelectorAll('[data-f]').forEach(e => { o[e.dataset.f] = (e.value || '').trim(); });
+    return o;
+}
+function mcArr(v) { return agArr(v).filter(Boolean); }
+
+async function mcCargar(forzar) {
+    const cont = document.getElementById('mc-contenido'); if (!cont) return;
+    if (mcListo && !forzar) { mcPintar(); return; }
+    cont.innerHTML = '<div class="mc-vacio">Cargando sus casos…</div>';
+    try {
+        const r = await llamar('casosAbogado');
+        mcCasos = (r && r.casos) || {};
+        mcEquipo = (r && r.equipo) || [{ usuario: window._miUsuario, nombre: window._miNombre }];
+        mcListo = true; mcPintar();
+    } catch (e) { cont.innerHTML = '<div class="mc-vacio">⚠️ No se pudieron cargar sus casos: ' + esc((e && e.message) || e) + '</div>'; }
+}
+
+function mcPintar() {
+    const cont = document.getElementById('mc-contenido'); if (!cont) return;
+    const ids = Object.keys(mcCasos);
+    if (mcSel && !mcCasos[mcSel]) mcSel = '';
+    if (!mcSel) {
+        if (!ids.length) { cont.innerHTML = '<div class="mc-vacio">Todavía no tiene casos asignados. El despacho los asigna en el campo “Abogado asignado” de cada cliente.</div><button type="button" class="mc-btn" data-mc="recargar">🔄 Actualizar</button>'; return; }
+        ids.sort((a, b) => String(mcCasos[a].nombreCliente || a).localeCompare(String(mcCasos[b].nombreCliente || b)));
+        cont.innerHTML = '<button type="button" class="mc-btn" data-mc="recargar">🔄 Actualizar</button>' + ids.map(id => {
+            const c = mcCasos[id], ex = c.extras || {}, hoy = isoHoy();
+            const auds = mcArr(ex.audiencias).filter(a => (a.estado || 'Pendiente') === 'Pendiente' && a.fecha && a.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha));
+            const acts = mcArr(ex.actividades).filter(a => a.estado !== 'Cumplida').length;
+            return '<article class="mc-card"><h5>👤 ' + esc(c.nombreCliente || id) + '</h5>' +
+                '<div class="mc-fila">📁 ' + (mcArr(c.expedientes).map(e => esc(e.numExpediente || 's/n') + ' (' + (esPenal(e) ? 'Penal' : esc(e.materia)) + ')').join(' · ') || 'Sin expedientes') + '</div>' +
+                '<div class="mc-fila">⚖️ ' + (auds.length ? 'Próxima audiencia: <b>' + esc(fmtFechaPr(auds[0].fecha)) + '</b>' + (auds[0].hora ? ' ' + esc(auds[0].hora) : '') : 'Sin audiencias pendientes') + ' · 🛠️ ' + acts + ' actividad(es) pendiente(s)</div>' +
+                '<div class="mc-acc"><button type="button" class="ok" data-mc="abrir" data-id="' + esc(id) + '">📂 Abrir caso</button></div></article>';
+        }).join('');
+        return;
+    }
+    const c = mcCasos[mcSel], ex = c.extras || {};
+    let h = '<button type="button" class="mc-btn" data-mc="volver">← Mis casos</button><h4 class="mc-tit">👤 ' + esc(c.nombreCliente || mcSel) + '</h4>';
+    h += '<h5 class="mc-tit">📁 Datos y estatus del expediente</h5>';
+    const exps = mcArr(c.expedientes);
+    if (!exps.length) h += '<div class="mc-vacio">Este cliente no tiene expedientes cargados.</div>';
+    // los índices deben corresponder al arreglo original
+    agArr(c.expedientes).forEach((e, i) => {
+        if (!e) return;
+        const pen = esPenal(e), campos = pen ? MC_PENAL : MC_CIVIL;
+        const estCampo = pen ? ['fase', 'Estatus del expediente (fase procesal)', 'sel', MC_ESTATUS_PENAL] : ['faseCivil', 'Estatus del expediente (etapa del juicio)', 'sel', FASES_CIVIL];
+        h += '<details class="mc-card"' + (exps.length === 1 ? ' open' : '') + '><summary><b>' + esc(e.numExpediente || 'Expediente ' + (i + 1)) + '</b> · ' + (pen ? 'Penal' : esc(e.materia || 'Civil')) + ' · ' + esc((pen ? e.fase : e.faseCivil) || '') + '</summary>' +
+            '<div class="mc-form" data-exp="' + i + '"><div class="mc-estatus">' + mcCampoHtml(estCampo, pen ? e.fase : e.faseCivil, estCampo[3][0]) + '</div>' +
+            campos.map(f => mcCampoHtml(f, e[f[0]])).join('') +
+            '<div class="mc-acc"><button type="button" class="ok" data-mc="guardar-exp" data-i="' + i + '">💾 Guardar expediente</button></div></div></details>';
+    });
+    h += mcSeccionHtml('audiencias', '⚖️ Audiencias', 'Agregar audiencia', MC_AUD, ex.audiencias);
+    h += mcSeccionHtml('actividades', '🛠️ Actividades del expediente', 'Agregar actividad', MC_ACT, ex.actividades);
+    cont.innerHTML = h;
+}
+
+function mcSeccionHtml(sec, titulo, textoAdd, campos, lista) {
+    const arr = agArr(lista);
+    let h = '<h5 class="mc-tit">' + titulo + '</h5>';
+    const hoy = isoHoy();
+    const filas = arr.map((a, i) => ({ a: a, i: i })).filter(x => x.a).sort((x, y) => {
+        const cx = (x.a.estado === 'Cumplida' || x.a.estado === 'Realizada') ? 1 : 0, cy = (y.a.estado === 'Cumplida' || y.a.estado === 'Realizada') ? 1 : 0;
+        return (cx - cy) || String(x.a.fecha || '9999').localeCompare(String(y.a.fecha || '9999'));
+    });
+    if (!filas.length) h += '<div class="mc-vacio">No hay registros.</div>';
+    filas.forEach(x => {
+        const a = x.a, editando = mcEdit && mcEdit.s === sec && mcEdit.id === a.id && a.id;
+        const cerrada = a.estado === 'Cumplida' || a.estado === 'Realizada';
+        h += '<article class="mc-card">';
+        if (editando) { h += mcFormItemHtml(sec, campos, a); }
+        else {
+            h += '<b>' + esc(sec === 'audiencias' ? (a.tipo || 'Audiencia') : (a.titulo || 'Actividad')) + '</b> · <small>' + esc(a.estado || 'Pendiente') + (a.prioridad && a.prioridad !== 'Normal' ? ' · ' + esc(a.prioridad) : '') + '</small>' +
+                '<div class="mc-fila">📅 ' + esc(a.fecha ? fmtFechaPr(a.fecha) : 'Sin fecha') + (a.hora ? ' · 🕒 ' + esc(a.hora) : '') + (a.lugar ? ' · 📍 ' + esc(a.lugar) : '') + '</div>' +
+                (a.responsable ? '<div class="mc-fila">🧑‍⚖️ ' + esc(a.responsable) + '</div>' : '') +
+                ((a.espera || a.nota) ? '<div class="mc-fila">' + esc(a.espera || a.nota) + '</div>' : '');
+            h += '<div class="mc-acc"><button type="button" data-mc="editar" data-s="' + sec + '" data-iid="' + esc(a.id || '') + '">✏️ Editar</button>';
+            if (!cerrada) h += '<button type="button" class="ok" data-mc="rapido" data-s="' + sec + '" data-iid="' + esc(a.id || '') + '" data-v="' + (sec === 'audiencias' ? 'Realizada' : 'Cumplida') + '">✔ ' + (sec === 'audiencias' ? 'Realizada' : 'Cumplida') + '</button>';
+            if (sec === 'audiencias' && (a.estado || 'Pendiente') === 'Pendiente') h += '<button type="button" data-mc="rapido" data-s="' + sec + '" data-iid="' + esc(a.id || '') + '" data-v="Diferida">↻ Diferida</button>';
+            if (cerrada) h += '<button type="button" data-mc="rapido" data-s="' + sec + '" data-iid="' + esc(a.id || '') + '" data-v="Pendiente">↩ Reabrir</button>';
+            h += '</div>';
+        }
+        h += '</article>';
+    });
+    if (mcEdit && mcEdit.s === sec && !mcEdit.id) h += '<article class="mc-card">' + mcFormItemHtml(sec, campos, null) + '</article>';
+    else h += '<div class="mc-acc"><button type="button" class="ok" data-mc="nuevo" data-s="' + sec + '">➕ ' + textoAdd + '</button></div>';
+    return h;
+}
+function mcFormItemHtml(sec, campos, a) {
+    a = a || {};
+    const yoNom = (mcEquipo.find(m => m.usuario === window._miUsuario) || {}).nombre || window._miNombre;
+    return '<div class="mc-form" data-sec="' + sec + '" data-iid="' + esc(a.id || '') + '">' + campos.map(f => mcCampoHtml(f, a[f[0]], f[0] === 'responsable' ? yoNom : (f[0] === 'estado' ? f[3][0] : (f[0] === 'prioridad' ? 'Normal' : '')))).join('') +
+        '<div class="mc-acc"><button type="button" class="ok" data-mc="guardar-item">💾 Guardar</button><button type="button" data-mc="cancelar">Cancelar</button></div></div>';
+}
+
+async function mcEnviar(datos, boton) {
+    if (boton) boton.disabled = true;
+    try {
+        const r = await llamar('guardarCasoAbogado', Object.assign({ cliente: mcSel }, datos));
+        if (r && r.caso) mcCasos[mcSel] = r.caso;
+        mcEdit = null; mcPintar();
+        avisoRapido('✅ Guardado');
+        try { if (document.getElementById('tab-agenda')) agCargarEquipo(); } catch (e) { }
+    } catch (e) { alert('No se pudo guardar: ' + ((e && e.message) || e)); if (boton) boton.disabled = false; }
+}
+
+function mcClick(ev) {
+    const b = ev.target.closest('button[data-mc]'); if (!b) return;
+    const a = b.dataset.mc, caso = mcCasos[mcSel] || {}, ex = caso.extras || {};
+    if (a === 'recargar') { mcCargar(true); return; }
+    if (a === 'abrir') { mcSel = b.dataset.id; mcEdit = null; mcPintar(); window.scrollTo(0, 0); return; }
+    if (a === 'volver') { mcSel = ''; mcEdit = null; mcPintar(); return; }
+    if (a === 'cancelar') { mcEdit = null; mcPintar(); return; }
+    if (a === 'nuevo') { mcEdit = { s: b.dataset.s, id: '' }; mcPintar(); return; }
+    if (a === 'editar') { mcEdit = { s: b.dataset.s, id: b.dataset.iid }; mcPintar(); return; }
+    if (a === 'guardar-exp') {
+        const form = b.closest('.mc-form'), campos = mcLeerForm(form);
+        mcEnviar({ op: 'expediente', idx: +b.dataset.i, campos: campos }, b); return;
+    }
+    if (a === 'rapido') {
+        const sec = b.dataset.s, it = agArr(ex[sec]).find(x => x && x.id === b.dataset.iid); if (!it) { alert('No se encontró el registro. Actualice la lista.'); return; }
+        const nuevo = Object.assign({}, it, { estado: b.dataset.v });
+        if (sec === 'actividades') nuevo.cumplidaEl = b.dataset.v === 'Cumplida' ? isoHoy() : '';
+        mcEnviar({ op: 'item', seccion: sec, item: nuevo }, b); return;
+    }
+    if (a === 'guardar-item') {
+        const form = b.closest('.mc-form'), sec = form.dataset.sec, iid = form.dataset.iid, campos = sec === 'audiencias' ? MC_AUD : MC_ACT;
+        const v = mcLeerForm(form);
+        for (const f of campos) if (f[4] && !v[f[0]]) { alert('Falta: ' + f[1]); return; }
+        const prev = iid ? (agArr(ex[sec]).find(x => x && x.id === iid) || {}) : {};
+        const item = Object.assign({}, prev, v);
+        const m = mcEquipo.find(q => q.nombre === v.responsable); item.respUsuario = m ? m.usuario : (prev.respUsuario || window._miUsuario);
+        if (!item.id) item.id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        if (sec === 'actividades') {
+            if (!item.creada) item.creada = isoHoy();
+            if (item.estado === 'Cumplida') { if (!item.cumplidaEl) item.cumplidaEl = isoHoy(); } else item.cumplidaEl = '';
+        }
+        mcEnviar({ op: 'item', seccion: sec, item: item }, b); return;
+    }
+}
+(function () { const t = document.getElementById('tab-miscasos'); if (t) t.addEventListener('click', mcClick); })();
+
+/* ---------- Admin: el "Abogado asignado" sale del equipo (cuentas con rol Abogado) ---------- */
+function admSetAbogado(nombre) {
+    const sel = document.getElementById('adm-abogado'); if (!sel) return;
+    if (nombre && ![...sel.options].some(o => o.value === nombre)) { const o = document.createElement('option'); o.value = nombre; o.textContent = nombre; sel.appendChild(o); }
+    sel.value = nombre;
+}
+function admPoblarAbogados() {
+    const sel = document.getElementById('adm-abogado'); if (!sel) return;
+    db.ref('portal_independiente').orderByChild('rol').equalTo('abogado').once('value').then(s => {
+        const v = s.val() || {};
+        Object.keys(v).forEach(k => {
+            const n = (v[k] && v[k].nombreCliente) || ''; if (!n) return;
+            if (![...sel.options].some(o => o.value === n)) { const o = document.createElement('option'); o.value = n; o.textContent = n + ' (abogado del portal)'; sel.appendChild(o); }
+        });
+    }).catch(() => { });
+}
 
 /* ===================== VISITAS Y ACTIVIDAD (INDEX + PORTAL) ===================== */
 const EV_INFO = {
@@ -6084,17 +6304,6 @@ function estProspectosHtml() {
 </script>
 
 <script>
-/* Aviso del Día del Juez: solo el 10 y 11 de diciembre de 2026 */
-(function () {
-    var h = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
-    var f = h.getFullYear() + '-' + p(h.getMonth() + 1) + '-' + p(h.getDate());
-    var a = document.getElementById('aviso-dia-juez');
-    if (a && (f === '2026-12-10' || f === '2026-12-11')) a.style.display = '';
-})();
-</script>
-
-
-<script>
 /* ===== Avisos push (Firebase Cloud Messaging) ===== */
 // Pegue aquí la clave: Firebase → Configuración del proyecto → Cloud Messaging → Certificados push web → Generar par de claves
 const PUSH_VAPID_KEY = 'BNyuVrTaP0ZNQw2vyR7I6dk2ekl04iu-sMElyy0FwUZzQlfurgbzQ8XTngwTgFGVH4bdS3j9Vj7rdpM8ATpTApQ';
@@ -6122,12 +6331,14 @@ async function pushActivarClick() {
     const box = document.getElementById('push-box');
     try {
         const perm = await Notification.requestPermission();
-        if (perm !== 'granted') { box.innerHTML = '<small>🔕 Los avisos están bloqueados. Actívelos en los ajustes del navegador para este sitio.</small>'; return; }
+        if (perm !== 'granted') { pushNota(box, '🔕 Avisos bloqueados en este navegador'); return; }
         await pushRegistrar(_pushSesion);
-        box.innerHTML = '<small>✅ Avisos activados en este dispositivo. Le recordaremos sus audiencias y fechas importantes.</small>';
+        pushNota(box, '🔔 Avisos activados');
     } catch (e) { alert('No se pudieron activar los avisos: ' + (e && e.message)); }
 }
+function pushNota(box, txt) { box.classList.add('visible', 'discreto'); box.innerHTML = '<small>' + txt + '</small>'; }
 function pushPanel(usuario, esAdmin) {
+    { const b0 = document.getElementById('push-box'); if (b0) b0.classList.remove('discreto'); }
     _pushSesion = usuario;
     const box = document.getElementById('push-box');
     if (!box) return;
@@ -6139,13 +6350,14 @@ function pushPanel(usuario, esAdmin) {
         box.innerHTML = (esIOS && !instalada)
             ? '<small>🔔 Para recibir avisos en iPhone, primero instale el portal (Compartir → Añadir a pantalla de inicio), ábralo desde ese ícono y active los avisos.</small>'
             : '<small>Este navegador no admite avisos en el teléfono.</small>';
+        box.classList.toggle('discreto', !(esIOS && !instalada));
         return;
     }
     if (Notification.permission === 'granted') {
-        box.innerHTML = '<small>✅ Avisos activados en este dispositivo.</small>';
+        pushNota(box, '🔔 Avisos activados');
         pushRegistrar(usuario).catch(() => { });   // renueva el token si cambió
     } else if (Notification.permission === 'denied') {
-        box.innerHTML = '<small>🔕 Los avisos están bloqueados. Actívelos en los ajustes del navegador para este sitio.</small>';
+        pushNota(box, '🔕 Avisos bloqueados en este navegador');
     } else {
         box.innerHTML = '<button type="button" onclick="pushActivarClick()">' + (equipo ? '🔔 Activar avisos de consultas y agenda' : '🔔 Activar avisos de audiencias y recordatorios') + '</button>' +
             '<small>' + (equipo ? 'Recibirá aquí las alertas del despacho.' : 'Le avisaremos un día antes de cada audiencia, presentación o vencimiento.') + '</small>';
