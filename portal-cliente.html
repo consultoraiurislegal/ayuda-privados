@@ -281,6 +281,14 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 .ag-stat small{color:#607d8b;font-size:.72em}
 .ag-stat.rojo b{color:#c62828}
 .ag-vistas{display:flex;gap:6px;margin-bottom:10px}
+.ag-nav button.on{background:var(--primary);color:#fff}
+.ag-sem-rango{flex:1;text-align:center;font-weight:800;color:var(--primary);font-size:.92em}
+.ag-sem-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 10px}
+.ag-sem-dias button{border:1px solid #cfd8dc;background:#fff;border-radius:10px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.74em;color:#455a64}
+.ag-sem-dias button b{font-size:1.25em;color:var(--primary)}
+.ag-sem-dias button.hoy{border:2px solid var(--primary);background:#eef0fb}
+.ag-sem-dias button.vacio{opacity:.55}
+.ag-sem-dias button span{font-size:.9em;white-space:nowrap}
 .ag-vistas button{flex:1;border:0;border-radius:999px;padding:10px 6px;font-weight:700;background:#e0e0e0;color:#555;cursor:pointer;font-size:.86em}
 .ag-vistas button.on{background:var(--primary);color:#fff}
 .ag-ctl{background:#fff;border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -793,6 +801,7 @@ function leerFecha(t) {
             <div id="ag-resumen"></div>
             <div class="ag-vistas" id="ag-vistas">
                 <button type="button" data-ag="vista" data-v="dia">📆 Día</button>
+                <button type="button" data-ag="vista" data-v="semana">🗓️ Semana</button>
                 <button type="button" data-ag="vista" data-v="caso">📁 Caso</button>
                 <button type="button" data-ag="vista" data-v="lugar">📍 Lugar</button>
             </div>
@@ -4935,7 +4944,7 @@ function exClick(ev) {
 })();
 
 /* ===================== AGENDA DEL DESPACHO ===================== */
-let agendaCuentas = {}, agVista = 'dia', agDia = '', agCaso = '', agLugar = '';
+let agendaCuentas = {}, agVista = 'dia', agDia = '', agCaso = '', agLugar = '', agSemana = '';
 
 function isoLocal(d) { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function isoHoy() { return isoLocal(new Date()); }
@@ -5182,7 +5191,7 @@ function renderAgenda() {
         (window._esAbogado ? '' : '<div class="ag-stat ' + (dh.pro.length ? 'rojo' : '') + '"><b>' + dh.pro.length + '</b><small>Prospectos por recontactar</small></div>') + '</div>' +
         (window._esAbogado ? '<div class="ag-ctl" style="margin:8px 0"><button type="button" class="ag-btn" onclick="agCargarEquipo()">🔄 Actualizar agenda</button> <button type="button" class="ag-btn" onclick="window._agSoloMias=!window._agSoloMias;renderAgenda()">' + (window._agSoloMias ? '👥 Ver todos mis casos' : '🧑‍⚖️ Ver solo lo que tengo a mi cargo') + '</button></div>' : '');
     document.querySelectorAll('#ag-vistas button').forEach(b => b.classList.toggle('on', b.dataset.v === agVista));
-    if (agVista === 'dia') pintarAgDia(); else if (agVista === 'caso') pintarAgCaso(); else pintarAgLugar();
+    if (agVista === 'dia') pintarAgDia(); else if (agVista === 'semana') pintarAgSemana(); else if (agVista === 'caso') pintarAgCaso(); else pintarAgLugar();
 }
 
 function agPorLugar(lista) {
@@ -5207,6 +5216,55 @@ function pintarAgDia() {
     if (dd.pro.length) h += agBloque('📞 Prospectos por recontactar', dd.pro, D);
     h += agBloque('🔁 Arrastradas: pendientes sin cumplir', dd.arr, D, null, 'No hay actividades arrastradas. ✅');
     if (dd.venc.length) h += agBloque('⚠️ Audiencias vencidas sin cerrar', dd.venc, D);
+    document.getElementById('ag-contenido').innerHTML = h;
+}
+
+/* ---------- Vista por semana (lunes a domingo) ---------- */
+const AG_DIAS_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+function agLunes(iso) { const d = parseFechaEx(iso) || new Date(); return isoSumar(isoLocal(d), -((d.getDay() + 6) % 7)); }
+function pintarAgSemana() {
+    const hoy = isoHoy(), esta = agLunes(hoy), prox = isoSumar(esta, 7);
+    if (!agSemana) agSemana = esta;
+    const L = agSemana, fin = isoSumar(L, 6);
+    document.getElementById('ag-controles').innerHTML =
+        '<div class="ag-ctl"><div class="ag-nav"><button type="button" data-ag="sem-ant">◀</button><div class="ag-sem-rango">Semana del ' + esc(fmtFechaPr(L).slice(0, 5)) + ' al ' + esc(fmtFechaPr(fin)) + '</div><button type="button" data-ag="sem-sig">▶</button></div>' +
+        '<div class="ag-nav" style="margin-top:6px"><button type="button" style="flex:1" class="' + (L === esta ? 'on' : '') + '" data-ag="sem-esta">Esta semana</button><button type="button" style="flex:1" class="' + (L === prox ? 'on' : '') + '" data-ag="sem-prox">Próxima semana</button></div></div>';
+    const dias = [];
+    for (let i = 0; i < 7; i++) {
+        const D = isoSumar(L, i), dd = agDiaDatos(D);
+        dias.push({ D: D, aud: dd.aud, act: dd.act, lap: dd.lap, pro: dd.pro.filter(x => x.fecha === D) });
+    }
+    const sum = f => dias.reduce((n, x) => n + f(x), 0);
+    const audT = sum(x => x.aud.length), audP = sum(x => x.aud.filter(a => a.estado === 'Pendiente').length);
+    const actT = sum(x => x.act.length), actP = sum(x => x.act.filter(a => a.estado !== 'Cumplida').length);
+    const lapT = sum(x => x.lap.length);
+    // Arrastradas y vencidas: se miden desde hoy (o desde el lunes si la semana ya pasó o aún no empieza)
+    const ref = (L > hoy || fin < hoy) ? L : hoy, rd = agDiaDatos(ref), atras = rd.arr.concat(rd.venc);
+    let h = '<div class="ag-stats">' +
+        '<div class="ag-stat"><b>' + audT + '</b><small>Audiencias (' + audP + ' pendientes)</small></div>' +
+        '<div class="ag-stat"><b>' + actT + '</b><small>Actividades con fecha (' + actP + ' pendientes)</small></div>' +
+        '<div class="ag-stat"><b>' + lapT + '</b><small>Lapsos y presentaciones</small></div>' +
+        '<div class="ag-stat ' + (atras.length ? 'rojo' : '') + '"><b>' + atras.length + '</b><small>Arrastradas / vencidas</small></div></div>';
+    h += '<div class="ag-sem-dias">' + dias.map(x => {
+        const n = x.aud.length + x.act.length + x.lap.length + x.pro.length, dnum = x.D.slice(8);
+        return '<button type="button" data-ag="ir-dia" data-d="' + x.D + '" class="' + (x.D === hoy ? 'hoy' : '') + (n ? '' : ' vacio') + '" title="Ver el día completo"><small>' + AG_DIAS_CORTO[parseFechaEx(x.D).getDay()] + '</small><b>' + dnum + '</b>' +
+            '<span>⚖️' + x.aud.length + ' 🛠️' + x.act.length + '</span>' + (x.lap.length ? '<span>⏳' + x.lap.length + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    const abiertos = [].concat.apply([], dias.map(x => x.aud.concat(x.act, x.lap))).filter(x => x.estado !== 'Realizada' && x.estado !== 'Cumplida' && x.estado !== 'Cumplido');
+    const lug = agPorLugar(abiertos);
+    if (lug) h += '<div style="font-size:.78em;color:#607d8b">Lugares con pendientes esta semana (toque para ver todo lo de ese lugar):</div>' + lug;
+    let hayAlgo = false;
+    dias.forEach(x => {
+        if (!(x.aud.length || x.act.length || x.lap.length || x.pro.length)) return;
+        hayAlgo = true;
+        h += '<div class="ag-fecha" style="margin-top:16px;border-top:2px solid #e0e0e0;padding-top:8px">' + esc(fechaLarga(x.D)) + (x.D === hoy ? ' · Hoy' : '') + '</div>';
+        if (x.aud.length) h += agBloque('⚖️ Audiencias', x.aud, x.D);
+        if (x.act.length) h += agBloque('🛠️ Actividades programadas', x.act, x.D);
+        if (x.lap.length) h += agBloque('⏳ Lapsos que vencen', x.lap, x.D);
+        if (x.pro.length && !window._esAbogado) h += agBloque('📞 Prospectos por recontactar', x.pro, x.D);
+    });
+    if (!hayAlgo) h += '<div class="ag-vacio">No hay audiencias ni actividades con fecha en esta semana.</div>';
+    if (atras.length) h += agBloque('🔁 Arrastradas y vencidas (pendientes sin cumplir)', atras, ref);
     document.getElementById('ag-contenido').innerHTML = h;
 }
 
@@ -5289,6 +5347,11 @@ function agClick(ev) {
     if (a === 'dia-ant') { agDia = isoSumar(agDia || isoHoy(), -1); renderAgenda(); return; }
     if (a === 'dia-sig') { agDia = isoSumar(agDia || isoHoy(), 1); renderAgenda(); return; }
     if (a === 'hoy') { agDia = isoHoy(); renderAgenda(); return; }
+    if (a === 'sem-ant') { agSemana = isoSumar(agSemana || agLunes(isoHoy()), -7); renderAgenda(); return; }
+    if (a === 'sem-sig') { agSemana = isoSumar(agSemana || agLunes(isoHoy()), 7); renderAgenda(); return; }
+    if (a === 'sem-esta') { agSemana = agLunes(isoHoy()); renderAgenda(); return; }
+    if (a === 'sem-prox') { agSemana = isoSumar(agLunes(isoHoy()), 7); renderAgenda(); return; }
+    if (a === 'ir-dia') { agDia = b.dataset.d; agVista = 'dia'; renderAgenda(); return; }
     if (a === 'lugar') { agLugar = k; agVista = 'lugar'; renderAgenda(); return; }
     if (a === 'ver-caso') { agCaso = id; agVista = 'caso'; renderAgenda(); return; }
     if (a === 'caso-activo') { agCaso = exState.usuario; renderAgenda(); return; }
