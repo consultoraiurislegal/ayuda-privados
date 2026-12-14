@@ -2175,11 +2175,16 @@ function agregarOtraFechaDetencion(btn) {
         return ev && tramo.inicio <= ev && (!tramo.fin || tramo.fin > ev) ? ev : tramo.fin;
     }
 
+    function fechaLocal(str) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '');
+        return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(str);
+    }
+
     function calcularDiferenciaFechas(fechaInicioStr, fechaFinStr) {
         if (!fechaInicioStr) return { anos: 0, meses: 0, dias: 0, diasTotales: 0 };
         
-        let inicio = new Date(fechaInicioStr);
-        let fin = fechaFinStr ? new Date(fechaFinStr) : new Date();
+        let inicio = fechaLocal(fechaInicioStr);
+        let fin = fechaFinStr ? fechaLocal(fechaFinStr) : new Date();
 
         if (inicio > fin) {
             let temp = inicio;
@@ -2212,14 +2217,14 @@ function agregarOtraFechaDetencion(btn) {
 
     function sumarDiasAFecha(fechaStr, diasASumar) {
         if (!fechaStr) return 'No definida';
-        const d = new Date(fechaStr);
+        const d = fechaLocal(fechaStr);
         d.setDate(d.getDate() + diasASumar);
         return d.toLocaleDateString('es-VE', { year: 'numeric', month: '2-digit', day: '2-digit' });
     }
 
     function sumarAnosMesesDiasAFecha(fechaStr, a, m, d) {
         if (!fechaStr) return 'No definida';
-        const fecha = new Date(fechaStr);
+        const fecha = fechaLocal(fechaStr);
         fecha.setFullYear(fecha.getFullYear() + a);
         fecha.setMonth(fecha.getMonth() + m);
         fecha.setDate(fecha.getDate() + d);
@@ -2240,6 +2245,51 @@ function agregarOtraFechaDetencion(btn) {
         const dias = diasRestantes % 30;
         return `${anos} año(s), ${meses} mes(es), ${dias} día(s)`;
     }
+
+
+    // ---- Duraciones {a, m, d}: 1 año = 12 meses, 1 mes = 30 días (se suman componente a componente) ----
+    function normDur(x) {
+        let a = x.a || 0, m = x.m || 0, d = x.d || 0;
+        m += Math.floor(d / 30); d = d % 30;
+        a += Math.floor(m / 12); m = m % 12;
+        return { a: a, m: m, d: d };
+    }
+    function sumDur(lista) { return normDur(lista.reduce((t, x) => ({ a: t.a + (x.a || 0), m: t.m + (x.m || 0), d: t.d + (x.d || 0) }), { a: 0, m: 0, d: 0 })); }
+    function durADias(x) { return (x.a || 0) * 360 + (x.m || 0) * 30 + (x.d || 0); }
+    function diasADur(n) { n = Math.max(0, Math.round(n)); return { a: Math.floor(n / 360), m: Math.floor((n % 360) / 30), d: n % 30 }; }
+    function fracDur(x, num, den) { return diasADur(Math.floor(durADias(x) * num / den)); }
+    function txtDur(x) { return x.a + ' año(s), ' + x.m + ' mes(es), ' + x.d + ' día(s)'; }
+    function fmtFechaDate(f) { return f.toLocaleDateString('es-VE', { year: 'numeric', month: '2-digit', day: '2-digit' }); }
+    // Suma (o resta, con signo -1) una duración a una fecha, ajustando el fin de mes
+    function sumarDurAFecha(base, x, signo) {
+        const sg = signo || 1, f = new Date(base.getTime()), dia = f.getDate();
+        f.setDate(1);
+        f.setFullYear(f.getFullYear() + sg * (x.a || 0));
+        f.setMonth(f.getMonth() + sg * (x.m || 0));
+        f.setDate(Math.min(dia, new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate()));
+        f.setDate(f.getDate() + sg * (x.d || 0));
+        return f;
+    }
+    // Fecha hasta la cual se contó el tiempo: hoy si hay una detención abierta; si no, el fin de la última
+    function fechaReferenciaCumplimiento(exp) {
+        const tr = exp.fechasDetencion || [];
+        if (!tr.length) return null;
+        let abierto = false, max = null;
+        tr.forEach(t => {
+            const fin = finDeTramo(exp, t);
+            if (!fin) abierto = true; else { const f = fechaLocal(fin); if (!max || f > max) max = f; }
+        });
+        if (abierto) { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), h.getDate()); }
+        return max;
+    }
+    // Cuándo el tiempo acumulado alcanza el objetivo (pena completa, mitad, 2/3, 3/4)
+    function metaCumplimiento(ref, durObj, durAcum) {
+        const o = durADias(durObj), a = durADias(durAcum);
+        if (a >= o) return { fecha: ref ? sumarDurAFecha(ref, diasADur(a - o), -1) : null, falta: { a: 0, m: 0, d: 0 }, cumplida: true };
+        const falta = diasADur(o - a);
+        return { fecha: ref ? sumarDurAFecha(ref, falta, 1) : null, falta: falta, cumplida: false };
+    }
+    function textoMeta(m) { return m.fecha ? fmtFechaDate(m.fecha) + (m.cumplida ? ' (ya cumplida)' : '') : 'No definida'; }
 
     // Renderizar Pestaña 1: Información General
         // Renderizar Pestaña 1: Información General
@@ -2414,6 +2464,7 @@ function agregarOtraFechaDetencion(btn) {
                  let diasTotalesPrivacion = 0;
         let desgloseDetencionesHTML = "";
         let primerInicioDetencion = null;
+        const durTramos = [];
 
         if (exp.fechasDetencion && exp.fechasDetencion.length > 0) {
             primerInicioDetencion = exp.fechasDetencion[0].inicio;
@@ -2421,6 +2472,7 @@ function agregarOtraFechaDetencion(btn) {
                 const finTramo = finDeTramo(exp, tramo);
                 const resTramo = calcularDiferenciaFechas(tramo.inicio, finTramo);
                 diasTotalesPrivacion += resTramo.diasTotales;
+                durTramos.push({ a: resTramo.anos, m: resTramo.meses, d: resTramo.dias });
                 desgloseDetencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Tramo ${tIdx + 1}: ${fmtFechaPr(tramo.inicio) || 'N/D'} al ${fmtFechaPr(finTramo) || 'Presente'} (${resTramo.anos}a, ${resTramo.meses}m, ${resTramo.dias}d)</p>`;
             });
         }
@@ -2428,8 +2480,8 @@ function agregarOtraFechaDetencion(btn) {
         // Aquí se pasa la fecha de inicio del tramo para asegurar que use el calendario real
         const evadido = exp.enLibertad === 'evadido';
         const tramos = exp.fechasDetencion || [];
-        const tiempoPrivacionFisicaFormateado = !evadido ? convertirDiasAñosMesesDias(diasTotalesPrivacion, primerInicioDetencion, null)
-            : (tramos.length === 1 ? convertirDiasAñosMesesDias(diasTotalesPrivacion, primerInicioDetencion, finDeTramo(exp, tramos[0])) : convertirDiasAñosMesesDias(diasTotalesPrivacion));
+        const durFisica = sumDur(durTramos);
+        const tiempoPrivacionFisicaFormateado = txtDur(durFisica);
 
 
             let tiempoJuicioFormateado = "No aplica / No registrada";
@@ -2445,35 +2497,30 @@ function agregarOtraFechaDetencion(btn) {
             }
 
             let infoEjecucionHTML = "";
-            let totalRedencionDias = 0;
+            const durReds = [];
             let listadoRedencionesHTML = "";
 
             if (exp.redenciones && exp.redenciones.length > 0) {
                 exp.redenciones.forEach((r, rIdx) => {
-                    const rDias = (r.anos || 0) * 365 + (r.meses || 0) * 30 + (r.dias || 0);
-                    totalRedencionDias += rDias;
+                    durReds.push({ a: r.anos || 0, m: r.meses || 0, d: r.dias || 0 });
                     listadoRedencionesHTML += `<p style="margin:2px 0; font-size:0.85em;">• Redención #${rIdx + 1}: ${r.anos || 0}a, ${r.meses || 0}m, ${r.dias || 0}d (Decretada el: ${fmtFechaPr(r.fecha) || 'N/D'})</p>`;
                 });
             }
-            const totalRedencionFormateado = convertirDiasAñosMesesDias(totalRedencionDias);
-            const totalFisicoMasRedencionDias = diasTotalesPrivacion + totalRedencionDias;
-            const totalFisicoMasRedencionFormateado = convertirDiasAñosMesesDias(totalFisicoMasRedencionDias);
+            const durRed = sumDur(durReds);
+            const durTotal = sumDur([durFisica, durRed]);
+            const totalRedencionFormateado = txtDur(durRed);
+            const totalFisicoMasRedencionFormateado = txtDur(durTotal);
 
             const infoLibertadComputo = htmlPresentaciones(exp, idx, esAdmin);
 
-            const condenaTotalDias = (exp.cAno || 0) * 365 + (exp.cMes || 0) * 30 + (exp.cDia || 0);
+            const durCondena = normDur({ a: exp.cAno || 0, m: exp.cMes || 0, d: exp.cDia || 0 });
+            const condenaTotalDias = durADias(durCondena);
+            const fechaRef = fechaReferenciaCumplimiento(exp);
             let beneficiosHTML = "";
 
             if (condenaTotalDias > 0) {
-                const fechaInicioDetencionPrincipal = (exp.fechasDetencion && exp.fechasDetencion.length > 0) ? exp.fechasDetencion[0].inicio : null;
-
-                const fechaDefinitivaFisica = sumarAnosMesesDiasAFecha(fechaInicioDetencionPrincipal, exp.cAno || 0, exp.cMes || 0, exp.cDia || 0);
-                
-                const diasRestantesCondenaConRedencion = condenaTotalDias - totalRedencionDias;
-                const anosR = Math.floor(diasRestantesCondenaConRedencion / 365);
-                const mesesR = Math.floor((diasRestantesCondenaConRedencion % 365) / 30);
-                const diasR = (diasRestantesCondenaConRedencion % 365) % 30;
-                const fechaDefinitivaConRedencion = sumarAnosMesesDiasAFecha(fechaInicioDetencionPrincipal, anosR, mesesR, diasR);
+                const fechaDefinitivaFisica = textoMeta(metaCumplimiento(fechaRef, durCondena, durFisica));
+                const fechaDefinitivaConRedencion = textoMeta(metaCumplimiento(fechaRef, durCondena, durTotal));
 
                 infoEjecucionHTML += `
                     <div style="margin-top:10px; padding:10px; background:#fff; border-radius:6px; border:1px solid #ddd;">
@@ -2487,39 +2534,20 @@ function agregarOtraFechaDetencion(btn) {
                     </div>
                 `;
 
-                let mitadPenaDias = Math.floor(condenaTotalDias / 2);
-                let dosTerciosDias = Math.floor(condenaTotalDias * 2 / 3);
-                let tresCuartosDias = Math.floor(condenaTotalDias * 3 / 4);
+                const durMitad = fracDur(durCondena, 1, 2), durDosTercios = fracDur(durCondena, 2, 3), durTresCuartos = fracDur(durCondena, 3, 4);
+                const benefLinea = (titulo, durObj) => {
+                    const mF = metaCumplimiento(fechaRef, durObj, durFisica), mR = metaCumplimiento(fechaRef, durObj, durTotal);
+                    return `
+                        <p><b>${titulo}:</b> Se cumple el <b>${textoMeta(mF)}</b> (solo físico) · <b>${textoMeta(mR)}</b> (con redenciones)<br>
+                        <small>• Falta (solo físico): ${txtDur(mF.falta)} | • Falta (físico + redenciones): ${txtDur(mR.falta)}</small></p>`;
+                };
 
                 beneficiosHTML += `<div style="margin-top:10px; padding:10px; background:#f9fbe7; border-radius:6px; border:1px solid #dce775;">
                     <p style="font-weight:bold; color:#827717; margin-top:0;">⚖️ Análisis y Fechas de Beneficios Procesales</p>`;
 
-                if (exp.benDestacamento) {
-                    const fechaDestacamento = sumarDiasAFecha(fechaInicioDetencionPrincipal, mitadPenaDias);
-                    const faltaDiasFisico = Math.max(0, mitadPenaDias - diasTotalesPrivacion);
-                    const faltaDiasRed = Math.max(0, mitadPenaDias - totalFisicoMasRedencionDias);
-                    beneficiosHTML += `
-                        <p><b>Destacamento de Trabajo (1/2 de la pena):</b> Se cumple el <b>${fechaDestacamento}</b><br>
-                        <small>• Falta (solo físico): ${convertirDiasAñosMesesDias(faltaDiasFisico)} | • Falta (físico + redenciones): ${convertirDiasAñosMesesDias(faltaDiasRed)}</small></p>`;
-                }
-
-                if (exp.benAbierto) {
-                    const fechaAbierto = sumarDiasAFecha(fechaInicioDetencionPrincipal, dosTerciosDias);
-                    const faltaDiasFisico = Math.max(0, dosTerciosDias - diasTotalesPrivacion);
-                    const faltaDiasRed = Math.max(0, dosTerciosDias - totalFisicoMasRedencionDias);
-                    beneficiosHTML += `
-                        <p><b>Régimen Abierto (2/3 de la pena):</b> Se cumple el <b>${fechaAbierto}</b><br>
-                        <small>• Falta (solo físico): ${convertirDiasAñosMesesDias(faltaDiasFisico)} | • Falta (físico + redenciones): ${convertirDiasAñosMesesDias(faltaDiasRed)}</small></p>`;
-                }
-
-                if (exp.benCondicional) {
-                    const fechaCondicional = sumarDiasAFecha(fechaInicioDetencionPrincipal, tresCuartosDias);
-                    const faltaDiasFisico = Math.max(0, tresCuartosDias - diasTotalesPrivacion);
-                    const faltaDiasRed = Math.max(0, tresCuartosDias - totalFisicoMasRedencionDias);
-                    beneficiosHTML += `
-                        <p><b>Libertad Condicional / Confinamiento (3/4 de la pena):</b> Se cumple el <b>${fechaCondicional}</b><br>
-                        <small>• Falta (solo físico): ${convertirDiasAñosMesesDias(faltaDiasFisico)} | • Falta (físico + redenciones): ${convertirDiasAñosMesesDias(faltaDiasRed)}</small></p>`;
-                }
+                if (exp.benDestacamento) beneficiosHTML += benefLinea('Destacamento de Trabajo (1/2 de la pena)', durMitad);
+                if (exp.benAbierto) beneficiosHTML += benefLinea('Régimen Abierto (2/3 de la pena)', durDosTercios);
+                if (exp.benCondicional) beneficiosHTML += benefLinea('Libertad Condicional / Confinamiento (3/4 de la pena)', durTresCuartos);
 
                 beneficiosHTML += `</div>`;
             }
