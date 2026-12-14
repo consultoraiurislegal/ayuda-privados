@@ -973,7 +973,9 @@ function leerFecha(t) {
                 <input type="text" id="adm-usuario" class="input-field" placeholder="Ej: V-12345678 o usuario" name="usuario-asignado-cliente" autocomplete="off" autocapitalize="off" data-lpignore="true" data-1p-ignore="true">
 
                 <label style="font-size:0.85em; font-weight:bold;">Contraseña:</label>
-                <input type="text" id="adm-clave" class="input-field" placeholder="Contraseña de acceso" name="clave-asignada-cliente" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security: disc; text-security: disc;">
+                <input type="text" id="adm-clave" class="input-field" placeholder="Contraseña de acceso (opcional si no tendrá acceso)" name="clave-asignada-cliente" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security: disc; text-security: disc;">
+
+                <small style="display:block;margin:-4px 0 8px;color:#555">Si es un cliente que no va a ingresar al portal, al guardar le preguntaremos si desea crearle credenciales y podrá responder que no.</small>
 
                 <label style="font-size:0.85em; font-weight:bold;">Rol en el Sistema:</label>
                 <select id="adm-rol" class="input-field" onchange="alternarRolAdmin()">
@@ -1633,7 +1635,7 @@ function agregarOtraFechaDetencion(btn) {
                 const v = s.val(), e = document.getElementById('adm-clave');
                 if (!e || document.getElementById('adm-usuario').value !== (d.usuario || usuarioSel)) return;
                 if (v && v.clave) e.value = v.clave;
-                else e.placeholder = 'Sin contraseña guardada: escriba una nueva para registrarla';
+                else e.placeholder = d.uid ? 'Sin contraseña guardada: escriba una nueva para registrarla' : (((d.rol || 'cliente') === 'cliente') ? 'Sin credenciales de acceso: déjela vacía, o escriba una para dárselas' : 'Sin contraseña guardada: escriba una nueva para registrarla');
             }).catch(() => { });
             document.getElementById('adm-rol').value = d.rol || "cliente";
             alternarRolAdmin();
@@ -1808,9 +1810,10 @@ function agregarOtraFechaDetencion(btn) {
                 const g = (await db.ref('config_iuris/claves/' + anterior).once('value')).val();
                 clave = (g && g.clave) || '';
             }
-            if (clave.length < 6) { alert('Escriba la contraseña (mínimo 6 caracteres) para el usuario nuevo.'); return false; }
+            const sinCuenta = !datos.uid && !clave && (datos.rol || 'cliente') === 'cliente';   // ficha registrada sin credenciales
+            if (!sinCuenta && clave.length < 6) { alert('Escriba la contraseña (mínimo 6 caracteres) para el usuario nuevo.'); return false; }
             paso = 'crear el acceso nuevo';
-            if (!(await asegurarCuentaAuth(nuevo, clave, datos.rol || rol, datos.nombreCliente))) return false;
+            if (!sinCuenta && !(await asegurarCuentaAuth(nuevo, clave, datos.rol || rol, datos.nombreCliente))) return false;
             paso = 'trasladar los datos';
             const copia = Object.assign({}, datos, { usuario: nuevo });
             delete copia.uid;
@@ -1822,7 +1825,7 @@ function agregarOtraFechaDetencion(btn) {
                 const eq = (await db.ref('config_iuris/abogados').once('value')).val() || {};
                 await Promise.all(Object.keys(eq).filter(k => eq[k] && eq[k].usuarioPortal === anterior).map(k => db.ref('config_iuris/abogados/' + k).update({ usuarioPortal: nuevo })));
             }
-            await llamar('eliminarUsuario', { usuario: anterior });
+            if (!sinCuenta) await llamar('eliminarUsuario', { usuario: anterior });
             await db.ref('portal_independiente/' + anterior).remove();
             await db.ref('config_iuris/claves/' + anterior).remove().catch(() => { });
             return true;
@@ -1851,7 +1854,18 @@ function agregarOtraFechaDetencion(btn) {
 
         let existeCuenta = false;
         try { existeCuenta = (await db.ref('portal_independiente/' + usuario + '/uid').once('value')).exists(); } catch (e) { }
-        if (!clave && !existeCuenta) { alert("Para una cuenta nueva escriba la contraseña (mínimo 6 caracteres)."); return; }
+        // Clientes que nunca ingresarán al portal: se registran sin usuario de acceso (sin cuenta en Firebase Auth)
+        let crearCred = true;   // abogados y administradores siempre necesitan cuenta
+        if (rol === 'cliente' && !existeCuenta) {
+            let existeRegistro = false;
+            try { existeRegistro = (await db.ref('portal_independiente/' + usuario + '/usuario').once('value')).exists(); } catch (e) { }
+            if (existeRegistro) crearCred = !!clave;   // ya estaba registrado sin credenciales: solo se crean si escribió una contraseña
+            else {
+                crearCred = confirm('¿Desea crearle credenciales de acceso al portal a este cliente?\n\nAceptar = SÍ (se crea el usuario y la contraseña)\nCancelar = NO (solo se registra el cliente; no podrá ingresar al portal)');
+                if (!crearCred) clave = '';
+            }
+        }
+        if (crearCred && !clave && !existeCuenta) { alert("Para crear las credenciales escriba la contraseña (mínimo 6 caracteres) y vuelva a guardar."); return; }
         if (clave && clave.length < 6) { alert("La contraseña debe tener al menos 6 caracteres."); return; }
 
         if (/[.#$\[\]\/]/.test(usuario)) { alert('El usuario no puede tener puntos ni los símbolos # $ [ ] /. Use por ejemplo V-12345678 o juan_perez.'); return; }
@@ -1946,7 +1960,7 @@ function agregarOtraFechaDetencion(btn) {
             });
         }
 
-        if (!(await asegurarCuentaAuth(usuario, clave, rol, document.getElementById('adm-nombre-cliente').value.trim()))) return;
+        if (crearCred && !(await asegurarCuentaAuth(usuario, clave, rol, document.getElementById('adm-nombre-cliente').value.trim()))) return;
 
         const condPro = leerCondicionForm(usuario);
         const payload = {
@@ -3672,6 +3686,8 @@ function enlaceSeguro(u) { return typeof u === 'string' && /^https:\/\//.test(u)
 function btnArchivo(u, et) { return enlaceSeguro(u) ? '<a class="pr-pdf" target="_blank" rel="noopener noreferrer" href="' + esc(u) + '">' + et + '</a>' : ''; }
 
 /* ---------- Definición de las secciones (listas) ---------- */
+const AVISAR_AUD = ['1 día y 1 hora antes', '1 hora antes', '2 horas antes', '30 minutos antes', '15 minutos antes', '1 día antes', 'Sin aviso'];
+const AVISAR_ACT = ['1 hora antes', '2 horas antes', '30 minutos antes', '15 minutos antes', '1 día y 1 hora antes', '1 día antes', 'Sin aviso'];
 const EX_SECC = {
     audiencias: {
         cont: 'ex-info', acordeon: true, titulo: '📅 Todas las audiencias', add: '➕ Agregar audiencia', vacio: 'No hay audiencias registradas.',
@@ -3679,6 +3695,7 @@ const EX_SECC = {
             { k: 'tipo', l: 'Tipo de audiencia', t: 'sel', oFn: () => { const m = materiasEx(), P = ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios'], C = ['Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Inspección judicial', 'Posiciones juradas', 'Audiencia de sentencia'], X = ['Apelación', 'Otra']; return (m.penal ? P : []).concat(m.otra ? C : [], X); }, o: ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Apelación', 'Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Inspección judicial', 'Posiciones juradas', 'Audiencia de sentencia', 'Otra'] },
             { k: 'fecha', l: 'Fecha', t: 'date', req: 1 },
             { k: 'hora', l: 'Hora', t: 'time' },
+            { k: 'avisar', l: '🔔 Avisarme con anticipación (notificación al celular)', t: 'sel', o: AVISAR_AUD },
             { k: 'lugar', l: 'Tribunal / sala (aparece en la Agenda)', t: 'text', lista: 'lugares' },
             { k: 'responsable', l: 'Abogado responsable (recibe el aviso)', t: 'sel', oFn: () => respOpciones() },
             { k: 'modalidad', l: 'Modalidad', t: 'sel', o: ['Presencial', 'Telemática', 'Traslado desde el centro'] },
@@ -3710,6 +3727,8 @@ const EX_SECC = {
             { k: 'lugar', l: 'Lugar donde se hace (ej: Control 5, Palacio de Justicia)', t: 'text', lista: 'lugares' },
             { k: 'responsable', l: 'Abogado responsable (recibe el aviso)', t: 'sel', oFn: () => respOpciones() },
             { k: 'fecha', l: 'Fecha de ejecución (opcional: sin fecha se arrastra cada día)', t: 'date' },
+            { k: 'hora', l: 'Hora (para el aviso; si la deja vacía, se avisa a las 8:00 a. m.)', t: 'time' },
+            { k: 'avisar', l: '🔔 Avisarme con anticipación (notificación al celular)', t: 'sel', o: AVISAR_ACT },
             { k: 'prioridad', l: 'Prioridad', t: 'sel', o: ['Normal', 'Alta', 'Urgente'] },
             { k: 'nota', l: 'Detalle', t: 'area' },
             { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'Cumplida'] }
@@ -5035,7 +5054,7 @@ function agItems() {
         });
         agArr(ex.actividades).forEach((a, i) => {
             if (!a) return;
-            out.push({ t: 'act', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'actividades', i: i, iid: a.id || '', resp: a.respUsuario || '', respNombre: a.responsable || '', titulo: a.titulo || 'Actividad', fecha: a.fecha || '', hora: '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.nota || '', extra: '', prioridad: a.prioridad || 'Normal', creada: a.creada || '', cumplidaEl: a.cumplidaEl || '' });
+            out.push({ t: 'act', id: id, nombre: nombre, centro: centrosDe(c).join(' / '), exp: expN, k: 'actividades', i: i, iid: a.id || '', resp: a.respUsuario || '', respNombre: a.responsable || '', titulo: a.titulo || 'Actividad', fecha: a.fecha || '', hora: a.hora || '', lugar: String(a.lugar || '').trim(), estado: a.estado || 'Pendiente', nota: a.nota || '', extra: '', prioridad: a.prioridad || 'Normal', creada: a.creada || '', cumplidaEl: a.cumplidaEl || '' });
         });
     });
     Object.keys(agendaCuentas).forEach(id => {
@@ -5570,14 +5589,14 @@ const MC_CIVIL = [
 ];
 const MC_AUD_TIPOS = ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Informes', 'Sentencia', 'Otra'];
 const MC_AUD = [
-    ['tipo', 'Tipo de audiencia', 'sel', MC_AUD_TIPOS], ['fecha', 'Fecha', 'date', null, 1], ['hora', 'Hora', 'time'],
+    ['tipo', 'Tipo de audiencia', 'sel', MC_AUD_TIPOS], ['fecha', 'Fecha', 'date', null, 1], ['hora', 'Hora', 'time'], ['avisar', '🔔 Avisarme con anticipación', 'sel', AVISAR_AUD],
     ['lugar', 'Tribunal / sala (aparece en la Agenda)', 'text'], ['responsable', 'Abogado responsable', 'resp'],
     ['modalidad', 'Modalidad', 'sel', ['Presencial', 'Telemática', 'Traslado desde el centro']],
     ['espera', 'Qué se espera en esta audiencia', 'area'], ['estado', 'Estado', 'sel', ['Pendiente', 'Realizada', 'Diferida']]
 ];
 const MC_ACT = [
     ['titulo', 'Diligencia o actividad', 'text', null, 1], ['lugar', 'Lugar donde se hace', 'text'], ['responsable', 'Abogado responsable', 'resp'],
-    ['fecha', 'Fecha de ejecución (sin fecha se arrastra cada día)', 'date'], ['prioridad', 'Prioridad', 'sel', ['Normal', 'Alta', 'Urgente']],
+    ['fecha', 'Fecha de ejecución (sin fecha se arrastra cada día)', 'date'], ['hora', 'Hora (si la deja vacía, se avisa a las 8:00 a. m.)', 'time'], ['avisar', '🔔 Avisarme con anticipación', 'sel', AVISAR_ACT], ['prioridad', 'Prioridad', 'sel', ['Normal', 'Alta', 'Urgente']],
     ['nota', 'Detalle', 'area'], ['estado', 'Estado', 'sel', ['Pendiente', 'Cumplida']]
 ];
 
@@ -6570,6 +6589,16 @@ async function pushActivarClick() {
         pushNota(box, '🔔 Avisos activados');
     } catch (e) { alert('No se pudieron activar los avisos: ' + (e && e.message)); }
 }
+function pushBotonPrueba(box) {
+    box.classList.add('visible', 'discreto');
+    box.innerHTML = '<small>🔔 Avisos activados</small> <button type="button" onclick="pushProbarClick()">Probar aviso ahora</button>';
+}
+async function pushProbarClick() {
+    try {
+        const r = await llamar('probarPush', { usuario: _pushSesion });
+        alert(r && r.enviados ? 'Prueba enviada a ' + r.enviados + ' dispositivo(s). Si no la ve en unos segundos, revise los permisos de notificaciones y el ahorro de batería del navegador.' : 'El servidor no tiene ningún teléfono registrado para su usuario. Toque "Reintentar registro" o recargue la página.');
+    } catch (e) { alert('No se pudo enviar la prueba: ' + ((e && e.message) || e)); }
+}
 function pushNota(box, txt) { box.classList.add('visible', 'discreto'); box.innerHTML = '<small>' + txt + '</small>'; }
 function pushPanel(usuario, esAdmin) {
     { const b0 = document.getElementById('push-box'); if (b0) b0.classList.remove('discreto'); }
@@ -6589,7 +6618,11 @@ function pushPanel(usuario, esAdmin) {
     }
     if (Notification.permission === 'granted') {
         pushNota(box, '🔔 Avisos activados');
-        pushRegistrar(usuario).catch(() => { });   // renueva el token si cambió
+        pushRegistrar(usuario).then(() => pushBotonPrueba(box)).catch(e => {   // renueva el token si cambió
+            box.classList.add('visible'); box.classList.remove('discreto');
+            box.innerHTML = '<small>⚠️ Los avisos están permitidos, pero este teléfono no quedó registrado en el servidor: ' + esc((e && e.message) || e) + '</small>' +
+                '<button type="button" onclick="pushActivarClick()">🔁 Reintentar registro</button>';
+        });
     } else if (Notification.permission === 'denied') {
         pushNota(box, '🔕 Avisos bloqueados en este navegador');
     } else {

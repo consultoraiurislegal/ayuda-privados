@@ -1,5 +1,4 @@
 // Service worker del portal: permite instalar la app y recibir avisos push.
-// Si su sw.js actual ya guarda archivos en caché, conserve esa parte y agregue solo los dos bloques "push" y "notificationclick".
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', () => { /* sin caché: siempre se carga la versión más reciente */ });
@@ -10,25 +9,25 @@ self.addEventListener('push', e => {
   const d = p.data || p;
   e.waitUntil(self.registration.showNotification(d.title || 'Consultora Iuris', {
     body: d.body || '',
-    icon: 'android-chrome-192x192.png', 
-    badge: 'badge-96.png',
-    tag: d.tag || undefined,
-    data: { url: d.url || './portal-cliente.html' }
+    icon: 'android-chrome-192x192.png',
+    badge: 'android-chrome-192x192.png',
+    tag: d.tag || d.avisoId || undefined,
+    data: { url: d.url || './portal-cliente.html', avisoId: d.avisoId || '' }
   }));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const d = e.notification.data || {};
-  const url = new URL(d.url || './portal-cliente.html', self.registration.scope);
-  const aviso = url.searchParams.get('aviso') || '';
+  const dd = e.notification.data || {};
+  const u = new URL(dd.url || './portal-cliente.html', self.registration.scope);
+  if (dd.avisoId) u.search = '?bandeja=1&aviso=' + encodeURIComponent(dd.avisoId);   // abre la bandeja al ingresar
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     for (const w of ws) {
       if ('focus' in w) {
-        if (aviso) w.postMessage({ tipo: 'abrir-bandeja', aviso: aviso });
+        if (dd.avisoId) w.postMessage({ tipo: 'abrir-bandeja', aviso: dd.avisoId });
         return w.focus();
       }
     }
-    return self.clients.openWindow(url.href);
+    return self.clients.openWindow(u.href);
   }));
 });
