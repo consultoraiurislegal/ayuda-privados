@@ -975,7 +975,7 @@ function leerFecha(t) {
                 <label style="font-size:0.85em; font-weight:bold;">Contraseña:</label>
                 <input type="text" id="adm-clave" class="input-field" placeholder="Contraseña de acceso (opcional si no tendrá acceso)" name="clave-asignada-cliente" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security: disc; text-security: disc;">
 
-                <small style="display:block;margin:-4px 0 8px;color:#555">Si es un cliente que no va a ingresar al portal, al guardar le preguntaremos si desea crearle credenciales y podrá responder que no.</small>
+                <small style="display:block;margin:-4px 0 8px;color:#555">Si es un cliente que no va a ingresar al portal, deje la contraseña vacía: al guardar le preguntaremos si desea crearle credenciales.</small>
 
                 <label style="font-size:0.85em; font-weight:bold;">Rol en el Sistema:</label>
                 <select id="adm-rol" class="input-field" onchange="alternarRolAdmin()">
@@ -1546,7 +1546,7 @@ function agregarOtraFechaDetencion(btn) {
                         </select>
 
                         <div class="bloque-evasion" style="display: ${datos.enLibertad === 'evadido' ? 'block' : 'none'};">
-                            <label style="font-size:0.8em; font-weight:bold; color:#c62828;">Fecha de la evasión (obligatoria; el tiempo preso se cuenta hasta ese día):</label>
+                            <label style="font-size:0.8em; font-weight:bold; color:#c62828;">Fecha de la evasión (opcional; si la indica, el tiempo preso se cuenta hasta ese día):</label>
                             <input type="date" class="input-field exp-fecha-evasion" value="${datos.fechaEvasion || ''}">
                         </div>
 
@@ -1835,6 +1835,53 @@ function agregarOtraFechaDetencion(btn) {
         }
     }
 
+    // Pregunta con botones claros (Sí / No) si se le crean credenciales al cliente. Devuelve {crear, clave} o null si cancela el guardado.
+    function preguntarCredenciales(claveActual) {
+        return new Promise(resolve => {
+            const fondo = document.createElement('div');
+            fondo.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+            const caja = document.createElement('div');
+            caja.style.cssText = 'background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.35)';
+            const cerrar = v => { fondo.remove(); resolve(v); };
+            const boton = (txt, fondoColor, fn) => {
+                const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.onclick = fn;
+                b.style.cssText = 'display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:10px;font-size:1em;font-weight:bold;color:#fff;background:' + fondoColor;
+                return b;
+            };
+            const enlace = (txt, fn) => {
+                const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.onclick = fn;
+                b.style.cssText = 'display:block;width:100%;margin-top:6px;padding:10px;border:0;background:none;color:#666;font-size:.9em;text-decoration:underline';
+                return b;
+            };
+            const paso1 = () => {
+                caja.innerHTML = '<h3 style="margin:0 0 8px;color:#1a237e">¿Desea crearle credenciales?</h3>' +
+                    '<p style="margin:0;color:#444;font-size:.95em">Con credenciales, el cliente podrá ingresar al portal con su usuario y contraseña. Si responde que no, solo se registra el cliente y no podrá ingresar.</p>';
+                caja.append(
+                    boton('Sí, crear credenciales', '#2e7d32', () => { if (claveActual && claveActual.length >= 6) cerrar({ crear: true, clave: claveActual }); else paso2(); }),
+                    boton('No, solo registrar', '#1a237e', () => cerrar({ crear: false, clave: '' })),
+                    enlace('Cancelar y volver al formulario', () => cerrar(null))
+                );
+            };
+            const paso2 = () => {
+                caja.innerHTML = '<h3 style="margin:0 0 8px;color:#1a237e">Contraseña de acceso</h3>' +
+                    '<p style="margin:0 0 8px;color:#444;font-size:.95em">Escriba la contraseña para <b>' + esc(document.getElementById('adm-usuario').value.trim()) + '</b> (mínimo 6 caracteres).</p>' +
+                    '<input id="cred-clave" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #bbb;border-radius:8px;font-size:1em">' +
+                    '<div id="cred-err" style="color:#c62828;font-size:.85em;margin-top:6px"></div>';
+                const inp = caja.querySelector('#cred-clave');
+                caja.append(
+                    boton('Crear y guardar', '#2e7d32', () => {
+                        const v = inp.value.trim();
+                        if (v.length < 6) { caja.querySelector('#cred-err').textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
+                        cerrar({ crear: true, clave: v });
+                    }),
+                    enlace('Volver', paso1)
+                );
+                setTimeout(() => inp.focus(), 50);
+            };
+            fondo.appendChild(caja); document.body.appendChild(fondo); paso1();
+        });
+    }
+
     async function guardarExpedienteCompleto() {
         const usuario = document.getElementById('adm-usuario').value.trim();
         let clave = document.getElementById('adm-clave').value.trim();
@@ -1861,8 +1908,9 @@ function agregarOtraFechaDetencion(btn) {
             try { existeRegistro = (await db.ref('portal_independiente/' + usuario + '/usuario').once('value')).exists(); } catch (e) { }
             if (existeRegistro) crearCred = !!clave;   // ya estaba registrado sin credenciales: solo se crean si escribió una contraseña
             else {
-                crearCred = confirm('¿Desea crearle credenciales de acceso al portal a este cliente?\n\nAceptar = SÍ (se crea el usuario y la contraseña)\nCancelar = NO (solo se registra el cliente; no podrá ingresar al portal)');
-                if (!crearCred) clave = '';
+                const r = await preguntarCredenciales(clave);
+                if (!r) return;   // canceló: vuelve al formulario sin guardar
+                crearCred = r.crear; clave = r.crear ? r.clave : '';
             }
         }
         if (crearCred && !clave && !existeCuenta) { alert("Para crear las credenciales escriba la contraseña (mínimo 6 caracteres) y vuelva a guardar."); return; }
@@ -1874,13 +1922,6 @@ function agregarOtraFechaDetencion(btn) {
 
         const expedientes = [];
         const tarjetasExp = document.querySelectorAll('.expediente-card');
-
-        for (const card of tarjetasExp) {
-            const est = card.querySelector('.exp-en-libertad'), mat = card.querySelector('.exp-materia');
-            if (est && est.value === 'evadido' && (!mat || mat.value === 'Penal') && !card.querySelector('.exp-fecha-evasion').value) {
-                alert('Indique la fecha de la evasión para guardar el estatus “Evadido de la justicia”.'); return;
-            }
-        }
 
         for (const card of tarjetasExp) {
             const fechasDetencion = [];
@@ -6587,17 +6628,8 @@ async function pushActivarClick() {
         if (perm !== 'granted') { pushNota(box, '🔕 Avisos bloqueados en este navegador'); return; }
         await pushRegistrar(_pushSesion);
         pushNota(box, '🔔 Avisos activados');
+        setTimeout(() => { box.classList.remove('visible'); box.innerHTML = ''; }, 4000);   // se muestra solo unos segundos
     } catch (e) { alert('No se pudieron activar los avisos: ' + (e && e.message)); }
-}
-function pushBotonPrueba(box) {
-    box.classList.add('visible', 'discreto');
-    box.innerHTML = '<small>🔔 Avisos activados</small> <button type="button" onclick="pushProbarClick()">Probar aviso ahora</button>';
-}
-async function pushProbarClick() {
-    try {
-        const r = await llamar('probarPush', { usuario: _pushSesion });
-        alert(r && r.enviados ? 'Prueba enviada a ' + r.enviados + ' dispositivo(s). Si no la ve en unos segundos, revise los permisos de notificaciones y el ahorro de batería del navegador.' : 'El servidor no tiene ningún teléfono registrado para su usuario. Toque "Reintentar registro" o recargue la página.');
-    } catch (e) { alert('No se pudo enviar la prueba: ' + ((e && e.message) || e)); }
 }
 function pushNota(box, txt) { box.classList.add('visible', 'discreto'); box.innerHTML = '<small>' + txt + '</small>'; }
 function pushPanel(usuario, esAdmin) {
@@ -6617,8 +6649,8 @@ function pushPanel(usuario, esAdmin) {
         return;
     }
     if (Notification.permission === 'granted') {
-        pushNota(box, '🔔 Avisos activados');
-        pushRegistrar(usuario).then(() => pushBotonPrueba(box)).catch(e => {   // renueva el token si cambió
+        box.classList.remove('visible'); box.innerHTML = '';   // ya activados: no se muestra nada
+        pushRegistrar(usuario).catch(e => {   // renueva el token si cambió; solo avisa si falla
             box.classList.add('visible'); box.classList.remove('discreto');
             box.innerHTML = '<small>⚠️ Los avisos están permitidos, pero este teléfono no quedó registrado en el servidor: ' + esc((e && e.message) || e) + '</small>' +
                 '<button type="button" onclick="pushActivarClick()">🔁 Reintentar registro</button>';
