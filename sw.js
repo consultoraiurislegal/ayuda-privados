@@ -10,7 +10,7 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(d.title || 'Consultora Iuris', {
     body: d.body || '',
     icon: 'android-chrome-192x192.png',
-    badge: 'android-chrome-192x192.png',
+    badge: 'badge-96.png',   // silueta blanca sobre fondo transparente (Android la tiñe)
     tag: d.tag || d.avisoId || undefined,
     data: { url: d.url || './portal-cliente.html', avisoId: d.avisoId || '' }
   }));

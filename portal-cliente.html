@@ -788,8 +788,8 @@ function leerFecha(t) {
         <!-- PESTAÑA 3: MONITOREO -->
                         <!-- PESTAÑA 3: MONITOREO Y SEGUIMIENTO (Solo Historial para todos) -->
         <div id="tab-monitoreo" class="tab-content">
-            <h4 style="color:var(--primary); margin-top:0;">📊 Seguimiento y Control del Expediente</h4>
-            <p style="font-size:0.9em; color:#666; margin-bottom: 15px;">Pruebas del juicio, actas, actuaciones y notas de control del caso.</p>
+            <h4 id="seg-titulo" style="color:var(--primary); margin-top:0;">📊 Seguimiento y Control del Expediente</h4>
+            <p id="seg-subtitulo" style="font-size:0.9em; color:#666; margin-bottom: 15px;">Pruebas del juicio, actas, actuaciones y notas de control del caso.</p>
             
             <!-- 1) Plazos, documentos, honorarios y demás -->
             <div id="push-admin"></div>
@@ -1388,7 +1388,11 @@ function agregarOtraFechaDetencion(btn) {
 
     // Función para añadir bloques de expedientes dinámicamente en el Admin
     /* ===================== MATERIAS (penal, civil, familia, laboral...) ===================== */
-    const MATERIAS = ['Penal', 'Civil', 'Familia', 'Protección de Niños, Niñas y Adolescentes', 'Laboral', 'Mercantil', 'Inquilinato / Arrendamiento', 'Otra'];
+    const MATERIAS = ['Penal', 'Civil', 'Familia', 'Protección de Niños, Niñas y Adolescentes', 'Laboral', 'Mercantil', 'Inquilinato / Arrendamiento', 'Registral', 'Otra'];
+    const FASES_REG = ['Recopilación de documentos', 'Redacción del documento', 'Firma', 'Liquidación de impuestos y aranceles', 'Presentado en el registro', 'Observaciones del registrador', 'Registrado', 'Retiro y entrega'];
+    const TRAMITES_REG = ['Venta de inmueble', 'Partición (sentencia)', 'Poder', 'Donación', 'Otro'];
+    function esReg(exp) { return !!exp && exp.materia === 'Registral'; }
+    function tramiteDe(exp) { return (exp && exp.tramite === 'Otro' && exp.tramiteOtro) ? exp.tramiteOtro : ((exp && exp.tramite) || TRAMITES_REG[0]); }
     const FASES_CIVIL = ['Introducción de la demanda', 'Admisión', 'Citación', 'Contestación', 'Lapso probatorio', 'Informes', 'Sentencia', 'Apelación', 'Ejecución'];
     const TIPOS_JUICIO = ['Ordinario', 'Breve', 'Oral', 'Ejecutivo', 'Divorcio', 'Desalojo', 'Cobro de bolívares', 'Intimación al pago', 'Partición', 'Interdicto', 'Medida cautelar / preventiva', 'Obligación de manutención', 'Régimen de convivencia familiar', 'Responsabilidad de crianza (custodia)', 'Colocación familiar', 'Autorización de viaje', 'Otro'];
 
@@ -1403,20 +1407,38 @@ function agregarOtraFechaDetencion(btn) {
     }
     function materiasDe(d) {
         const exps = (d && Array.isArray(d.expedientes)) ? d.expedientes : [];
-        return { penal: exps.some(esPenal), otra: exps.some(e => !esPenal(e)), n: exps.length };
+        return { penal: exps.some(esPenal), otra: exps.some(e => !esPenal(e)), civ: exps.some(e => !esPenal(e) && !esReg(e)), reg: exps.some(esReg), n: exps.length };
     }
+    function actualizarBloqueApoyo() {
+        const b = document.getElementById('bloque-apoyo'); if (!b) return;
+        const sels = document.querySelectorAll('#contenedor-expedientes-dinamicos .exp-materia');
+        let penal = !sels.length;
+        sels.forEach(x => { if (x.value === 'Penal') penal = true; });
+        b.style.display = penal ? '' : 'none';
+    }
+    (function () {
+        const iniciar = () => {
+            const c = document.getElementById('contenedor-expedientes-dinamicos');
+            if (c && window.MutationObserver) new MutationObserver(actualizarBloqueApoyo).observe(c, { childList: true });
+            actualizarBloqueApoyo();
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+    })();
     function cambiarMateria(sel) {
         const card = sel.closest('.expediente-card'); if (!card) return;
-        const p = sel.value === 'Penal';
+        const p = sel.value === 'Penal', r = sel.value === 'Registral';
         card.querySelectorAll('.bloque-penal').forEach(e => { e.style.display = p ? '' : 'none'; });
-        card.querySelectorAll('.bloque-civil').forEach(e => { e.style.display = p ? 'none' : ''; });
+        card.querySelectorAll('.bloque-civil').forEach(e => { e.style.display = (!p && !r) ? '' : 'none'; });
+        card.querySelectorAll('.bloque-registral').forEach(e => { e.style.display = r ? '' : 'none'; });
+        card.querySelectorAll('.bloque-tribunal').forEach(e => { e.style.display = r ? 'none' : ''; });
+        actualizarBloqueApoyo();
     }
 
     function agregarCampoExpediente(datos = {}) {
         const contenedor = document.getElementById('contenedor-expedientes-dinamicos');
         const idUnico = 'exp_' + Date.now() + Math.random().toString(36).substring(2, 7);
         const esP = esPenal(datos);
-        const dP = esP ? '' : 'none', dC = esP ? 'none' : '';
+        const esR = esReg(datos), dP = esP ? '' : 'none', dC = (esP || esR) ? 'none' : '', dR = esR ? '' : 'none', dT = esR ? 'none' : '';
         const htmlFechas = renderizarBloqueFechasDetencion(datos.fechasDetencion);
         const htmlRedenciones = renderizarBloqueRedenciones(datos.redenciones);
         const opt = (lista, actual, def) => lista.map(o => '<option value="' + esc(o) + '"' + ((actual || def) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
@@ -1442,9 +1464,11 @@ function agregarOtraFechaDetencion(btn) {
                     </div>
                 </div>
 
+                <div class="bloque-tribunal" style="display:${dT};">
                 <input type="text" class="input-field exp-juez" placeholder="Nombre del Juez" value="${esc(datos.juez)}">
                 <input type="text" class="input-field exp-tipo-tribunal" list="dl-tribunales" autocomplete="off" onchange="canonizarTribunal(this)" placeholder="Tribunal: elija de la lista o escriba (Ej: Juzgado 2do de Primera Instancia Civil)" value="${esc(datos.tipoTribunal)}">
                 <input type="text" class="input-field exp-circuito" placeholder="Circuito / Circunscripción Judicial (Ej: Circuito Judicial Penal Táchira)" value="${esc(datos.circuito)}">
+                </div>
 
                 <div class="bloque-penal" style="display:${dP};">
                     <input type="text" class="input-field exp-delito" placeholder="Delito(s) Imputados" value="${esc(datos.delito)}">
@@ -1474,6 +1498,49 @@ function agregarOtraFechaDetencion(btn) {
                     <label style="font-size:0.8em; font-weight:bold; color:#444;">Fase Procesal Actual:</label>
                     <select class="input-field exp-fase" onchange="manejarCambioFaseJuicio(this)">${opt(['Preparatoria', 'Intermedia', 'Juicio', 'Ejecución'], datos.fase, 'Preparatoria')}</select>
                     <div style="font-size:0.78em; color:#607d8b; margin:-4px 0 8px;">Preparatoria: sin acusación · Intermedia: acusación presentada · Juicio: con auto de apertura a juicio · Ejecución: sentencia firme.</div>
+                </div>
+
+                <!-- ====== BLOQUE REGISTRAL ====== -->
+                <div class="bloque-registral" style="display:${dR}; background:#f3e5f5; padding:12px; border-radius:8px; margin:10px 0; border:1px solid #ce93d8;">
+                    <h6 style="margin:0 0 8px 0; color:var(--primary);">🏛️ Datos del trámite registral</h6>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Trámite:</label>
+                    <select class="input-field exp-reg-tramite">${opt(TRAMITES_REG, datos.tramite, TRAMITES_REG[0])}</select>
+                    <input type="text" class="input-field exp-reg-tramite-otro" placeholder="Si eligió Otro, escriba el trámite (ej: Hipoteca)" value="${esc(datos.tramiteOtro)}">
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Oficina de registro:</label>
+                    <input type="text" class="input-field exp-reg-oficina" placeholder="Ej: Registro Inmobiliario del Municipio San Cristóbal" value="${esc(datos.regOficina)}">
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Inmueble (ubicación, linderos, datos del bien):</label>
+                    <textarea class="input-field exp-reg-inmueble" style="height:60px; resize:vertical;">${esc(datos.regInmueble)}</textarea>
+
+                    <div class="grid-2">
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Vendedor / donante / poderdante:</label><input type="text" class="input-field exp-reg-otorgantes" value="${esc(datos.regOtorgantes)}"></div>
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Comprador / donatario / apoderado:</label><input type="text" class="input-field exp-reg-adquirentes" value="${esc(datos.regAdquirentes)}"></div>
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Etapa actual del trámite:</label>
+                    <select class="input-field exp-fase-reg">${opt(FASES_REG, datos.faseReg, FASES_REG[0])}</select>
+
+                    <div class="grid-2">
+                        <div><label style="font-size:11px; color:#666;">Documento redactado</label><input type="date" class="input-field exp-reg-f-redaccion" value="${datos.regFRedaccion || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Firma</label><input type="date" class="input-field exp-reg-f-firma" value="${datos.regFFirma || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Pago de impuestos y aranceles</label><input type="date" class="input-field exp-reg-f-liquidacion" value="${datos.regFLiquidacion || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Presentado en el registro</label><input type="date" class="input-field exp-reg-f-presentacion" value="${datos.regFPresentacion || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Observaciones del registrador</label><input type="date" class="input-field exp-reg-f-observaciones" value="${datos.regFObservaciones || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Registrado</label><input type="date" class="input-field exp-reg-f-registrado" value="${datos.regFRegistrado || ''}"></div>
+                        <div><label style="font-size:11px; color:#666;">Retiro y entrega</label><input type="date" class="input-field exp-reg-f-retiro" value="${datos.regFRetiro || ''}"></div>
+                    </div>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Observaciones del registrador (qué se debe corregir):</label>
+                    <textarea class="input-field exp-reg-obs" style="height:50px; resize:vertical;">${esc(datos.regObservaciones)}</textarea>
+
+                    <div class="grid-2">
+                        <div><label style="font-size:0.8em; font-weight:bold; color:#444;">Próxima actuación:</label><input type="text" class="input-field exp-reg-prox-desc" placeholder="Ej: Retirar el documento registrado" value="${esc(datos.regProxDesc)}"></div>
+                        <div><label style="font-size:11px; color:#666;">Fecha de la próxima actuación</label><input type="date" class="input-field exp-reg-prox-fecha" value="${datos.regProxFecha || ''}"></div>
+                    </div>
+
+                    <div style="font-size:0.8em; color:#37474f;">📋 Los <b>requisitos del registro</b> se cargan en la pestaña <b>Requisitos</b> después de guardar el expediente.</div>
                 </div>
 
                 <!-- ====== BLOQUE CIVIL / NO PENAL ====== -->
@@ -1524,15 +1591,10 @@ function agregarOtraFechaDetencion(btn) {
                     <div style="font-size:0.8em; color:#37474f;">⏳ Los <b>lapsos procesales</b> (citación, contestación, promoción de pruebas, etc.) se cargan en la pestaña <b>Cómputos / Lapsos</b> después de guardar el expediente.</div>
                 </div>
 
-                <div class="contenedor-juicio-dinamico" style="background: #e8eaf6; padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 0.85em; color: #37474f;">
+                <div class="contenedor-juicio-dinamico bloque-tribunal" style="display:${dT}; background: #e8eaf6; padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 0.85em; color: #37474f;">
                     ⚖️ Las <b>pruebas</b> se gestionan en la pestaña <b>📊 Seguimiento</b> (después de guardar el expediente).
                 </div>
 
-                <div style="background: #e8f5e9; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #a5d6a7;">
-                    <h6 style="margin:0 0 8px 0; color:#2e7d32;">🤖 Estrategia de Voz del Asistente (Pestaña 1)</h6>
-                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Escribe el resumen de la estrategia que dirá la mascota:</label>
-                    <textarea class="input-field exp-estrategia-voz" placeholder="Ej: La estrategia consiste en no acumular la causa..." style="height: 70px; resize: vertical; margin-bottom:0;">${esc(datos.estrategiaVoz)}</textarea>
-                </div>
 
                 <div class="bloque-penal" style="display:${dP};">
                     <div style="background: #fff3e0; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #ffe0b2;">
@@ -1967,8 +2029,24 @@ function agregarOtraFechaDetencion(btn) {
                 fUltimaActuacion: card.querySelector('.exp-f-ultima').value,
                 domicilioContrario: card.querySelector('.exp-dom-contrario').value.trim(),
                 faseCivil: card.querySelector('.exp-fase-civil').value,
+                tramite: card.querySelector('.exp-reg-tramite').value,
+                tramiteOtro: card.querySelector('.exp-reg-tramite-otro').value.trim(),
+                regOficina: card.querySelector('.exp-reg-oficina').value.trim(),
+                regInmueble: card.querySelector('.exp-reg-inmueble').value.trim(),
+                regOtorgantes: card.querySelector('.exp-reg-otorgantes').value.trim(),
+                regAdquirentes: card.querySelector('.exp-reg-adquirentes').value.trim(),
+                faseReg: card.querySelector('.exp-fase-reg').value,
+                regFRedaccion: card.querySelector('.exp-reg-f-redaccion').value,
+                regFFirma: card.querySelector('.exp-reg-f-firma').value,
+                regFLiquidacion: card.querySelector('.exp-reg-f-liquidacion').value,
+                regFPresentacion: card.querySelector('.exp-reg-f-presentacion').value,
+                regFObservaciones: card.querySelector('.exp-reg-f-observaciones').value,
+                regFRegistrado: card.querySelector('.exp-reg-f-registrado').value,
+                regFRetiro: card.querySelector('.exp-reg-f-retiro').value,
+                regObservaciones: card.querySelector('.exp-reg-obs').value.trim(),
+                regProxDesc: card.querySelector('.exp-reg-prox-desc').value.trim(),
+                regProxFecha: card.querySelector('.exp-reg-prox-fecha').value,
                 resultado: card.querySelector('.exp-resultado').value.trim(),
-              estrategiaVoz: card.querySelector('.exp-estrategia-voz').value.trim(),
                 numFiscalia: card.querySelector('.exp-mp').value.trim(),
                 numCarcelario: card.querySelector('.exp-carcelario').value.trim(),
                 numFis: card.querySelector('.exp-num-fis').value.trim(),
@@ -2370,6 +2448,34 @@ function agregarOtraFechaDetencion(btn) {
             '<p><b>Etapa actual:</b> <span style="color:var(--secondary); font-weight:bold;">' + esc(exp.faseCivil || FASES_CIVIL[0]) + '</span></p></div>';
     }
 
+    function htmlExpedienteRegistral(exp, index) {
+        const fila = (t, v) => v ? '<p><b>' + t + ':</b> ' + esc(v) + '</p>' : '';
+        const ix = Math.max(0, FASES_REG.indexOf(exp.faseReg)), pct = Math.round((ix + 1) * 100 / FASES_REG.length);
+        const prox = exp.regProxFecha ? '<div style="background:#fff3e0; border:1px solid #ffcc80; border-radius:8px; padding:10px; margin:8px 0;"><small>📅 Próxima actuación</small><div><b>' + esc(exp.regProxDesc || 'Actuación') + '</b> — <span style="color:var(--secondary); font-weight:bold;">' + esc(fmtFechaPr(exp.regProxFecha)) + '</span></div></div>' : '';
+        const obs = exp.regObservaciones ? '<div style="background:#fce4ec; border:1px solid #f48fb1; border-radius:8px; padding:10px; margin:8px 0;"><small>📝 Observaciones del registrador</small><div>' + esc(exp.regObservaciones) + '</div></div>' : '';
+        return '<div style="background:#f8f9fa; border:1px solid #d1c4e9; padding:12px; border-radius:6px; margin-top:10px;">' +
+            '<h6 style="margin:0 0 8px 0; color:var(--primary);">Trámite registral #' + (index + 1) + ' <span class="mat-badge">Registral</span></h6>' +
+            fila('Trámite', tramiteDe(exp)) + fila('Oficina de registro', exp.regOficina) + fila('Nro. de entrada o expediente', exp.numExpediente) +
+            fila('Inmueble', exp.regInmueble) + fila('Vendedor / donante / poderdante', exp.regOtorgantes) + fila('Comprador / donatario / apoderado', exp.regAdquirentes) +
+            (exp.regFRedaccion ? '<p><b>Documento redactado el:</b> ' + esc(fmtFechaPr(exp.regFRedaccion)) + '</p>' : '') +
+            '<p style="margin:8px 0 4px;"><b>Etapa actual:</b> <span style="color:var(--secondary); font-weight:bold;">' + esc(FASES_REG[ix]) + '</span> <small>(paso ' + (ix + 1) + ' de ' + FASES_REG.length + ')</small></p>' +
+            '<div style="background:#e1bee7; border-radius:6px; height:10px; overflow:hidden;"><div style="width:' + pct + '%; height:100%; background:var(--secondary);"></div></div>' +
+            prox + obs + '</div>';
+    }
+
+    function htmlResumenRegistral(exp, idx, d) {
+        const admin = esAdministrador();
+        const reqs = agArr(((d && d.extras) || {}).requisitos).filter(r => r && (admin || r.visible !== false) && (r.estado || 'Pendiente') !== 'No aplica');
+        const ok = reqs.filter(r => r.estado === 'Listo').length;
+        const ix = Math.max(0, FASES_REG.indexOf(exp.faseReg));
+        return '<div class="info-bloque" style="border-left-color: var(--secondary);">' +
+            '<h5 style="margin:0 0 8px 0; color:var(--primary);">Trámite #' + (idx + 1) + ' - ' + esc(tramiteDe(exp)) + ' <span class="mat-badge">Registral</span></h5>' +
+            '<p><b>Etapa actual:</b> <span style="color:var(--secondary); font-weight:bold;">' + esc(FASES_REG[ix]) + '</span></p>' +
+            (reqs.length ? '<p><b>Requisitos listos:</b> ' + ok + ' de ' + reqs.length + '</p>' : '') +
+            (exp.regProxFecha ? '<p><b>Próxima actuación:</b> ' + esc(exp.regProxDesc || 'Actuación') + ' — <span style="color:var(--secondary); font-weight:bold;">' + esc(fmtFechaPr(exp.regProxFecha)) + '</span></p>' : '') +
+            '</div>';
+    }
+
     function renderizarInformacionGeneral(usuario, d, esAdmin) {
         const contenedor = document.getElementById('contenido-info-general');
 
@@ -2385,7 +2491,6 @@ function agregarOtraFechaDetencion(btn) {
         const mat = materiasDe(d);
         const hayPenal = mat.penal || !mat.n;
         let htmlExpedientes = "";
-        let htmlAsistenteGlobal = "";
 
         if (d.expedientes && Array.isArray(d.expedientes) && d.expedientes.length > 0) {
             d.expedientes.forEach((exp, index) => {
@@ -2393,21 +2498,7 @@ function agregarOtraFechaDetencion(btn) {
                     ? `${exp.cAno || 0} año(s), ${exp.cMes || 0} mes(es), ${exp.cDia || 0} día(s)`
                     : 'Sin condena / Pendiente';
 
-                if (exp.estrategiaVoz && !htmlAsistenteGlobal) {
-                    const textoCodificado = encodeURIComponent(exp.estrategiaVoz);
-                    htmlAsistenteGlobal = `
-                        <div style="background: linear-gradient(135deg, #e8f5e9, #c8e6c9); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #a5d6a7; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
-                            <div id="avatar-mascota" style="font-size: 3rem; display: inline-block; transition: transform 0.2s;">🤖</div>
-                            <h5 style="color: #2e7d32; margin: 5px 0;">Asistente Virtual Consultora Iuris</h5>
-                            <p style="font-size: 0.85em; color: #555;">Presiona para escuchar el resumen de la estrategia jurídica de tu defensa.</p>
-
-                            <button onclick="reproducirEstrategiaVoz('${textoCodificado}')" style="background: #2e7d32; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.95em;">
-                                ▶️ Escuchar Estrategia de Defensa
-                            </button>
-                        </div>
-                    `;
-                }
-
+                if (esReg(exp)) { htmlExpedientes += htmlExpedienteRegistral(exp, index); return; }
                 if (!esPenal(exp)) { htmlExpedientes += htmlExpedienteCivil(exp, index); return; }
 
                 htmlExpedientes += `
@@ -2434,9 +2525,7 @@ function agregarOtraFechaDetencion(btn) {
             htmlExpedientes = "<p style='color:#666;'>No hay expedientes registrados para este caso.</p>";
         }
 
-        const hayFam = !!(d.famNombre || d.famDir || d.famTel);
         contenedor.innerHTML = `
-            ${htmlAsistenteGlobal}
             <div class="info-bloque">
                 <h5 style="margin:0 0 8px 0; color:var(--primary);">👤 Datos Generales y del Cliente</h5>
                 <p><b>Nombre del Cliente:</b> ${esc(d.nombreCliente) || 'No especificado'}</p>
@@ -2448,7 +2537,7 @@ function agregarOtraFechaDetencion(btn) {
                 <p><b>Fecha de Recepción del Caso:</b> ${esc(fmtFechaPr(d.fechaRecepcion)) || 'No especificada'}</p>
             </div>
 
-            ${(hayPenal || hayFam) ? `
+            ${hayPenal ? `
             <div class="info-bloque">
                 <h5 style="margin:0 0 8px 0; color:var(--primary);">🤝 Apoyo Familiar</h5>
                 <p><b>Familiar de Contacto:</b> ${esc(d.famNombre) || 'No especificado'}</p>
@@ -2457,7 +2546,7 @@ function agregarOtraFechaDetencion(btn) {
             </div>` : ''}
 
             <div class="info-bloque">
-                <h5 style="margin:0 0 8px 0; color:var(--primary);">🏛️ Causas y Expedientes Judiciales (${d.expedientes ? d.expedientes.length : 0})</h5>
+                <h5 style="margin:0 0 8px 0; color:var(--primary);">🏛️ ${(mat.reg && !mat.penal && !mat.civ) ? 'Trámites registrales' : 'Causas y Expedientes Judiciales'} (${d.expedientes ? d.expedientes.length : 0})</h5>
                 ${htmlExpedientes}
             </div>
         `;
@@ -2468,11 +2557,13 @@ function agregarOtraFechaDetencion(btn) {
         const m = materiasDe(d || {});
         const b = document.getElementById('btn-tab-computos'), t = document.getElementById('titulo-computos');
         let bt = '⚖️ Cómputos', tt = '⚖️ Cómputos de Pena y Lapsos Procesales';
-        if (m.n && !m.penal) { bt = '⏳ Lapsos'; tt = '⏳ Lapsos procesales'; }
+        if (m.reg && !m.penal && !m.civ) { bt = '📋 Requisitos'; tt = '📋 Requisitos y trámite registral'; }
+        else if (m.n && !m.penal) { bt = '⏳ Lapsos'; tt = '⏳ Lapsos procesales'; }
         else if (m.penal && m.otra) { bt = '⚖️ Cómputos y lapsos'; tt = '⚖️ Cómputos de pena y lapsos procesales'; }
         if (b) b.textContent = bt;
         if (t) t.textContent = tt;
         const pb = document.getElementById('btn-pdf-computos');
+        if (pb && m.reg && !m.penal && !m.civ) pb.style.display = 'none'; else if (pb) pb.style.display = '';
         if (pb) pb.textContent = (m.n && !m.penal) ? '📥 Descargar lapsos en PDF' : '📥 Descargar Cómputos y Lapsos en PDF';
     }
 
@@ -2515,6 +2606,7 @@ function agregarOtraFechaDetencion(btn) {
 
         let html = "";
         d.expedientes.forEach((exp, idx) => {
+            if (esReg(exp)) { html += htmlResumenRegistral(exp, idx, d); return; }
             if (!esPenal(exp)) { html += htmlResumenCivil(exp, idx, d); return; }
                  let diasTotalesPrivacion = 0;
         let desgloseDetencionesHTML = "";
@@ -2942,36 +3034,6 @@ function descargarTab2PDF() {
         });
     });
 }
-  function reproducirEstrategiaVoz(textoUrlEncoded) {
-    const texto = decodeURIComponent(textoUrlEncoded);
-    
-    
-
-    // Animación de rebote de la mascota mientras "habla"
-    const mascota = document.getElementById('avatar-mascota');
-    let saltos = 0;
-    const animacion = setInterval(() => {
-        mascota.style.transform = saltos % 2 === 0 ? 'scale(1.15) rotate(-5deg)' : 'scale(1.15) rotate(5deg)';
-        saltos++;
-        if (saltos > 12) {
-            clearInterval(animacion);
-            mascota.style.transform = 'scale(1) rotate(0deg)';
-        }
-    }, 250);
-
-    // Motor de voz nativo del dispositivo (móvil o PC)
-    if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel(); // Detener cualquier audio previo
-        const utterance = new SpeechSynthesisUtterance(texto);
-        utterance.lang = 'es-ES'; // Idioma español
-        utterance.rate = 1.0;     // Velocidad normal
-        window.speechSynthesis.speak(utterance);
-    } else {
-        alert("El navegador de este dispositivo no soporta la síntesis de voz automática, pero puedes leer la estrategia en el cuadro de texto.");
-    }
-}
-
-
 
 /* ===================== CONSULTAS DEL CHAT + NOTIFICACIONES ===================== */
 const DUENO_NOMBRE = "Dr. Charles Reyes";
@@ -3305,7 +3367,16 @@ function alertarNueva(cid, r, esNueva) {
     const txt = (esNueva ? '🆕 Nueva consulta de ' : '💬 Mensaje de ') + (r.cliente || 'cliente') + ': ' + (r.ultimoTexto || r.motivo || '');
     const t = cqEl('cq-toast'); t.textContent = txt; t.style.display = 'block'; cqToastCid = cid;
     clearTimeout(cqToastTimer); cqToastTimer = setTimeout(() => { t.style.display = 'none'; }, 7000);
-    try { if (window.Notification && Notification.permission === 'granted') new Notification('Consultora Iuris', { body: txt }); } catch (e) { }
+    mostrarNotif('Consultora Iuris', txt);
+}
+// En Android "new Notification()" no está permitido: se usa el service worker cuando existe
+function mostrarNotif(titulo, cuerpo) {
+    try {
+        if (!window.Notification || Notification.permission !== 'granted') return;
+        const op = { body: cuerpo, icon: 'android-chrome-192x192.png', badge: 'badge-96.png' };
+        if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification(titulo, op) : new Notification(titulo, op)).catch(() => { });
+        else new Notification(titulo, op);
+    } catch (e) { }
 }
 function abrirDesdeToast() {
     cqEl('cq-toast').style.display = 'none';
@@ -3588,6 +3659,7 @@ function filtroPruebaOk(p) {
 
 function pintarPanelPruebas() {
     const box = document.getElementById('panel-pruebas'); if (!box) return;
+    if (soloRegistralEx(monCliente && monCliente.datos)) { box.innerHTML = ''; return; }
     const d = monCliente.datos || {}, esAdmin = monCliente.esAdmin;
     const exps = Array.isArray(d.expedientes) ? d.expedientes : [];
     if (!exps.length) {
@@ -3710,6 +3782,45 @@ const GLOSARIO_BASE = [
     { termino: 'Redención de la pena', definicion: 'Descuento de tiempo de condena por el trabajo o el estudio realizados durante la reclusión.' },
     { termino: 'Fórmulas de libertad (destacamento, régimen abierto, libertad condicional)', definicion: 'Maneras de cumplir parte de la pena fuera del centro, bajo condiciones, cuando se alcanza la parte de la condena que la ley exige.' }
 ];
+/* ---------- Materia Registral: requisitos con quién aporta, vencimiento y avance ---------- */
+const REQUISITOS_REG = ['Cédula de identidad de las partes', 'RIF de las partes', 'Documento de propiedad del inmueble', 'Certificación de gravámenes', 'Solvencia municipal del inmueble', 'Cédula catastral', 'Pago de aranceles registrales', 'Certificado de salud mental (parte mayor de 60 años)'];
+function reqExtraHtml(r) {
+    let h = '';
+    if (r.aporta) h += '<div class="ex-fila">👤 Lo aporta: <b>' + esc(r.aporta) + '</b></div>';
+    if (r.vence) {
+        const n = diasHasta(r.vence);
+        const pre = (n != null && n < 0) ? '⚠️ Vencido el ' : ((n != null && n <= 15 && r.estado !== 'Listo') ? '⏰ Vence el ' : '📅 Vigente hasta el ');
+        h += '<div class="ex-fila">' + pre + esc(fmtFechaPr(r.vence)) + '</div>';
+    }
+    return h;
+}
+function reqResumen(vis) {
+    const act = vis.filter(r => (r.estado || 'Pendiente') !== 'No aplica');
+    if (!act.length) return '';
+    const ok = act.filter(r => r.estado === 'Listo').length, pct = Math.round(ok * 100 / act.length);
+    const cli = act.filter(r => r.estado !== 'Listo' && normTxt(r.aporta || '') === 'cliente').length;
+    const venc = act.filter(r => r.vence && diasHasta(r.vence) != null && diasHasta(r.vence) < 0).length;
+    const quien = exState.esAdmin ? 'por aportar el cliente' : 'por aportar usted';
+    return '<div style="background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:12px;margin:4px 0 10px"><b>' + ok + ' de ' + act.length + ' requisitos listos</b>' +
+        '<div style="background:#c8e6c9;border-radius:6px;height:10px;margin:8px 0;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:#2e7d32"></div></div>' +
+        (cli ? '<div class="ex-fila">📌 ' + cli + ' ' + quien + '</div>' : '') +
+        (venc ? '<div class="ex-fila" style="color:#c62828">⚠️ ' + venc + ' documento(s) vencido(s)</div>' : '') + '</div>';
+}
+function htmlGenReqRegistral() {
+    if (!exState.esAdmin || !materiasEx().reg) return '';
+    const tr = {}, co = {};
+    plantillaReqParse().forEach(x => { const t = normTxt(x.tipo); if (t.indexOf('registro:') === 0) tr[x.tipo] = 1; else if (t.indexOf('condicion:') === 0) co[x.tipo] = 1; });
+    const exps = Array.isArray(exState.datos.expedientes) ? exState.datos.expedientes : [];
+    const def = 'Registro: ' + tramiteDe(exps.filter(esReg)[0] || {});
+    const nom = t => t.replace(/^[^:]+:\s*/, '');
+    return '<div class="pr-form"><b>⚡ Cargar requisitos del trámite registral</b><label>Trámite</label><select id="req-reg-tramite">' +
+        Object.keys(tr).map(t => '<option value="' + esc(t) + '"' + (normTxt(t) === normTxt(def) ? ' selected' : '') + '>' + esc(nom(t)) + '</option>').join('') + '</select>' +
+        '<label>¿Aplica alguno de estos casos?</label>' +
+        Object.keys(co).map(t => '<label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input type="checkbox" class="req-reg-cond" value="' + esc(t) + '" style="width:auto;margin:0"> ' + esc(nom(t)) + '</label>').join('') +
+        '<div class="ex-nota">Se agregan los requisitos comunes del registro, los del trámite y los de los casos marcados, sin repetir los que ya estén cargados. Puede editar o quitar cualquiera después.</div>' +
+        '<div class="pr-acc"><button type="button" class="gd" data-x="req-generar-reg" data-s="requisitos">⚡ Cargar requisitos</button></div></div>';
+}
+
 const REQUISITOS_SUGERIDOS = ['Copia de la cédula de identidad', 'Constancia de residencia', 'Carta de buena conducta', 'Constancia de trabajo o estudio', 'Informe del equipo técnico del centro'];
 const EX_ESTADO_CLASE = { 'Listo': 'ok', 'Pagado': 'ok', 'Cumplido': 'ok', 'Realizada': 'ok', 'Cumplida': 'ok', 'Pendiente': 'warn', 'Corriendo': 'warn', 'En trámite': 'warn', 'Diferida': 'warn', 'No aplica': 'na' };
 
@@ -3729,9 +3840,10 @@ function btnArchivo(u, et) { return enlaceSeguro(u) ? '<a class="pr-pdf" target=
 /* ---------- Definición de las secciones (listas) ---------- */
 const AVISAR_AUD = ['1 día y 1 hora antes', '1 hora antes', '2 horas antes', '30 minutos antes', '15 minutos antes', '1 día antes', 'Sin aviso'];
 const AVISAR_ACT = ['1 hora antes', '2 horas antes', '30 minutos antes', '15 minutos antes', '1 día y 1 hora antes', '1 día antes', 'Sin aviso'];
+function soloRegistralEx(d) { const m = materiasDe(d || {}); return !!(m.n && m.reg && !m.penal && !m.civ); }
 const EX_SECC = {
     audiencias: {
-        cont: 'ex-info', acordeon: true, titulo: '📅 Todas las audiencias', add: '➕ Agregar audiencia', vacio: 'No hay audiencias registradas.',
+        noRegistral: true, cont: 'ex-info', acordeon: true, titulo: '📅 Todas las audiencias', add: '➕ Agregar audiencia', vacio: 'No hay audiencias registradas.',
         campos: [
             { k: 'tipo', l: 'Tipo de audiencia', t: 'sel', oFn: () => { const m = materiasEx(), P = ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios'], C = ['Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Inspección judicial', 'Posiciones juradas', 'Audiencia de sentencia'], X = ['Apelación', 'Otra']; return (m.penal ? P : []).concat(m.otra ? C : [], X); }, o: ['Presentación', 'Preliminar', 'Apertura a juicio', 'Juicio oral', 'Continuación de juicio', 'Ejecución / beneficios', 'Apelación', 'Audiencia preliminar (civil)', 'Conciliación / mediación', 'Evacuación de pruebas', 'Acto de testigos', 'Inspección judicial', 'Posiciones juradas', 'Audiencia de sentencia', 'Otra'] },
             { k: 'fecha', l: 'Fecha', t: 'date', req: 1 },
@@ -3821,11 +3933,13 @@ const EX_SECC = {
         rapido: [{ et: '✔ Cumplido', set: { estado: 'Cumplido' }, si: l => l.estado !== 'Cumplido' }]
     },
     requisitos: {
-        cont: 'ex-computos', titulo: '📋 Qué llevar y qué hacer', add: '➕ Agregar requisito', vacio: 'No hay requisitos registrados.',
+        cont: 'ex-computos', titulo: '📋 Qué llevar y qué hacer', resumen: vis => reqResumen(vis), add: '➕ Agregar requisito', vacio: 'No hay requisitos registrados.',
         campos: [
             { k: 'titulo', l: 'Documento o trámite', t: 'text', req: 1 },
             { k: 'detalle', l: 'Detalle o indicaciones', t: 'area' },
             { k: 'beneficio', l: 'Beneficio relacionado (opcional)', t: 'text', soloPenal: 1 },
+            { k: 'aporta', l: 'Quién lo aporta', t: 'sel', o: ['Cliente', 'Despacho', 'Tercero / oficina'], soloReg: 1 },
+            { k: 'vence', l: 'Vigente hasta (si el documento vence)', t: 'date', soloReg: 1 },
             { k: 'estado', l: 'Estado', t: 'sel', o: ['Pendiente', 'En trámite', 'Listo', 'No aplica'] }
         ],
         orden: (a, b) => {
@@ -3833,7 +3947,7 @@ const EX_SECC = {
             return ((w[a.estado || 'Pendiente'] || 0) - (w[b.estado || 'Pendiente'] || 0));
         },
         tarjeta: r => '<div class="ex-top"><b>' + esc(r.titulo) + '</b>' + chipEx(r.estado || 'Pendiente') + '</div>' +
-            (r.detalle ? '<p class="ex-txt">' + esc(r.detalle) + '</p>' : '') + (r.beneficio ? '<div class="ex-fila">🎯 ' + esc(r.beneficio) + '</div>' : ''),
+            (r.detalle ? '<p class="ex-txt">' + esc(r.detalle) + '</p>' : '') + (r.beneficio ? '<div class="ex-fila">🎯 ' + esc(r.beneficio) + '</div>' : '') + reqExtraHtml(r),
         rapido: [{ et: '✔ Listo', set: { estado: 'Listo' }, si: r => r.estado !== 'Listo' }],
         extraAdmin: () => '<div class="ex-nota" style="margin-top:10px">Agregar sugeridos (editables):</div><div class="ex-chips">' + REQUISITOS_SUGERIDOS.map(t => '<button type="button" data-x="sugerido" data-s="requisitos" data-t="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>'
     },
@@ -3939,8 +4053,8 @@ const REQUISITOS_CIVIL = ['Copia de la cédula de identidad', 'Poder otorgado al
 
 function materiasEx() {
     const d = exState.datos || {}, m = materiasDe(d);
-    if (!exState.usuario || (exState.esAdmin && !m.n)) return { penal: true, otra: true, n: m.n };
-    if (!m.n) return { penal: true, otra: false, n: 0 };
+    if (!exState.usuario || (exState.esAdmin && !m.n)) return { penal: true, otra: true, civ: true, reg: true, n: m.n };
+    if (!m.n) return { penal: true, otra: false, civ: false, reg: false, n: 0 };
     return m;
 }
 
@@ -4163,7 +4277,7 @@ async function recalcularTodosLosLapsos() {
 }
 
 function htmlCatalogoTribunales() {
-    if (!exState.esAdmin || !exState.usuario || !materiasEx().otra) return '';
+    if (!exState.esAdmin || !exState.usuario || !materiasEx().civ) return '';
     const cat = tribCatalogo(), cont = tribConteos(), plan = tribPlanUnificar();
     const porCorregir = plan.reduce((a, g) => a + g.cambios.length, 0) + plan.filter(g => !cat.some(x => tribKey(x) === g.k)).length;
     let h = '<div class="ex-nota">Cada tribunal debe tener <b>un solo nombre</b>. Así el calendario de despacho se aplica a todos los clientes de ese tribunal. Al guardar un expediente, el nombre se ajusta solo al del catálogo.</div>';
@@ -4253,13 +4367,13 @@ function htmlDespachoCuerpo() {
 }
 
 function htmlDespacho() {
-    if (!exState.esAdmin || !exState.usuario || !materiasEx().otra) return '';
+    if (!exState.esAdmin || !exState.usuario || !materiasEx().civ) return '';
     return '<details class="acordeon" data-s="despacho"' + (exAbiertos.despacho ? ' open' : '') + '><summary>🗓️ Calendario de despacho de los tribunales</summary><div class="acordeon-body"><div id="dp-wrap">' + htmlDespachoCuerpo() + '</div></div></details>';
 }
 
 
 EX_SECC.lapsos = {
-    cont: 'ex-computos', soloNoPenal: true, titulo: '⏳ Lapsos procesales', add: '➕ Agregar lapso', vacio: 'No hay lapsos registrados.',
+    cont: 'ex-computos', soloNoPenal: true, soloCivil: true, titulo: '⏳ Lapsos procesales', add: '➕ Agregar lapso', vacio: 'No hay lapsos registrados.',
     campos: [
         { k: 'titulo', l: 'Lapso', t: 'sel', o: ['Citación', 'Intimación', 'Contestación de la demanda', 'Promoción de pruebas', 'Oposición a las pruebas', 'Admisión de pruebas', 'Evacuación de pruebas', 'Informes', 'Observaciones a los informes', 'Sentencia', 'Apelación', 'Formalización / contestación de la apelación', 'Cumplimiento voluntario', 'Otro'] },
         { k: 'detalle', l: 'Descripción (obligatoria si elige "Otro"; si no, es una nota)', t: 'text' },
@@ -4427,7 +4541,7 @@ EX_SECC.lapsos.rapido.push({ et: '👁️ Mostrar al cliente', set: { visible: t
 }
 
 EX_FICHAS.plantillaslapsos = {
-    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de lapsos (editar tipos de juicio)',
+    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, soloCivil: true, acordeon: true, cont: 'ex-computos', titulo: '🧩 Plantillas de lapsos (editar tipos de juicio)',
     defecto: { texto: PLANTILLA_BASE },
     campos: [{ k: 'texto', l: 'Una línea por lapso: Tipo de juicio | Lapso | Días | despacho o calendario. Las líneas que empiezan con # son comentarios.', t: 'area' }],
     tarjeta: f => {
@@ -4441,7 +4555,7 @@ EX_FICHAS.sindespacho.soloNoPenal = true;
 
 EX_SECC.glosario.soloPenal = true;
 EX_SECC.glosario.titulo = '📖 Glosario penal sencillo';
-EX_SECC.glosarioCivil = Object.assign({}, EX_SECC.glosario, { soloPenal: false, soloNoPenal: true, base: GLOSARIO_CIVIL, titulo: '📖 Glosario civil sencillo' });
+EX_SECC.glosarioCivil = Object.assign({}, EX_SECC.glosario, { soloPenal: false, soloNoPenal: true, soloCivil: true, base: GLOSARIO_CIVIL, titulo: '📖 Glosario civil sencillo' });
 EX_FICHAS.visitas.soloPenal = true;
 
 /* ---------- Materia civil: reglas, perención y fichas por materia ---------- */
@@ -4453,6 +4567,41 @@ Object.assign(EX_ESTADO_CLASE, {
 const PLANTILLA_REQ_BASE = [
     '# Formato: Tipo de juicio | Documento o trámite | Indicaciones. "Todos" aplica a cualquier tipo de juicio.',
     '# Plantilla BASE sugerida: ajústela a su práctica y a lo que exija cada tribunal.',
+    '# Registral: "Registro (todos)" es lo común a cualquier trámite; "Registro: <trámite>" lo propio de cada uno; "Condición: <caso>" solo aplica si el abogado marca ese caso al cargar. Cuarta columna opcional: quién aporta (Cliente, Despacho o Tercero / oficina).',
+    '# Los requisitos registrales son una base: ajústelos a lo que exija su oficina de registro.',
+    'Registro (todos) | Cédula de identidad de las partes | Vigente y legible | Cliente',
+    'Registro (todos) | RIF de las partes | Vigente | Cliente',
+    'Registro (todos) | Documento redactado para su registro | Revisado y firmado por las partes | Despacho',
+    'Registro (todos) | Cédula catastral del inmueble | Vigente | Cliente',
+    'Registro (todos) | Solvencia municipal del inmueble | Impuesto sobre inmuebles al día | Cliente',
+    'Registro (todos) | Pago de impuestos y aranceles registrales | Planilla de liquidación y comprobante de pago | Cliente',
+    'Registro: Venta de inmueble | Documento de propiedad del inmueble | Título anterior, copia legible | Cliente',
+    'Registro: Venta de inmueble | Certificación de gravámenes | Se solicita al registro; verifique su vigencia | Despacho',
+    'Registro: Venta de inmueble | Datos del comprador | Estado civil, profesión y domicilio, para redactar el documento | Cliente',
+    'Registro: Venta de inmueble | Forma y comprobante de pago del precio | Según lo pactado en el documento | Cliente',
+    'Registro: Partición (sentencia) | Copia certificada de la sentencia de partición | Con constancia de que quedó definitivamente firme | Despacho',
+    'Registro: Partición (sentencia) | Oficio o auto del tribunal ordenando el registro | Si el tribunal lo emite | Tercero / oficina',
+    'Registro: Partición (sentencia) | Documento de propiedad del bien partido | Título que acredita la comunidad | Cliente',
+    'Registro: Partición (sentencia) | Certificación de gravámenes | Se solicita al registro | Despacho',
+    'Registro: Partición (sentencia) | Cédulas y RIF de todos los comuneros | Vigentes | Cliente',
+    'Registro: Poder | Documento de poder redactado | Con las facultades que correspondan | Despacho',
+    'Registro: Poder | Cédula del poderdante y del apoderado | Vigentes | Cliente',
+    'Registro: Poder | Documento de propiedad del inmueble | Solo si el poder es para vender o gestionar un inmueble | Cliente',
+    'Registro: Donación | Documento de donación redactado | Con la aceptación del donatario | Despacho',
+    'Registro: Donación | Documento de propiedad del inmueble | Título anterior, copia legible | Cliente',
+    'Registro: Donación | Certificación de gravámenes | Se solicita al registro | Despacho',
+    'Condición: Vendedor, donante u otorgante mayor de 60 años | Certificado de salud mental | Verifique su vigencia y quién puede emitirlo | Cliente',
+    'Condición: Parte casada o con unión estable | Acta de matrimonio o documento de la unión estable | Copia certificada reciente | Cliente',
+    'Condición: Parte casada o con unión estable | Comparecencia o autorización del cónyuge | Cuando el bien sea de la comunidad | Cliente',
+    'Condición: Parte persona jurídica | Acta constitutiva y estatutos con sus reformas | Copia certificada | Cliente',
+    'Condición: Parte persona jurídica | Última acta de asamblea con facultades para el acto | Que autorice al representante | Cliente',
+    'Condición: Parte persona jurídica | Cédula y RIF del representante | Vigentes | Cliente',
+    'Condición: Inmueble con hipoteca o gravamen | Liberación o cancelación de la hipoteca | O autorización del acreedor | Tercero / oficina',
+    'Condición: Parte que actúa por apoderado | Poder registrado o autenticado vigente | Con facultades suficientes para el acto | Cliente',
+    'Condición: Parte extranjera o no residente | Pasaporte vigente y documentos apostillados | Con traducción si vienen en otro idioma | Cliente',
+    'Condición: Bien recibido por herencia | Declaración sucesoral y solvencia de sucesiones | Para acreditar la cadena de titularidad | Cliente',
+    'Condición: Parte menor de edad o incapaz | Autorización judicial para disponer del bien | Copia certificada | Tercero / oficina',
+    'Condición: Inmueble en propiedad horizontal | Solvencia de condominio | Emitida por la administración | Cliente',
     'Todos | Copia de la cédula de identidad | Vigente y legible',
     'Todos | Poder otorgado al abogado | Autenticado o apud acta',
     'Todos | Recibos, facturas o comprobantes relacionados con el caso | Ordenados por fecha',
@@ -4523,7 +4672,7 @@ function plantillaReqParse() {
         l = l.trim(); if (!l || l[0] === '#') return;
         const p = l.split('|').map(x => x.trim());
         if (p.length < 2 || !p[0] || !p[1]) return;
-        out.push({ tipo: p[0], titulo: p[1], detalle: p[2] || '' });
+        out.push({ tipo: p[0], titulo: p[1], detalle: p[2] || '', aporta: p[3] || '' });
     });
     return out;
 }
@@ -4532,7 +4681,7 @@ function chipsSug(key, lista) {
 }
 
 EX_SECC.notificaciones = {
-    cont: 'ex-seg-top', soloNoPenal: true, titulo: '📬 Citaciones y notificaciones', add: '➕ Agregar citación o notificación', vacio: 'No hay citaciones ni notificaciones registradas.',
+    cont: 'ex-seg-top', soloNoPenal: true, soloCivil: true, titulo: '📬 Citaciones y notificaciones', add: '➕ Agregar citación o notificación', vacio: 'No hay citaciones ni notificaciones registradas.',
     campos: [
         { k: 'titulo', l: 'Acto (ej: Citación del demandado)', t: 'text', req: 1 },
         { k: 'persona', l: 'Persona a citar o notificar', t: 'text' },
@@ -4550,7 +4699,7 @@ EX_SECC.notificaciones = {
 };
 
 EX_SECC.incidencias = {
-    cont: 'ex-seg-top', soloNoPenal: true, titulo: '🧩 Incidencias del juicio', add: '➕ Agregar incidencia', vacio: 'No hay incidencias registradas.',
+    cont: 'ex-seg-top', soloNoPenal: true, soloCivil: true, titulo: '🧩 Incidencias del juicio', add: '➕ Agregar incidencia', vacio: 'No hay incidencias registradas.',
     campos: [
         { k: 'titulo', l: 'Incidencia', t: 'sel', o: ['Cuestiones previas', 'Reconvención o mutua petición', 'Tacha de testigo', 'Tacha o impugnación de documento', 'Oposición a medida cautelar', 'Recusación o inhibición', 'Apelación de auto interlocutorio', 'Nulidad o reposición', 'Otra'] },
         { k: 'detalle', l: 'Descripción (obligatoria si elige "Otra")', t: 'text' },
@@ -4567,7 +4716,7 @@ EX_SECC.incidencias = {
 };
 
 EX_SECC.medidas = {
-    cont: 'ex-seg-top', soloNoPenal: true, titulo: '🛡️ Medidas cautelares', add: '➕ Agregar medida', vacio: 'No hay medidas cautelares registradas.',
+    cont: 'ex-seg-top', soloNoPenal: true, soloCivil: true, titulo: '🛡️ Medidas cautelares', add: '➕ Agregar medida', vacio: 'No hay medidas cautelares registradas.',
     campos: [
         { k: 'titulo', l: 'Medida', t: 'sel', o: ['Embargo preventivo', 'Prohibición de enajenar y gravar', 'Secuestro', 'Medida innominada', 'Embargo ejecutivo', 'Otra'] },
         { k: 'bien', l: 'Bien o monto sobre el que recae', t: 'text' },
@@ -4631,7 +4780,7 @@ EX_FICHAS.familia = {
 };
 
 EX_FICHAS.reglascivil = {
-    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, acordeon: true, cont: 'ex-computos', titulo: '⚙️ Reglas civiles (perención)',
+    global: true, ficha: true, soloAdmin: true, soloNoPenal: true, soloCivil: true, acordeon: true, cont: 'ex-computos', titulo: '⚙️ Reglas civiles (perención)',
     defecto: { meses: 12, alerta: 60 },
     campos: [
         { k: 'meses', l: 'Meses sin actuación para que opere la perención (por defecto 12; verifique la norma aplicable a cada caso)', t: 'number' },
@@ -4671,9 +4820,12 @@ EX_FICHAS.plantillasrequisitos = {
 EX_SECC.requisitos.extraAdmin = () => {
     const m = materiasEx(), l = [];
     if (m.penal) REQUISITOS_SUGERIDOS.forEach(x => l.push(x));
-    if (m.otra) REQUISITOS_CIVIL.forEach(x => { if (l.indexOf(x) < 0) l.push(x); });
+    if (m.civ) REQUISITOS_CIVIL.forEach(x => { if (l.indexOf(x) < 0) l.push(x); });
+    if (m.reg) REQUISITOS_REG.forEach(x => { if (l.indexOf(x) < 0) l.push(x); });
     return '<div class="ex-nota" style="margin-top:10px">Agregar sugeridos (editables):</div><div class="ex-chips">' + l.map(t => '<button type="button" data-x="sugerido" data-s="requisitos" data-t="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>';
 };
+
+{ const _pe = EX_SECC.requisitos.extraAdmin; EX_SECC.requisitos.extraAdmin = () => _pe() + htmlGenReqRegistral(); }
 
 /* ---------- Acceso a los datos ---------- */
 function exDef(key) { return EX_SECC[key] || EX_FICHAS[key]; }
@@ -4727,7 +4879,12 @@ function htmlLineaTiempo() {
     let h = '<section class="ex-sec"><h5 class="ex-h">🧭 Etapa de su caso</h5>';
     exps.forEach((exp, ei) => {
         let pasos, cur;
-        if (esPenal(exp)) {
+        if (esReg(exp)) {
+            const ixr = FASES_REG.indexOf(exp.faseReg);
+            cur = ixr < 0 ? 0 : ixr;
+            const fr = [exp.regFInicio || '', exp.regFRedaccion, exp.regFFirma, exp.regFLiquidacion, exp.regFPresentacion, exp.regFObservaciones, exp.regFRegistrado, exp.regFRetiro];
+            pasos = FASES_REG.map((n, i) => [n, fr[i], (i === 5 && exp.regObservaciones) ? exp.regObservaciones : '']);
+        } else if (esPenal(exp)) {
             const f0 = (Array.isArray(exp.fechasDetencion) && exp.fechasDetencion[0] && exp.fechasDetencion[0].inicio) || '';
             cur = mapa[exp.fase] != null ? mapa[exp.fase] : 1;
             const a = +exp.cAno || 0, m = +exp.cMes || 0, d = +exp.cDia || 0;
@@ -4823,6 +4980,8 @@ function htmlSeccion(key) {
     const _mm = materiasEx();
     if (c.soloPenal && !_mm.penal) return '';
     if (c.soloNoPenal && !_mm.otra) return '';
+    if (c.soloCivil && !_mm.civ) return '';
+    if (c.noRegistral && soloRegistralEx(exState.datos)) return '';
     if (c.soloFamilia && !hayFamilia()) return '';
     const indexed = getLista(key).map((it, i) => Object.assign({ _i: i }, it));
     const vis = (esAdmin || c.global ? indexed : indexed.filter(it => it.visible !== false));
@@ -4846,6 +5005,7 @@ function htmlFicha(key) {
     if (c.soloAdmin && !esAdmin) return '';
     if (c.soloPenal && !materiasEx().penal) return '';
     if (c.soloNoPenal && !materiasEx().otra) return '';
+    if (c.soloCivil && !materiasEx().civ) return '';
     if (c.soloFamilia && !hayFamilia()) return '';
     const f = getFicha(key), tiene = !!(f && c.campos.some(x => f[x.k])), oculto = !!(f && f.visible === false);
     if (!esAdmin && (!tiene || oculto)) return '';
@@ -4870,9 +5030,15 @@ function htmlConfigCivil() {
 }
 
 function pintarExtras() {
+    {
+        const sr = soloRegistralEx(exState.datos), t = document.getElementById('seg-titulo'), sb = document.getElementById('seg-subtitulo');
+        if (t) t.textContent = sr ? '📊 Seguimiento y Control del Trámite' : '📊 Seguimiento y Control del Expediente';
+        if (sb) sb.textContent = sr ? 'Actuaciones, documentos y notas de control de su trámite.' : 'Pruebas del juicio, actas, actuaciones y notas de control del caso.';
+        const pp = document.getElementById('panel-pruebas'); if (pp && sr) pp.innerHTML = '';
+    }
     const tiene = !!exState.usuario;
     const poner = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
-    poner('ex-info', tiene ? htmlProximaAudiencia() + (exState.esAdmin ? '' : htmlSeccion('honorarios')) + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlFicha('poder') + htmlFicha('familia') + htmlContacto() : '');
+    poner('ex-info', tiene ? (soloRegistralEx(exState.datos) ? '' : htmlProximaAudiencia()) + (exState.esAdmin ? '' : htmlSeccion('honorarios')) + htmlLineaTiempo() + htmlSeccion('audiencias') + htmlSeccion('actividades') + htmlFicha('poder') + htmlFicha('familia') + htmlContacto() : '');
     poner('ex-seg-top', tiene ? htmlSeccion('plazos') + htmlSeccion('notificaciones') + htmlSeccion('incidencias') + htmlSeccion('medidas') : '');
     poner('ex-seg-bottom', (tiene ? htmlSeccion('documentos') + (exState.esAdmin ? htmlSeccion('honorarios') : '') + htmlSeccion('bienes') + htmlFicha('visitas') : '') + htmlSeccion('glosario') + htmlSeccion('glosarioCivil'));
     poner('ex-computos', tiene ? htmlSeccion('lapsos') + htmlSeccion('requisitos') + htmlConfigCivil() : '');
@@ -4884,6 +5050,7 @@ function formEx(key, i, it) {
     let h = '<div class="pr-form" data-s="' + key + '" data-i="' + i + '">';
     c.campos.forEach(f => {
         if (f.soloPenal && !materiasEx().penal) return;
+        if (f.soloReg && !materiasEx().reg) return;
         const v = it[f.k] != null ? it[f.k] : '';
         h += '<label>' + esc(f.l) + (f.req ? ' *' : '') + '</label>';
         if (f.t === 'sel') h += '<select data-k="' + f.k + '">' + (f.oFn ? f.oFn() : f.o).map(o => '<option' + ((v || (f.oFn ? f.oFn() : f.o)[0]) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
@@ -5030,6 +5197,16 @@ function exClick(ev) {
     if (x === 'trib-add') { const v = prompt('Nombre oficial del tribunal (ej: Juzgado Primero de Primera Instancia en lo Civil):'); if (v && tribLimpiar(v)) { tribCanonico(v); tribGuardarCatalogo(); tribActualizarDatalist(); pintarExtras(); } return; }
     if (x === 'trib-ren') { const viejo = decodeURIComponent(b.dataset.n || ''); const v = prompt('Nuevo nombre para este tribunal (se cambiará en todos los expedientes):', viejo); if (v && tribLimpiar(v) && tribLimpiar(v) !== viejo) tribRenombrar(viejo, v); return; }
     if (x === 'trib-del') { tribQuitar(decodeURIComponent(b.dataset.n || '')); return; }
+    if (x === 'req-generar-reg') {
+        const tr = normTxt((document.getElementById('req-reg-tramite') || {}).value || '');
+        const conds = Array.prototype.map.call(document.querySelectorAll('.req-reg-cond:checked'), c => normTxt(c.value));
+        const arr = getLista('requisitos').slice(), ya = {}; arr.forEach(r => { ya[normTxt(r.titulo)] = 1; });
+        const nuevos = plantillaReqParse().filter(r => { const t = normTxt(r.tipo); return (t === 'registro (todos)' || t === tr || conds.indexOf(t) >= 0) && !ya[normTxt(r.titulo)]; })
+            .map(r => ({ titulo: r.titulo, detalle: r.detalle, aporta: r.aporta || 'Cliente', estado: 'Pendiente', visible: true }));
+        if (!nuevos.length) { alert('No hay requisitos nuevos para agregar con esa selección.'); return; }
+        persistirEx('requisitos', arr.concat(nuevos)).then(ok => { if (ok) avisoRapido('✅ ' + nuevos.length + ' requisitos cargados'); });
+        return;
+    }
     if (x === 'req-generar') {
         const tipo = (document.getElementById('req-gen-tipo') || {}).value;
         const arr = getLista('requisitos').slice(), ya = {}; arr.forEach(r => { ya[normTxt(r.titulo)] = 1; });
@@ -5703,7 +5880,7 @@ function mcPintar() {
         if (!e) return;
         const pen = esPenal(e), campos = pen ? MC_PENAL : MC_CIVIL;
         const estCampo = pen ? ['fase', 'Estatus del expediente (fase procesal)', 'sel', MC_ESTATUS_PENAL] : ['faseCivil', 'Estatus del expediente (etapa del juicio)', 'sel', FASES_CIVIL];
-        h += '<details class="mc-card"' + (exps.length === 1 ? ' open' : '') + '><summary><b>' + esc(e.numExpediente || 'Expediente ' + (i + 1)) + '</b> · ' + (pen ? 'Penal' : esc(e.materia || 'Civil')) + ' · ' + esc((pen ? e.fase : e.faseCivil) || '') + '</summary>' +
+        h += '<details class="mc-card"' + (exps.length === 1 ? ' open' : '') + '><summary><b>' + esc(e.numExpediente || 'Expediente ' + (i + 1)) + '</b> · ' + (pen ? 'Penal' : esc(e.materia || 'Civil')) + ' · ' + esc((pen ? e.fase : (esReg(e) ? e.faseReg : e.faseCivil)) || '') + '</summary>' +
             '<div class="mc-form" data-exp="' + i + '"><div class="mc-estatus">' + mcCampoHtml(estCampo, pen ? e.fase : e.faseCivil, estCampo[3][0]) + '</div>' +
             campos.map(f => mcCampoHtml(f, e[f[0]])).join('') +
             '<div class="mc-acc"><button type="button" class="ok" data-mc="guardar-exp" data-i="' + i + '">💾 Guardar expediente</button></div></div></details>';
@@ -6188,8 +6365,8 @@ function estCasos() {
             const penal = esPenal(e);
             // Se descartan los bloques vacíos que quedan de cuentas sin datos de expediente
             if (penal && !e.numExpediente && !e.delito && !e.tipoTribunal && !agArr(e.fechasDetencion).some(f => f && f.inicio)) return;
-            const tipo = penal ? '' : ((e.tipoJuicio === 'Otro' && e.tipoOtro) ? e.tipoOtro : (e.tipoJuicio || 'Sin tipo definido'));
-            out.push({ id: id, i: i, exp: e, nombre: c.nombreCliente || id, materia: penal ? 'Penal' : e.materia, tipo: tipo, fase: penal ? (e.fase || 'Preparatoria') : (e.faseCivil || FASES_CIVIL[0]) });
+            const tipo = penal ? '' : (esReg(e) ? tramiteDe(e) : ((e.tipoJuicio === 'Otro' && e.tipoOtro) ? e.tipoOtro : (e.tipoJuicio || 'Sin tipo definido')));
+            out.push({ id: id, i: i, exp: e, nombre: c.nombreCliente || id, materia: penal ? 'Penal' : e.materia, tipo: tipo, fase: penal ? (e.fase || 'Preparatoria') : (esReg(e) ? (e.faseReg || FASES_REG[0]) : (e.faseCivil || FASES_CIVIL[0])) });
         });
     });
     return out;
@@ -6197,9 +6374,9 @@ function estCasos() {
 
 function estLista(lista) {
     return '<div class="est-lista">' + lista.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(x => {
-        const fases = x.materia === 'Penal' ? FASES_PENAL : FASES_CIVIL;
+        const fases = x.materia === 'Penal' ? FASES_PENAL : (x.materia === 'Registral' ? FASES_REG : FASES_CIVIL);
         return '<div class="est-caso"><div><b>' + esc(x.nombre) + '</b><small>Exp. ' + esc(x.exp.numExpediente || 'Sin número') + (x.exp.tipoTribunal ? ' · ' + esc(x.exp.tipoTribunal) : '') + '</small></div>' +
-            '<div class="pres-dos"><select data-id="' + esc(x.id) + '" data-i="' + x.i + '" data-campo="' + (x.materia === 'Penal' ? 'fase' : 'faseCivil') + '" aria-label="Etapa">' +
+            '<div class="pres-dos"><select data-id="' + esc(x.id) + '" data-i="' + x.i + '" data-campo="' + (x.materia === 'Penal' ? 'fase' : (x.materia === 'Registral' ? 'faseReg' : 'faseCivil')) + '" aria-label="Etapa">' +
             fases.map(f => '<option' + (f === x.fase ? ' selected' : '') + '>' + esc(f) + '</option>').join('') +
             '</select><button type="button" class="btn-secundario" data-abrir="' + esc(x.id) + '">📂 Abrir</button></div></div>';
     }).join('') + '</div>';
