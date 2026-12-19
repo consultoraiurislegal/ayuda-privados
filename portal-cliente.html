@@ -248,14 +248,19 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 /* ===================== BARRA SUPERIOR ADMIN (BUSCADOR) ===================== */
 #barra-admin-cliente{position:sticky;top:0;z-index:25;background:#e3f2fd;border:1px solid #90caf9;border-radius:12px;padding:8px 10px;margin:0 -4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 #barra-admin-cliente[hidden]{display:none}
-.bac-fila{display:flex;gap:8px;align-items:flex-start}
-.bac-campo{position:relative;flex:1;min-width:0}
+.bac-fila{display:flex;gap:8px;align-items:flex-start;position:relative}
+.bac-campo{flex:1;min-width:0}   /* la lista se despliega a lo ancho de toda la barra */
 .bac-campo .input-field{width:100%;box-sizing:border-box}
 .bac-lista{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:4px;box-shadow:0 8px 20px rgba(0,0,0,.18)}
 .bac-nuevo{flex:0 0 auto;background:#1976d2;color:#fff;border:0;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .bac-pie{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:.78em;color:#37474f}
 .bac-pie #cliente-activo{font-weight:700;color:#0d47a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bac-pie #bus-total{color:#607d8b;white-space:nowrap}
+.bac-todos{flex:0 0 auto;background:#fff;color:#0d47a1;border:1px solid #90caf9;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.bac-todos.activo{background:#0d47a1;color:#fff;border-color:#0d47a1}
+#sugerencias-cliente{max-height:252px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}   /* unos 4 clientes a la vista; el resto con scroll */
+.bus-cab{position:sticky;top:0;z-index:1;background:#f5f7fb;border-bottom:1px solid #e0e6ef;padding:6px 12px;font-size:.78em;color:#546e7a;font-weight:700}
+.bus-item.activo{background:#e8eaf6}
 
 /* ===================== AGENDA DEL DESPACHO ===================== */
 #btn-tab-agenda{display:none;background:#e8f5e9;color:#1b5e20}
@@ -740,9 +745,10 @@ function leerFecha(t) {
         <div id="barra-admin-cliente" hidden>
             <div class="bac-fila">
                 <div class="bac-campo">
-                    <input type="text" id="buscador-cliente" class="input-field" placeholder="🔎 Cambiar de cliente: nombre, usuario o cédula (3 letras)…" autocomplete="off" oninput="sugerirClientes()" onkeydown="teclaBuscador(event)" style="margin-bottom:0;">
+                    <input type="text" id="buscador-cliente" class="input-field" placeholder="🔎 Buscar cliente (3 letras) o toque 📋 Todos…" autocomplete="off" oninput="sugerirClientes()" onkeydown="teclaBuscador(event)" style="margin-bottom:0;">
                     <div id="sugerencias-cliente" class="bus-lista bac-lista" hidden></div>
                 </div>
+                <button type="button" id="btn-todos-clientes" onclick="alternarListaClientes()" class="bac-todos" title="Ver todos los clientes en una lista para revisarlos uno por uno">📋 Todos</button>
                 <button type="button" onclick="nuevoRegistroCliente()" class="bac-nuevo" title="Crear un registro nuevo">➕ Nuevo</button>
             </div>
             <input type="hidden" id="select-cargar-cliente" value="">
@@ -1390,6 +1396,7 @@ function agregarOtraFechaDetencion(btn) {
     /* ===================== MATERIAS (penal, civil, familia, laboral...) ===================== */
     const MATERIAS = ['Penal', 'Civil', 'Familia', 'Protección de Niños, Niñas y Adolescentes', 'Laboral', 'Mercantil', 'Inquilinato / Arrendamiento', 'Registral', 'Otra'];
     const FASES_REG = ['Recopilación de documentos', 'Redacción del documento', 'Firma', 'Liquidación de impuestos y aranceles', 'Presentado en el registro', 'Observaciones del registrador', 'Registrado', 'Retiro y entrega'];
+    const OFICINAS_REG = ['Registro Inmobiliario', 'Notaría', 'Registro Mercantil', 'Registro Civil', 'Registro Principal'];
     const TRAMITES_REG = ['Venta de inmueble', 'Partición (sentencia)', 'Poder', 'Donación', 'Otro'];
     function esReg(exp) { return !!exp && exp.materia === 'Registral'; }
     function tramiteDe(exp) { return (exp && exp.tramite === 'Otro' && exp.tramiteOtro) ? exp.tramiteOtro : ((exp && exp.tramite) || TRAMITES_REG[0]); }
@@ -1508,8 +1515,11 @@ function agregarOtraFechaDetencion(btn) {
                     <select class="input-field exp-reg-tramite">${opt(TRAMITES_REG, datos.tramite, TRAMITES_REG[0])}</select>
                     <input type="text" class="input-field exp-reg-tramite-otro" placeholder="Si eligió Otro, escriba el trámite (ej: Hipoteca)" value="${esc(datos.tramiteOtro)}">
 
-                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Oficina de registro:</label>
-                    <input type="text" class="input-field exp-reg-oficina" placeholder="Ej: Registro Inmobiliario del Municipio San Cristóbal" value="${esc(datos.regOficina)}">
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Tipo de oficina:</label>
+                    <select class="input-field exp-reg-tipo-oficina">${opt(OFICINAS_REG, datos.regTipoOficina, OFICINAS_REG[0])}</select>
+
+                    <label style="font-size:0.8em; font-weight:bold; color:#444;">Nombre de la oficina:</label>
+                    <input type="text" class="input-field exp-reg-oficina" placeholder="Ej: del Municipio San Cristóbal, Notaría Pública Primera…" value="${esc(datos.regOficina)}">
 
                     <label style="font-size:0.8em; font-weight:bold; color:#444;">Inmueble (ubicación, linderos, datos del bien):</label>
                     <textarea class="input-field exp-reg-inmueble" style="height:60px; resize:vertical;">${esc(datos.regInmueble)}</textarea>
@@ -2031,6 +2041,7 @@ function agregarOtraFechaDetencion(btn) {
                 faseCivil: card.querySelector('.exp-fase-civil').value,
                 tramite: card.querySelector('.exp-reg-tramite').value,
                 tramiteOtro: card.querySelector('.exp-reg-tramite-otro').value.trim(),
+                regTipoOficina: card.querySelector('.exp-reg-tipo-oficina').value,
                 regOficina: card.querySelector('.exp-reg-oficina').value.trim(),
                 regInmueble: card.querySelector('.exp-reg-inmueble').value.trim(),
                 regOtorgantes: card.querySelector('.exp-reg-otorgantes').value.trim(),
@@ -2455,7 +2466,7 @@ function agregarOtraFechaDetencion(btn) {
         const obs = exp.regObservaciones ? '<div style="background:#fce4ec; border:1px solid #f48fb1; border-radius:8px; padding:10px; margin:8px 0;"><small>📝 Observaciones del registrador</small><div>' + esc(exp.regObservaciones) + '</div></div>' : '';
         return '<div style="background:#f8f9fa; border:1px solid #d1c4e9; padding:12px; border-radius:6px; margin-top:10px;">' +
             '<h6 style="margin:0 0 8px 0; color:var(--primary);">Trámite registral #' + (index + 1) + ' <span class="mat-badge">Registral</span></h6>' +
-            fila('Trámite', tramiteDe(exp)) + fila('Oficina de registro', exp.regOficina) + fila('Nro. de entrada o expediente', exp.numExpediente) +
+            fila('Trámite', tramiteDe(exp)) + fila('Tipo de oficina', exp.regTipoOficina || OFICINAS_REG[0]) + fila('Oficina', exp.regOficina) + fila('Nro. de entrada o expediente', exp.numExpediente) +
             fila('Inmueble', exp.regInmueble) + fila('Vendedor / donante / poderdante', exp.regOtorgantes) + fila('Comprador / donatario / apoderado', exp.regAdquirentes) +
             (exp.regFRedaccion ? '<p><b>Documento redactado el:</b> ' + esc(fmtFechaPr(exp.regFRedaccion)) + '</p>' : '') +
             '<p style="margin:8px 0 4px;"><b>Etapa actual:</b> <span style="color:var(--secondary); font-weight:bold;">' + esc(FASES_REG[ix]) + '</span> <small>(paso ' + (ix + 1) + ' de ' + FASES_REG.length + ')</small></p>' +
@@ -2470,6 +2481,7 @@ function agregarOtraFechaDetencion(btn) {
         const ix = Math.max(0, FASES_REG.indexOf(exp.faseReg));
         return '<div class="info-bloque" style="border-left-color: var(--secondary);">' +
             '<h5 style="margin:0 0 8px 0; color:var(--primary);">Trámite #' + (idx + 1) + ' - ' + esc(tramiteDe(exp)) + ' <span class="mat-badge">Registral</span></h5>' +
+            '<p><b>Oficina:</b> ' + esc(exp.regTipoOficina || OFICINAS_REG[0]) + (exp.regOficina ? ' — ' + esc(exp.regOficina) : '') + '</p>' +
             '<p><b>Etapa actual:</b> <span style="color:var(--secondary); font-weight:bold;">' + esc(FASES_REG[ix]) + '</span></p>' +
             (reqs.length ? '<p><b>Requisitos listos:</b> ' + ok + ' de ' + reqs.length + '</p>' : '') +
             (exp.regProxFecha ? '<p><b>Próxima actuación:</b> ' + esc(exp.regProxDesc || 'Actuación') + ' — <span style="color:var(--secondary); font-weight:bold;">' + esc(fmtFechaPr(exp.regProxFecha)) + '</span></p>' : '') +
@@ -3499,42 +3511,76 @@ function actualizarTotalClientes() {
     if (e) e.textContent = clientesIndice.length + ' clientes registrados';
 }
 
+let busModoLista = false;   // true = lista completa desplegada (botón 📋 Todos)
+
+function itemClienteHtml(c) {
+    return '<button type="button" class="bus-item" data-id="' + esc(c.id) + '"><b>' + esc(c.nombre || 'Sin nombre') + '</b><small>' +
+        esc(c.id) + (c.cedula ? ' · CI ' + esc(c.cedula) : '') + (c.rol === 'abogado' ? ' · abogado' : '') + ((c.rol === 'abogado' || c.rol === 'admin') ? '' : ' ' + condChipHtml(c)) + '</small></button>';
+}
+function porNombre(a, b) { return String(a.nombre || a.id).localeCompare(String(b.nombre || b.id), 'es', { sensitivity: 'base' }); }
+
 function sugerirClientes() {
     const q = normTxt(document.getElementById('buscador-cliente').value.trim());
     const box = document.getElementById('sugerencias-cliente');
-    if (q.length < 3) { box.hidden = true; box.innerHTML = ''; return; }
-    const toks = q.split(/\s+/).filter(Boolean);
-    const res = clientesIndice.filter(c => {
-        const h = normTxt(c.nombre + ' ' + c.id + ' ' + c.cedula);
-        return toks.every(t => h.includes(t));
-    });
-    res.sort((a, b) => {
-        const an = normTxt(a.nombre).startsWith(q) ? 0 : 1, bn = normTxt(b.nombre).startsWith(q) ? 0 : 1;
-        return (an - bn) || String(a.nombre).localeCompare(String(b.nombre), 'es');
-    });
-    const top = res.slice(0, 8);
-    if (!top.length) { box.innerHTML = '<div class="bus-vacio">Sin resultados para “' + esc(q) + '”.</div>'; box.hidden = false; return; }
-    box.innerHTML = top.map(c =>
-        '<button type="button" class="bus-item" data-id="' + esc(c.id) + '"><b>' + esc(c.nombre || 'Sin nombre') + '</b><small>' +
-        esc(c.id) + (c.cedula ? ' · CI ' + esc(c.cedula) : '') + (c.rol === 'abogado' ? ' · abogado' : '') + ((c.rol === 'abogado' || c.rol === 'admin') ? '' : ' ' + condChipHtml(c)) + '</small></button>'
-    ).join('') + (res.length > 8 ? '<div class="bus-mas">Mostrando 8 de ' + res.length + '. Escriba más letras para afinar.</div>' : '');
+    let res, cab;
+    if (q.length >= 3) {   // búsqueda inteligente: nombre, usuario o cédula, en cualquier orden
+        const toks = q.split(/\s+/).filter(Boolean);
+        res = clientesIndice.filter(c => {
+            const h = normTxt(c.nombre + ' ' + c.id + ' ' + c.cedula);
+            return toks.every(t => h.includes(t));
+        });
+        res.sort((a, b) => {
+            const an = normTxt(a.nombre).startsWith(q) ? 0 : 1, bn = normTxt(b.nombre).startsWith(q) ? 0 : 1;
+            return (an - bn) || porNombre(a, b);
+        });
+        cab = res.length + ' resultado' + (res.length === 1 ? '' : 's') + ' para “' + q + '”';
+    } else if (busModoLista) {   // lista completa (con 1 o 2 letras, los nombres que empiezan así)
+        res = clientesIndice.filter(c => !q || normTxt(c.nombre || c.id).startsWith(q)).sort(porNombre);
+        cab = q ? res.length + ' cliente' + (res.length === 1 ? '' : 's') + ' que empiezan por “' + q.toUpperCase() + '”'
+                : 'Todos (' + res.length + ') · A–Z · deslice para ver más';
+    } else { box.hidden = true; box.innerHTML = ''; return; }
+    if (!res.length) { box.innerHTML = '<div class="bus-vacio">Sin resultados para “' + esc(q) + '”.</div>'; box.hidden = false; return; }
+    box.innerHTML = '<div class="bus-cab">' + esc(cab) + '</div>' + res.map(itemClienteHtml).join('');
+    box.scrollTop = 0;
     box.hidden = false;
 }
 
+function alternarListaClientes(forzar) {
+    busModoLista = typeof forzar === 'boolean' ? forzar : !busModoLista;
+    const b = document.getElementById('btn-todos-clientes');
+    if (b) b.classList.toggle('activo', busModoLista);
+    if (busModoLista) {
+        const inp = document.getElementById('buscador-cliente');
+        if (inp.value && inp.value.trim().length >= 3 && inp.value === inp.dataset.elegido) inp.value = '';   // quita el nombre del cliente ya cargado
+        sugerirClientes();
+    } else document.getElementById('sugerencias-cliente').hidden = true;
+}
+
 function teclaBuscador(e) {
+    const items = Array.from(document.querySelectorAll('#sugerencias-cliente .bus-item'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {   // recorrer la lista con las flechas
+        if (!items.length) return;
+        e.preventDefault();
+        let i = items.findIndex(x => x.classList.contains('activo'));
+        items.forEach(x => x.classList.remove('activo'));
+        i = e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1);
+        items[i].classList.add('activo'); items[i].scrollIntoView({ block: 'nearest' });
+        return;
+    }
     if (e.key === 'Enter') {
         e.preventDefault();
-        const primero = document.querySelector('#sugerencias-cliente .bus-item');
-        if (primero) seleccionarClienteBuscador(primero.dataset.id);
+        const it = items.find(x => x.classList.contains('activo')) || items[0];
+        if (it) seleccionarClienteBuscador(it.dataset.id);
     }
-    if (e.key === 'Escape') { document.getElementById('sugerencias-cliente').hidden = true; }
+    if (e.key === 'Escape') alternarListaClientes(false);
 }
 
 function seleccionarClienteBuscador(id) {
     const c = clientesIndice.find(x => x.id === id);
-    document.getElementById('buscador-cliente').value = c ? (c.nombre || id) : id;
+    const inp = document.getElementById('buscador-cliente');
+    inp.value = inp.dataset.elegido = c ? (c.nombre || id) : id;
     document.getElementById('select-cargar-cliente').value = id;
-    document.getElementById('sugerencias-cliente').hidden = true;
+    alternarListaClientes(false);
     cargarClienteEnFormulario();
 }
 
@@ -3764,7 +3810,7 @@ function prClick(ev) {
     if (panel) panel.onclick = prClick;
     const box = document.getElementById('sugerencias-cliente');
     if (box) box.onclick = e => { const it = e.target.closest('.bus-item'); if (it) seleccionarClienteBuscador(it.dataset.id); };
-    document.addEventListener('click', e => { if (!e.target.closest('#buscador-cliente') && !e.target.closest('#sugerencias-cliente')) { const b = document.getElementById('sugerencias-cliente'); if (b) b.hidden = true; } });
+    document.addEventListener('click', e => { if (!e.target.closest('#buscador-cliente') && !e.target.closest('#sugerencias-cliente') && !e.target.closest('#btn-todos-clientes')) alternarListaClientes(false); });
 })();
 
 /* ===================== INFORMACIÓN ADICIONAL PARA EL CLIENTE ===================== */
