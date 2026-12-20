@@ -71,4 +71,9 @@ document.write('<style>#seccion-login,#btn-tab-consultas,#btn-tab-moderacion,#bt
     '#di-cargando a{background:#0f1b3d;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600}' +
     '#di-barra{background:#0f1b3d;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:system-ui,sans-serif;font-size:14px}' +
     '#di-barra a{color:#d9b877;text-decoration:none;font-weight:600}#di-barra b{font-size:15px}#di-barra .pl{background:rgba(255,255,255,.14);border-radius:999px;padding:2px 10px;font-size:12px}' +
-    '.di-limite{background:#fdecea;border:1px solid #f3c2bd;color:#7a1f17;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:14px}</style>');
+    '.di-limite{background:#fdecea;border:1px solid #f3c2bd;color:#7a1f17;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:14px}' +
+    '.di-acc-peq{font-size:.88em;color:#555;margin:4px 0 8px}.di-acc-fila{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid #eceff1;padding:8px 0}' +
+    '.di-acc-fila small{color:#666}.di-acc-fila button{background:#fff;border:1px solid #c62828;color:#c62828;border-radius:8px;padding:6px 10px;font-weight:bold}' +
+    '.di-acc-form{background:#f5f7ff;border-radius:10px;padding:12px;margin-top:12px}.di-acc-form label{display:block;font-size:.85em;font-weight:bold;margin-top:8px}' +
+    '.di-acc-btn{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:#1a237e;color:#fff;font-weight:bold;font-size:1em;text-align:center;text-decoration:none}' +
+    '.di-acc-listo{background:#e8f5e9;border-radius:10px;padding:12px;margin-top:12px}.di-acc-listo a.di-acc-btn{background:#25d366;color:#053}</style>');

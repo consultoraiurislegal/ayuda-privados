@@ -41,6 +41,9 @@ cambiar("        iniciarPanelConsultas(usuario, datos, false);\n        return;"
 cambiar("function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {\n    if (visitaKey) return;",
         "function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {\n    if (MODO_DI || visitaKey) return;   // Despacho Iuris no lleva registro de visitas")
 
+cambiar("Todavía no hay abogados con cuenta. Créelos en <b>Credenciales de Acceso → Rol: Abogado</b>.",
+        "Todavía no tiene abogados en su equipo. Invítelos desde <b>Despacho Iuris → Equipo</b> (plan Despacho o prueba gratis).")
+
 # ---------- 2. Conexión: datos del despacho, sesión con Gmail y funciones ----------
 cambiar("    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }\n    const db = firebase.database();",
         "    const db = diDb;   // Despacho Iuris: todo se guarda en di/t/<despacho>/")

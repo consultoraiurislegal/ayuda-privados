@@ -111,18 +111,29 @@
                 ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
               },
               "bandeja": {
-                ".read": "auth != null && auth.uid === $caso && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true",
-                ".write": "auth != null && auth.uid === $caso && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
-              }
+                ".read": "(auth != null && auth.uid === $caso && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true) || (auth != null && root.child('di/accesos/' + $did + '/' + $caso + '/' + auth.uid).exists())",
+                ".write": "(auth != null && auth.uid === $caso && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true) || (auth != null && root.child('di/accesos/' + $did + '/' + $caso + '/' + auth.uid).exists())"
+              },
+              ".read": "auth != null && root.child('di/accesos/' + $did + '/' + $caso + '/' + auth.uid).exists()"
             }
           },
           "config_iuris": {
             ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true && (!root.child('di/despachos/' + $did + '/limites/casos').exists() || !root.child('di/despachos/' + $did + '/uso/casosPortal').exists() || root.child('di/despachos/' + $did + '/uso/casosPortal').val() <= root.child('di/despachos/' + $did + '/limites/casos').val())",
             "membrete": {
-              ".read": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
+              ".read": "(auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true) || (auth != null && root.child('di/usuarios/' + auth.uid + '/accesos/' + $did).exists())"
             },
             "abogados": {
-              ".read": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
+              ".read": "(auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true) || (auth != null && root.child('di/usuarios/' + auth.uid + '/accesos/' + $did).exists())"
+            }
+          },
+          "portal_config": {
+            ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true && (!root.child('di/despachos/' + $did + '/limites/casos').exists() || !root.child('di/despachos/' + $did + '/uso/casosPortal').exists() || root.child('di/despachos/' + $did + '/uso/casosPortal').val() <= root.child('di/despachos/' + $did + '/limites/casos').val())",
+            ".read": "(auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true) || (auth != null && root.child('di/usuarios/' + auth.uid + '/accesos/' + $did).exists())"
+          },
+          "seguimiento_casos": {
+            ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true && (!root.child('di/despachos/' + $did + '/limites/casos').exists() || !root.child('di/despachos/' + $did + '/uso/casosPortal').exists() || root.child('di/despachos/' + $did + '/uso/casosPortal').val() <= root.child('di/despachos/' + $did + '/limites/casos').val())",
+            "$clave": {
+              ".read": "auth != null && root.child('di/accesoNotas/' + $did + '/' + $clave + '/' + auth.uid).exists()"
             }
           },
           "$otro": {

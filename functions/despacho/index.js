@@ -451,7 +451,8 @@ exports.diCancelarInvitacion = F.https.onCall(async (data, context) => {
   const ctx = await ctxEquipo(context, iv.did);
   if (iv.creadoPor !== g.uid && ctx.rol !== 'director') throw err('permission-denied', 'No puede cancelar esta invitación.');
   await db.ref().update({ ['di/invitaciones/' + codigo]: null, ['di/invPorDespacho/' + iv.did + '/' + codigo]: null,
-    ['di/invPorCaso/' + iv.did + '/' + (iv.caso || '_') + '/' + codigo]: null });
+    ['di/invPorCaso/' + iv.did + '/' + (iv.caso || '_') + '/' + codigo]: null,
+    ['di/invPortal/' + iv.did + '/' + (iv.caso || '_') + '/' + codigo]: null });
   return { ok: true };
 });
 
@@ -470,6 +471,7 @@ exports.diVerInvitacion = F.https.onCall(async (data, context) => {
   const d = await val('di/despachos/' + iv.did);
   const r = { tipo: iv.tipo, despacho: (d && d.despacho && d.despacho.nombre) || '', nombre: iv.nombre, relacion: iv.relacion || '', vence: iv.vence };
   if (iv.tipo === 'abogado') { r.emailInvitado = ocultarEmail(iv.email); r.emailCoincide = iv.email === g.email; }
+  else if (iv.tipo === 'portal') { const c = await val('di/t/' + iv.did + '/portal_independiente/' + iv.caso); r.caso = (c && c.nombreCliente) || ''; }
   else { const c = await val('di/casos/' + iv.did + '/' + iv.caso); r.caso = (c && c.titulo) || ''; }
   return r;
 });
@@ -515,6 +517,8 @@ exports.diAceptarInvitacion = F.https.onCall(async (data, context) => {
     await avisar(iv.did, nombre + ' aceptó la invitación y ya forma parte de su equipo.');
     return { ok: true, tipo: 'abogado', did: iv.did };
   }
+
+  if (iv.tipo === 'portal') return aceptarPortal(g, iv, codigo, data);
 
   // Cliente o familiar: queda vinculado a ESE caso de ESE despacho
   const c = await val('di/casos/' + iv.did + '/' + iv.caso);
@@ -901,4 +905,137 @@ exports.diActualizarAgenda = F.https.onCall(async (data, context) => {
     await avisarDirector(ctx, verbo + ': ' + titulo + ' · ' + cli + (nota ? ' — “' + nota + '”' : ''));
   }
   return { ok: true };
+});
+
+// =====================================================================
+// ETAPA 3: CLIENTES Y FAMILIARES CON GMAIL EN EL PORTAL DEL DESPACHO
+//   di/accesos/{did}/{caso}/{uid}         quién ve ese caso (cliente o familiar)
+//   di/usuarios/{uid}/accesos/{did}/{caso} { relacion, portal: true }
+//   di/accesoNotas/{did}/{clave}/{uid}    permiso para leer las notas del caso (clave = cédula o nombre)
+//   di/invPortal/{did}/{caso}/{codigo}    invitaciones pendientes del caso
+// =====================================================================
+async function casoPortal(did, caso) {
+  if (!casoValido(caso) || caso === 'admin') throw err('invalid-argument', 'Caso no válido.');
+  const c = await val(T(did, 'portal_independiente/' + caso));
+  if (!c || c.rol === 'abogado' || c.rol === 'admin') throw err('not-found', 'Ese caso no existe en su despacho.');
+  return c;
+}
+async function vistaAccesos(ctx, caso) {
+  const acc = (await val('di/accesos/' + ctx.did + '/' + caso)) || {};
+  const pend = (await val('di/invPortal/' + ctx.did + '/' + caso)) || {};
+  const invitaciones = [];
+  for (const codigo of Object.keys(pend)) {
+    const iv = await val('di/invitaciones/' + codigo);
+    if (!iv || iv.usado || iv.vence < Date.now()) { await db.ref('di/invPortal/' + ctx.did + '/' + caso + '/' + codigo).set(null); continue; }
+    invitaciones.push({ codigo, nombre: iv.nombre, relacion: iv.relacion, parentesco: iv.parentesco || '', vence: iv.vence });
+  }
+  return {
+    accesos: Object.entries(acc).map(([uid, a]) => ({ uid, nombre: a.nombre, email: a.email, relacion: a.relacion, parentesco: a.parentesco || '', desde: a.desde })),
+    invitaciones, max: MAX_ACCESOS, portalClientes: !!ctx.plan.portalClientes, planNombre: ctx.plan.nombre
+  };
+}
+exports.diAccesosPortal = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await ctxEquipo(context, String(data.did || ''), true);
+  await casoPortal(ctx.did, String(data.caso || ''));
+  return vistaAccesos(ctx, String(data.caso));
+});
+exports.diInvitarPortal = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await ctxEquipo(context, String(data.did || ''), true);
+  const caso = String(data.caso || '');
+  const c = await casoPortal(ctx.did, caso);
+  if (!ctx.plan.portalClientes) throw err('failed-precondition', 'El acceso en línea para clientes está en los planes Profesional y Despacho.');
+  const nombre = limpiar(data.nombre, 80);
+  if (nombre.length < 3) throw err('invalid-argument', 'Escriba el nombre de la persona.');
+  const relacion = data.relacion === 'familiar' ? 'familiar' : 'cliente';
+  const v = await vistaAccesos(ctx, caso);
+  if (v.accesos.length + v.invitaciones.length >= MAX_ACCESOS) throw err('resource-exhausted', 'Máximo ' + MAX_ACCESOS + ' personas con acceso por caso.');
+  const codigo = await crearInvitacion({ tipo: 'portal', did: ctx.did, caso, nombre, relacion, parentesco: limpiar(data.parentesco, 40), creadoPor: ctx.uid });
+  await db.ref('di/invPortal/' + ctx.did + '/' + caso + '/' + codigo).set(true);
+  return Object.assign(await vistaAccesos(ctx, caso), { codigo, nombre, relacion, cliente: c.nombreCliente || caso });
+});
+async function quitarAccesoPortal(did, caso, uid) {
+  const a = await val('di/accesos/' + did + '/' + caso + '/' + uid);
+  const up = { ['di/accesos/' + did + '/' + caso + '/' + uid]: null, ['di/usuarios/' + uid + '/accesos/' + did + '/' + caso]: null };
+  if (a && a.clave) up['di/accesoNotas/' + did + '/' + a.clave + '/' + uid] = null;
+  await db.ref().update(up);
+}
+exports.diQuitarAccesoPortal = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await ctxEquipo(context, String(data.did || ''), true);
+  const caso = String(data.caso || ''), uid = String(data.uid || '');
+  if (!casoValido(caso) || !idSeguro(uid)) throw err('invalid-argument', 'Datos no válidos.');
+  if (!(await val('di/accesos/' + ctx.did + '/' + caso + '/' + uid))) throw err('not-found', 'Esa persona no tiene acceso a este caso.');
+  await quitarAccesoPortal(ctx.did, caso, uid);
+  return vistaAccesos(ctx, caso);
+});
+
+// Al aceptar la invitación: la persona queda vinculada a ESE caso del portal de ESE despacho
+async function aceptarPortal(g, iv, codigo, data) {
+  const c = await casoPortal(iv.did, iv.caso);
+  const acc = (await val('di/accesos/' + iv.did + '/' + iv.caso)) || {};
+  if (acc[g.uid]) throw err('already-exists', 'Usted ya tiene acceso a este caso.');
+  if (Object.keys(acc).length >= MAX_ACCESOS) throw err('resource-exhausted', 'Este caso ya tiene el máximo de personas con acceso.');
+  const nombre = limpiar(data.nombre || iv.nombre, 80);
+  if (nombre.length < 3) throw err('invalid-argument', 'Escriba su nombre.');
+  const ahora = Date.now(), clave = claveNotasL(c);
+  await db.ref().update({
+    ['di/accesos/' + iv.did + '/' + iv.caso + '/' + g.uid]: { nombre, email: g.email, relacion: iv.relacion, parentesco: iv.parentesco || '', telefono: limpiar(data.telefono, 20), desde: ahora, clave },
+    ['di/usuarios/' + g.uid + '/accesos/' + iv.did + '/' + iv.caso]: { relacion: iv.relacion, portal: true },
+    ['di/accesoNotas/' + iv.did + '/' + clave + '/' + g.uid]: true,
+    ['di/invitaciones/' + codigo + '/usado']: true, ['di/invitaciones/' + codigo + '/usadoPor']: g.uid, ['di/invitaciones/' + codigo + '/usadoTs']: ahora,
+    ['di/invPortal/' + iv.did + '/' + iv.caso + '/' + codigo]: null
+  });
+  await avisar(iv.did, nombre + ' (' + g.email + ') se vinculó al caso de ' + (c.nombreCliente || iv.caso) + ' como ' + (iv.relacion === 'familiar' ? 'familiar o apoyo' : 'cliente') + '. Si no lo reconoce, quítele el acceso.');
+  return { ok: true, tipo: 'portal', did: iv.did, caso: iv.caso };
+}
+
+// Sesión del cliente o familiar dentro del portal del despacho
+async function sesionCliente(g, did, caso) {
+  if (!idSeguro(did) || !casoValido(caso)) throw err('invalid-argument', 'Enlace no válido.');
+  const a = await val('di/accesos/' + did + '/' + caso + '/' + g.uid);
+  if (!a) throw err('permission-denied', 'Su cuenta de Google no tiene acceso a este caso. Pídale a su abogado un enlace de invitación.');
+  const d = await val('di/despachos/' + did);
+  const c = d && await val(T(did, 'portal_independiente/' + caso));
+  if (!c) { await quitarAccesoPortal(did, caso, g.uid); throw err('not-found', 'Este caso ya no está disponible en el despacho.'); }
+  // Si cambió la cédula o el nombre del cliente, se mueve el permiso de las notas
+  const clave = claveNotasL(c);
+  if (a.clave !== clave) {
+    const up = { ['di/accesos/' + did + '/' + caso + '/' + g.uid + '/clave']: clave, ['di/accesoNotas/' + did + '/' + clave + '/' + g.uid]: true };
+    if (a.clave) up['di/accesoNotas/' + did + '/' + a.clave + '/' + g.uid] = null;
+    await db.ref().update(up);
+  }
+  const plan = resumenPlan(d.plan, Date.now()), t = d.titular || {};
+  return {
+    did, rol: 'cliente', caso, relacion: a.relacion, miNombre: a.nombre,
+    nombre: (d.despacho && d.despacho.nombre) || t.nombre,
+    titular: { nombre: t.nombre, telefono: t.telefono || '', inpre: t.inpre || '' },
+    plan: { tipo: plan.tipo, nombre: plan.nombre, portalClientes: plan.portalClientes },
+    suspendido: !plan.portalClientes, claimsCambiados: false
+  };
+}
+exports.diSesionCliente = F.https.onCall(async (data, context) => {
+  data = data || {};
+  return sesionCliente(cuentaGoogle(context), String(data.did || ''), String(data.caso || ''));
+});
+
+// Casos del portal que la persona ve como cliente o familiar (para la pantalla de Despacho Iuris)
+exports.diMisExpedientes = F.https.onCall(async (data, context) => {
+  const g = cuentaGoogle(context);
+  const acc = (await val('di/usuarios/' + g.uid + '/accesos')) || {};
+  const out = [];
+  for (const did of Object.keys(acc)) {
+    const d = await val('di/despachos/' + did);
+    for (const caso of Object.keys(acc[did] || {})) {
+      if (!acc[did][caso] || !acc[did][caso].portal) continue;
+      const a = await val('di/accesos/' + did + '/' + caso + '/' + g.uid);
+      const c = d && a && await val(T(did, 'portal_independiente/' + caso));
+      if (!c) { await db.ref('di/usuarios/' + g.uid + '/accesos/' + did + '/' + caso).set(null); continue; }
+      const plan = resumenPlan(d.plan, Date.now());
+      out.push({ did, caso, despacho: (d.despacho && d.despacho.nombre) || '', telefono: (d.titular && d.titular.telefono) || '',
+        relacion: a.relacion, titulo: c.nombreCliente || caso, suspendido: !plan.portalClientes, archivado: c.condicion === 'archivado' });
+    }
+  }
+  return { casos: out };
 });

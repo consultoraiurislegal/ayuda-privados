@@ -831,18 +831,15 @@ async function quitarMiembro(uid, nombre) {
 // ===== Vista del cliente =====
 async function cargarCliente() {
   cargando('cl-lista');
-  $('cl-lista').innerHTML = '<div class="vacio">El acceso en línea a su caso se está actualizando. Muy pronto podrá ver aquí su expediente completo.</div>'; return;
-  let r; try { r = await llamar('diClienteCasos'); } catch (e) { $('cl-lista').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; return; }
+  let r; try { r = await llamar('diMisExpedientes'); } catch (e) { $('cl-lista').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; return; }
   if (!r.casos.length) { $('cl-lista').innerHTML = '<div class="vacio">Todavía no tiene casos vinculados. Pídale a su abogado el enlace de acceso.</div>'; return; }
   $('cl-lista').innerHTML = r.casos.map(c => {
-    const wa = waNum(c.telefono) ? '<a class="btn btn-n" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/' + waNum(c.telefono) + '?text=' + encodeURIComponent('Hola, le escribo por el caso "' + c.titulo + '".') + '">💬 Escribir al despacho</a>' : '';
-    if (c.suspendido) return '<div class="tarj"><div class="peq">' + esc(c.despacho) + '</div><h3>' + esc(c.titulo) + '</h3><div class="aviso">El acceso en línea a este caso está pausado por el despacho. Consulte con su abogado.</div>' + wa + '</div>';
-    const dl = [['Expediente', c.numero], ['Tribunal', c.tribunal], ['Fase', c.fase], ['Abogados', c.abogados.join(', ')], ['Clientes', c.clientes.join(', ')]].filter(x => x[1]);
-    return '<div class="tarj"><div class="peq">' + esc(c.despacho) + (c.relacion === 'familiar' ? ' · usted ve este caso como familiar o apoyo' : '') + '</div>' +
-      '<div style="margin-top:6px"><span class="mat">' + esc(c.materia || 'Caso') + '</span>' + (c.estado === 'archivado' ? '<span class="mat arch">Cerrado</span>' : '') + '</div>' +
-      '<h2 style="margin-top:8px">' + esc(c.titulo) + '</h2><dl class="dl">' + dl.map(x => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' +
-      '<h3 style="margin-top:16px">Actualizaciones</h3>' + (c.notas.length ? c.notas.map(n => '<div class="nota vis"><div class="cab">' + fechaCorta(n.fecha) + ' · ' + esc(n.autor) + '</div><div class="tx">' + esc(n.texto) + '</div></div>').join('') : '<p class="peq">Su abogado aún no ha publicado actualizaciones.</p>') +
-      wa + '</div>';
+    const wa = waNum(c.telefono) ? '<a class="btn btn-l btn-w" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/' + waNum(c.telefono) + '?text=' + encodeURIComponent('Hola, le escribo por el caso de ' + c.titulo + '.') + '">💬 Escribir al despacho</a>' : '';
+    const cab = '<div class="peq">' + esc(c.despacho) + (c.relacion === 'familiar' ? ' · usted ve este caso como familiar o apoyo' : '') + '</div><h2 style="margin-top:6px">' + esc(c.titulo) + '</h2>';
+    if (c.suspendido) return '<div class="tarj">' + cab + '<div class="aviso">El acceso en línea a este caso está pausado por el despacho. Consulte con su abogado.</div>' + wa + '</div>';
+    const url = 'despacho-app.html?d=' + encodeURIComponent(c.did) + '&c=' + encodeURIComponent(c.caso);
+    return '<div class="tarj">' + cab + (c.archivado ? '<div class="peq" style="margin-top:6px">Expediente archivado</div>' : '') +
+      '<a class="btn btn-o btn-w" style="margin-top:12px;font-size:17px;padding:14px" href="' + url + '">📂 Ver mi expediente</a>' + wa + '</div>';
   }).join('');
 }
 
@@ -914,6 +911,11 @@ async function aceptarInvitacion(codigo, tipo) {
   try {
     const r = await llamar('diAceptarInvitacion', d);
     olvidarInv();
+    if (r.tipo === 'portal') {   // cliente o familiar: directo a su expediente
+      try { localStorage.setItem('di_cli', JSON.stringify({ d: r.did, c: r.caso })); } catch (e) { }
+      location.href = 'despacho-app.html?d=' + encodeURIComponent(r.did) + '&c=' + encodeURIComponent(r.caso);
+      return;
+    }
     try { localStorage.setItem('di_ctx', r.tipo === 'abogado' ? r.did : 'cliente'); } catch (e) { }
     await cargarEstado();
   } catch (e) { error('err-inv', msgErr(e)); b.disabled = false; b.textContent = tipo === 'abogado' ? 'Aceptar y unirme' : 'Aceptar y ver mi caso'; }
