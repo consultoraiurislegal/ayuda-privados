@@ -34,6 +34,7 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}input,selec
 <header><h1>Despacho Iuris · Administración</h1><div class="peq" id="resumen">Pagos de los despachos</div></header>
 <main>
   <div class="tabs" id="tabs">
+    <button data-v="registrados">👥 Registrados</button>
     <button data-v="pendiente" class="on">🕐 Por confirmar</button>
     <button data-v="confirmado">✅ Confirmados</button>
     <button data-v="rechazado">❌ Rechazados</button>
@@ -92,6 +93,7 @@ $('tabs').onclick = e => {
 
 async function cargar() {
   $('contenido').innerHTML = '<div class="vacio">Cargando…</div>';
+  if (vista === 'registrados') return pintarRegistrados();
   try { datos = await llamar('diAdminPagos', { estado: vista === 'datos' ? 'pendiente' : vista }); }
   catch (e) { $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
   const t = datos.config.tasa;
@@ -138,6 +140,25 @@ async function resolver(id, accion, b) {
   catch (e) { alert(msg(e)); b.disabled = false; }
 }
 
+async function pintarRegistrados() {
+  let r; try { r = await llamar('diAdminDespachos', {}); }
+  catch (e) { $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  const chip = (n, t) => '<div style="flex:1;min-width:70px;background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 4px;text-align:center"><div style="font-size:24px;font-weight:800;color:var(--n)">' + n + '</div><div class="peq">' + t + '</div></div>';
+  const ESTILO = { prueba: 'prov', gratis: 'dif' };
+  let h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + chip(r.total, 'Registrados') + chip(r.prueba, 'En prueba') + chip(r.pago, 'Pagando') + chip(r.gratis, 'Gratis') + '</div>';
+  if (!r.lista.length) h += '<div class="vacio">Todavía nadie se ha registrado.</div>';
+  h += '<div class="tarj"><h2>📧 Correos registrados</h2><p class="peq" style="word-break:break-all">' + (r.lista.map(x => esc(x.email)).join(', ') || '—') + '</p>' +
+    (r.lista.length ? '<div class="btns"><button class="btn btn-l" onclick="navigator.clipboard.writeText(\'' + r.lista.map(x => x.email).join(', ').replace(/'/g, '') + '\').then(()=>this.textContent=\'✅ Copiados\')">📋 Copiar todos los correos</button></div>' : '') + '</div>';
+  h += r.lista.map(x => {
+    const tel = String(x.telefono || '').replace(/\D/g, '').replace(/^0/, '58');
+    const plan = x.planNombre + (x.plan === 'prueba' && x.dias != null ? ' · quedan ' + x.dias + ' días' : x.vence && x.plan !== 'gratis' ? ' · hasta ' + fechaH(x.vence) : '') + (x.provisional ? ' (provisional)' : '') + (x.fundador ? ' · 🏅 Fundador' : '');
+    const filas = [['Titular', x.nombre], ['Correo', x.email], ['INPRE', x.inpre], ['Teléfono', x.telefono], ['Lugar', [x.ciudad, x.estado].filter(Boolean).join(', ')], ['Plan', plan], ['Casos activos', String(x.casos)], ['Registrado', fechaH(x.creado)], ['Último ingreso', fechaH(x.ultimoIngreso)]].filter(f => f[1]);
+    return '<div class="tarj"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>' + esc(x.despacho || x.nombre) + '</h2><span class="est ' + (ESTILO[x.plan] || '') + '" style="' + (ESTILO[x.plan] ? '' : 'background:#e3f3e8;color:#1e6b3a') + '">' + esc(x.planNombre) + '</span></div>' +
+      '<dl class="dl">' + filas.map(f => '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' +
+      '<div class="btns">' + (tel ? '<a class="btn btn-l" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/' + tel + '">💬 WhatsApp</a>' : '') + '<a class="btn btn-l" style="flex:1" href="mailto:' + esc(x.email) + '">✉️ Correo</a></div></div>';
+  }).join('');
+  $('contenido').innerHTML = h;
+}
 function pintarDatos() {
   const c = datos.config || {}, pm = c.pagoMovil || {}, tr = c.transferencia || {}, z = c.zelle || {}, bi = c.binance || {}, bb = c.breb || {};
   const opts = sel => BANCOS.map(b => '<option' + (b === sel ? ' selected' : '') + '>' + esc(b) + '</option>').join('');

@@ -1602,3 +1602,20 @@ exports.diAdminActualizarTasas = F.https.onCall(async (data, context) => {
   const res = await actualizarTasas(true);
   return { res, config: (await val('di/config/pago')) || {} };
 });
+
+// ---------- Administrador: despachos registrados ----------
+exports.diAdminDespachos = F.https.onCall(async (data, context) => {
+  soloAdminDI(context);
+  const todos = (await val('di/despachos')) || {}, fund = (await val('di/fundadores')) || {}, ahora = Date.now();
+  const lista = Object.entries(todos).map(([did, d]) => {
+    const t = d.titular || {}, pl = resumenPlan(d.plan, ahora);
+    return {
+      did, despacho: (d.despacho && d.despacho.nombre) || '', nombre: t.nombre || '', email: t.email || '', inpre: t.inpre || '',
+      telefono: t.telefono || '', estado: t.estado || '', ciudad: t.ciudad || '', creado: d.creado || 0, ultimoIngreso: d.ultimoIngreso || 0,
+      plan: pl.tipo, planNombre: pl.nombre, vence: pl.vence, dias: pl.diasRestantes, provisional: !!(d.plan && d.plan.provisional && d.plan.vence > ahora),
+      casos: (d.uso && d.uso.casos) || 0, fundador: !!fund[did]
+    };
+  }).sort((a, b) => b.creado - a.creado);
+  const cuenta = t => lista.filter(x => x.plan === t).length;
+  return { total: lista.length, prueba: cuenta('prueba'), gratis: cuenta('gratis'), pago: lista.filter(x => !['prueba', 'gratis'].includes(x.plan)).length, lista };
+});
