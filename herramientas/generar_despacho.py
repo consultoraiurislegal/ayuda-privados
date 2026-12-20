@@ -47,6 +47,9 @@ cambiar("Todavía no hay abogados con cuenta. Créelos en <b>Credenciales de Acc
 cambiar("    if (file.size > 25 * 1024 * 1024) throw new Error('El archivo supera 25 MB. Comprímalo e intente de nuevo.');",
         "    if (file.size > 25 * 1024 * 1024) throw new Error('El archivo supera 25 MB. Comprímalo e intente de nuevo.');\n    if (MODO_DI) await diRevisarEspacio(file.size);   // espacio del plan del despacho")
 
+cambiar("            const url = await snap.ref.getDownloadURL();",
+        "            const url = await snap.ref.getDownloadURL();\n            if (MODO_DI) await diArchivoListo(ruta, bucket);   // el servidor lo cuenta en el espacio del plan")
+
 # ---------- 2. Conexión: datos del despacho, sesión con Gmail y funciones ----------
 cambiar("    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }\n    const db = firebase.database();",
         "    const db = diDb;   // Despacho Iuris: todo se guarda en di/t/<despacho>/")

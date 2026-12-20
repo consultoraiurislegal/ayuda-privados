@@ -165,6 +165,11 @@ async function diRevisarEspacio(tam) {
             ' y quedan ' + libre.toFixed(1) + ' MB libres. ' + (DI.rol === 'director' ? 'Puede borrar documentos que ya no necesite o elegir un plan con más espacio.' : 'Avise al director del despacho.'));
     }
 }
+// Después de subir: el servidor cuenta el archivo (y lo borra si no cabía en el plan)
+async function diArchivoListo(ruta, bucket) {
+    let r; try { r = await llamar('diArchivoListo', { did: DI.did, ruta, bucket }); } catch (e) { console.warn('espacio', e); return; }
+    if (r && r.ok === false) throw new Error(r.mensaje);
+}
 function diBarra() {
     document.body.classList.toggle('di-sin-push', !(DI.plan && DI.plan.push));
     document.getElementById('titulo-usuario').innerText = DI.nombre;

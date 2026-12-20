@@ -3106,6 +3106,7 @@ async function subirArchivoStorage(file, prefijo, onProgreso) {
                 task.on('state_changed', sn => { if (onProgreso && sn.totalBytes) onProgreso(Math.round(sn.bytesTransferred * 100 / sn.totalBytes)); }, ko, () => ok(task.snapshot));
             });
             const url = await snap.ref.getDownloadURL();
+            if (MODO_DI) await diArchivoListo(ruta, bucket);   // el servidor lo cuenta en el espacio del plan
             return { url: url, nombre: file.name };
         } catch (e) {
             ultimoError = e;
@@ -7565,6 +7566,11 @@ async function diRevisarEspacio(tam) {
         throw new Error('No hay espacio suficiente: el plan ' + r.planNombre + ' incluye ' + (r.mb >= 1024 ? r.mb / 1024 + ' GB' : r.mb + ' MB') +
             ' y quedan ' + libre.toFixed(1) + ' MB libres. ' + (DI.rol === 'director' ? 'Puede borrar documentos que ya no necesite o elegir un plan con más espacio.' : 'Avise al director del despacho.'));
     }
+}
+// Después de subir: el servidor cuenta el archivo (y lo borra si no cabía en el plan)
+async function diArchivoListo(ruta, bucket) {
+    let r; try { r = await llamar('diArchivoListo', { did: DI.did, ruta, bucket }); } catch (e) { console.warn('espacio', e); return; }
+    if (r && r.ok === false) throw new Error(r.mensaje);
 }
 function diBarra() {
     document.body.classList.toggle('di-sin-push', !(DI.plan && DI.plan.push));

@@ -1249,6 +1249,8 @@ exports.diRecordatoriosDiarios = F.pubsub.schedule('0 8 * * *').timeZone(ZONA_DI
   const manana = fechaCaracasL(1);
   const despachos = Object.keys((await db.ref('di/accesos').once('value')).val() || {});
   for (const did of despachos) { try { await diarioDespacho(did, manana); } catch (e) { console.error(did, e); } }
+  // Recuento del espacio de documentos de cada despacho (corrige archivos borrados o no avisados)
+  for (const did of Object.keys((await db.ref('di/despachos').once('value')).val() || {})) { try { await recontarBytes(did); } catch (e) { console.error(did, e); } }
   // La bandeja guarda 30 días
   const lim = Date.now() - 30 * DIA, up = {};
   const todos = (await db.ref('di/t').once('value')).val() || {};
@@ -1264,35 +1266,42 @@ async function sumarBytes(did, delta) {
   const r = await db.ref('di/despachos/' + did + '/uso/bytes').transaction(n => Math.max(0, (n || 0) + delta));
   return r.snapshot.val();
 }
-exports.diArchivoSubido = F.storage.object().onFinalize(async obj => {
-  const p = String(obj.name || '').split('/');
-  if (p[0] !== 'di' || !p[1]) return null;
-  const did = p[1], size = +obj.size || 0;
-  if (!(await val('di/despachos/' + did))) return null;
-  const total = await sumarBytes(did, size);
-  const plan = await planDe(did);
-  if (plan.mb != null && total > plan.mb * MB) {
-    // Se pasó del espacio del plan: el archivo no se queda (la página ya avisa antes de subir)
-    try { await admin.storage().bucket(obj.bucket).file(obj.name).delete(); } catch (e) { console.error('borrar', e); await sumarBytes(did, -size); }
-    await db.ref('di/alertas').push({ tipo: 'espacio-lleno', did, archivo: obj.name, bytes: size, ts: Date.now() });
-    await avisar(did, 'No se guardó el archivo "' + p.slice(-1)[0] + '": se llenó el espacio de su plan ' + plan.nombre + ' (' + (plan.mb >= 1024 ? plan.mb / 1024 + ' GB' : plan.mb + ' MB') + ').');
+// La página avisa al servidor de cada archivo subido: se cuenta una sola vez y, si se pasó
+// del espacio del plan, se borra. (Los disparadores automáticos de Storage no funcionan con el
+// tipo de almacenamiento del proyecto; además, cada noche se recuenta todo.)
+const BUCKETS_DI = ['privadosayuda-f01f1.firebasestorage.app', 'privadosayuda-f01f1.appspot.com'];
+exports.diArchivoListo = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await ctxEquipo(context, String(data.did || ''));
+  const ruta = String(data.ruta || ''), bucket = BUCKETS_DI.includes(data.bucket) ? data.bucket : BUCKETS_DI[0];
+  if (!ruta.startsWith('di/' + ctx.did + '/') || ruta.includes('..') || ruta.length > 400) throw err('invalid-argument', 'Archivo no válido.');
+  const archivo = admin.storage().bucket(bucket).file(ruta);
+  let size;
+  try { size = +(await archivo.getMetadata())[0].size || 0; } catch (e) { throw err('not-found', 'No se encontró el archivo subido.'); }
+  let nuevo = false;
+  await db.ref('di/archivos/' + ctx.did + '/' + kfbL(ruta)).transaction(v => { nuevo = v == null; return v == null ? size : undefined; });
+  if (!nuevo) return { ok: true };
+  const total = await sumarBytes(ctx.did, size);
+  if (ctx.plan.mb != null && total > ctx.plan.mb * MB) {
+    try { await archivo.delete(); } catch (e) { console.error('borrar', e); }
+    await sumarBytes(ctx.did, -size);
+    await db.ref('di/archivos/' + ctx.did + '/' + kfbL(ruta)).set(null);
+    await db.ref('di/alertas').push({ tipo: 'espacio-lleno', did: ctx.did, archivo: ruta, bytes: size, ts: Date.now() });
+    return { ok: false, mensaje: 'No se guardó el archivo: se llenó el espacio de su plan ' + ctx.plan.nombre + ' (' + (ctx.plan.mb >= 1024 ? ctx.plan.mb / 1024 + ' GB' : ctx.plan.mb + ' MB') + ').' };
   }
-  return null;
-});
-exports.diArchivoBorrado = F.storage.object().onDelete(async obj => {
-  const p = String(obj.name || '').split('/');
-  if (p[0] !== 'di' || !p[1]) return null;
-  await sumarBytes(p[1], -(+obj.size || 0));
-  return null;
+  return { ok: true };
 });
 // Suma lo que ya hay en Storage (archivos subidos antes de llevar la cuenta)
 async function recontarBytes(did) {
   let total = 0;
-  try {
-    const [files] = await admin.storage().bucket().getFiles({ prefix: 'di/' + did + '/' });
-    files.forEach(f => { total += +((f.metadata && f.metadata.size) || 0); });
-  } catch (e) { console.error('recontarBytes', e); return null; }
-  await db.ref('di/despachos/' + did + '/uso/bytes').set(total);
+  const mapa = {};
+  for (const b of BUCKETS_DI) {
+    try {
+      const [files] = await admin.storage().bucket(b).getFiles({ prefix: 'di/' + did + '/' });
+      files.forEach(f => { const n = +((f.metadata && f.metadata.size) || 0); total += n; mapa[kfbL(f.name)] = n; });
+    } catch (e) { if (b === BUCKETS_DI[0]) { console.error('recontarBytes', e); return null; } }   // el segundo puede no existir
+  }
+  await db.ref().update({ ['di/despachos/' + did + '/uso/bytes']: total, ['di/archivos/' + did]: Object.keys(mapa).length ? mapa : null });
   return total;
 }
 exports.diEspacio = F.https.onCall(async (data, context) => {
