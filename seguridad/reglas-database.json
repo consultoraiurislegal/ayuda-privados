@@ -91,6 +91,13 @@
       "$vid": {
         ".write": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado' || auth.token.rol === 'cliente') && newData.exists()"
       }
+    },
+    "di": {
+      "despachos": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
+      }
     }
   }
 }

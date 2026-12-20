@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Despacho Iuris · Gestión de casos para abogados</title>
+<meta name="description" content="Despacho Iuris: lleve sus casos, audiencias, lapsos y clientes desde el teléfono. Hecho por abogados venezolanos. Pruébelo gratis 30 días.">
+<meta name="theme-color" content="#0f1b3d">
+<link rel="icon" href="android-chrome-192x192.png">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<style>
+:root{--n:#0f1b3d;--n2:#1a2a5c;--o:#b8924a;--o2:#d9b877;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--ok:#1f7a4d;--err:#b3261e;--card:#fff;--linea:#e6e1d6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--n);line-height:1.2;margin:0 0 .5em}
+a{color:var(--n2)}
+.pant{display:none;min-height:100vh}
+.pant.on{display:block}
+.cont{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-o{background:var(--o);color:#fff}
+.btn-n{background:var(--n);color:#fff}
+.btn-g{background:#fff;color:#1f1f1f;border:1px solid #dadce0;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.btn-l{background:transparent;color:var(--n);border:1px solid var(--linea)}
+.btn-w{width:100%}
+.tarj{background:var(--card);border:1px solid var(--linea);border-radius:16px;padding:20px;margin:0 0 16px}
+.peq{font-size:13px;color:var(--m)}
+.err{background:#fdecea;color:var(--err);border-radius:10px;padding:12px 14px;margin:12px 0;display:none;font-size:15px}
+.err.on{display:block}
+.aviso{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:14px}
+/* Bienvenida */
+.hero{background:linear-gradient(160deg,var(--n) 0%,var(--n2) 100%);color:#fff;padding:44px 16px 56px;text-align:center}
+.hero h1{color:#fff;font-size:34px;margin-bottom:10px}
+.hero .marca{letter-spacing:.18em;text-transform:uppercase;color:var(--o2);font-size:13px;margin-bottom:14px}
+.hero p{max-width:560px;margin:0 auto 24px;opacity:.9;font-size:17px}
+.hero .btn-g{font-size:17px;padding:15px 22px}
+.hero .peq{color:#c9cfe3;margin-top:12px}
+.puntos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:-30px}
+.punto{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px}
+.punto b{display:block;color:var(--n);margin-bottom:4px}
+/* Formulario */
+label{display:block;font-weight:600;color:var(--n);margin:14px 0 6px;font-size:15px}
+input,select{width:100%;padding:13px 12px;border:1px solid #cfc8b8;border-radius:10px;font-size:16px;background:#fff;color:var(--t)}
+input:focus,select:focus{outline:2px solid var(--o2);border-color:var(--o)}
+.fila{display:flex;gap:8px}
+.fila select{flex:0 0 76px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;color:var(--t);font-size:14px}
+.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+details{margin-top:8px;font-size:14px;color:var(--m)}
+details summary{cursor:pointer;color:var(--n2)}
+/* Panel */
+.barra{background:var(--n);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.barra .ini{width:40px;height:40px;border-radius:50%;background:var(--o);display:flex;align-items:center;justify-content:center;font-weight:700}
+.barra .quien{flex:1;min-width:0}
+.barra .quien b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra .quien span{font-size:13px;color:#c9cfe3}
+.barra button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px}
+.plan-tit{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.insig{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+.insig.prueba{background:#e8f3ec;color:var(--ok)}
+.insig.gratis{background:#eef0f5;color:var(--m)}
+.insig.pago{background:#f6ecd8;color:#7a5a1c}
+.dias{font-size:40px;font-weight:700;color:var(--n);font-family:Georgia,serif}
+.prog{height:10px;background:#eee8dc;border-radius:99px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--o);border-radius:99px}
+.usos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.uso{background:var(--bg);border-radius:12px;padding:12px}
+.uso b{display:block;font-size:20px;color:var(--n)}
+.lista{list-style:none;padding:0;margin:0}
+.lista li{padding:8px 0;border-bottom:1px solid var(--linea);display:flex;gap:10px}
+.lista li:last-child{border:0}
+/* Planes */
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.pl{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:18px;position:relative;display:flex;flex-direction:column}
+.pl.dest{border:2px solid var(--o);box-shadow:0 6px 20px rgba(184,146,74,.18)}
+.pl .cinta{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--o);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pl h3{font-size:20px;margin-bottom:2px}
+.pl .precio{font-size:30px;font-weight:700;color:var(--n);font-family:Georgia,serif}
+.pl .precio small{font-size:14px;color:var(--m);font-family:system-ui}
+.pl .anual{font-size:13px;color:var(--ok);margin-bottom:8px}
+.pl ul{padding:0;margin:8px 0 0;list-style:none;font-size:14px}
+.pl li{padding:4px 0}
+.promos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.promo{background:#fff;border-left:4px solid var(--o);border-radius:12px;padding:14px 16px;border-top:1px solid var(--linea);border-right:1px solid var(--linea);border-bottom:1px solid var(--linea)}
+.promo b{color:var(--n)}
+.carga{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:14px;color:var(--m)}
+.giro{width:38px;height:38px;border:4px solid #e2dccd;border-top-color:var(--o);border-radius:50%;animation:g 1s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.pie{text-align:center;font-size:13px;color:var(--m);padding:24px 16px}
+@media (max-width:480px){.hero h1{font-size:28px}.usos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- Cargando -->
+<section id="s-carga" class="pant on"><div class="carga"><div class="giro"></div><div>Cargando…</div></div></section>
+
+<!-- Bienvenida (sin sesión) -->
+<section id="s-bienvenida" class="pant">
+  <div class="hero">
+    <div class="marca">Despacho Iuris</div>
+    <h1>Sus casos en orden, en su teléfono.</h1>
+    <p>Expedientes, audiencias, lapsos, cómputos y clientes en un solo lugar. Hecho por abogados venezolanos para abogados venezolanos.</p>
+    <button class="btn btn-g" id="btn-google" onclick="entrarGoogle()">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Entrar con Google
+    </button>
+    <div class="peq">30 días gratis con todo incluido. Sin tarjeta.</div>
+  </div>
+  <div class="cont">
+    <div id="aviso-webview" class="aviso" style="display:none">Está abriendo esta página dentro de otra aplicación (WhatsApp, Facebook o Instagram). Google no permite iniciar sesión ahí: toque los tres puntos ⋮ y elija <b>“Abrir en Chrome”</b>.</div>
+    <div id="err-entrada" class="err"></div>
+    <div class="puntos">
+      <div class="punto"><b>📅 Agenda que avisa</b>Audiencias y vencimientos le llegan como notificación al teléfono.</div>
+      <div class="punto"><b>⚖️ Cómputos y lapsos</b>Cálculo de pena, redenciones y lapsos procesales.</div>
+      <div class="punto"><b>👥 Portal para sus clientes</b>Su cliente ve el avance del caso sin llamarlo a cada rato.</div>
+      <div class="punto"><b>📄 Informes en PDF</b>Con su logo y membrete, listos para entregar.</div>
+    </div>
+    <h2 style="margin-top:32px">Planes</h2>
+    <div class="planes" id="planes-b"></div>
+    <h2 style="margin-top:28px">Promociones</h2>
+    <div class="promos" id="promos-b"></div>
+  </div>
+</section>
+
+<!-- Registro -->
+<section id="s-registro" class="pant">
+  <div class="cont" style="max-width:560px">
+    <h1 style="margin-top:10px">Complete su registro</h1>
+    <p class="peq">Entró como <b id="r-email"></b>. Estos datos se usan para verificar que es abogado y activar su prueba de 30 días.</p>
+    <div class="tarj">
+      <label for="r-nombre">Nombre y apellido</label>
+      <input id="r-nombre" autocomplete="name" maxlength="80" placeholder="Ej.: María José Pérez">
+      <label for="r-cedula">Cédula de identidad</label>
+      <div class="fila">
+        <select id="r-cedtipo" aria-label="Tipo de cédula"><option>V</option><option>E</option></select>
+        <input id="r-cedula" inputmode="numeric" maxlength="12" placeholder="12345678">
+      </div>
+      <label for="r-inpre">N.º de INPREABOGADO</label>
+      <input id="r-inpre" inputmode="numeric" maxlength="9" placeholder="Ej.: 123456">
+      <label for="r-tel">Teléfono (WhatsApp)</label>
+      <input id="r-tel" type="tel" inputmode="tel" maxlength="16" placeholder="0414-1234567">
+      <label for="r-estado">Estado donde ejerce</label>
+      <select id="r-estado"><option value="">Seleccione…</option></select>
+      <label for="r-ciudad">Ciudad</label>
+      <input id="r-ciudad" maxlength="60" placeholder="Ej.: San Cristóbal">
+      <label for="r-despacho">Nombre de su despacho <span class="peq">(opcional)</span></label>
+      <input id="r-despacho" maxlength="80" placeholder="Ej.: Pérez & Asociados">
+      <label class="chk" style="margin-top:18px"><input type="checkbox" id="r-acepta"> <span>Declaro que los datos son verídicos y acepto las condiciones de uso.</span></label>
+      <details>
+        <summary>Ver condiciones de uso</summary>
+        <ol style="padding-left:18px">
+          <li>Una cuenta por abogado. La prueba gratis se da una sola vez por cédula, INPREABOGADO y teléfono.</li>
+          <li>La información de sus casos y clientes es suya. Puede descargarla en PDF cuando quiera, y no se borra si deja de pagar.</li>
+          <li>Sus datos se guardan cifrados en servidores de Google (Firebase). Solo usted y las personas que usted autorice pueden verlos. El soporte técnico solo accede si usted lo pide para resolver un problema.</li>
+          <li>Al terminar la prueba, si no elige un plan, su cuenta pasa al plan Gratis: 3 casos activos y 100 MB de documentos. Los demás casos quedan para consulta.</li>
+          <li>Los planes se pagan en bolívares a la tasa oficial del BCV del día del pago.</li>
+        </ol>
+      </details>
+      <div id="err-registro" class="err"></div>
+      <button class="btn btn-o btn-w" id="btn-registrar" style="margin-top:18px" onclick="registrar()">Activar mis 30 días gratis</button>
+      <button class="btn btn-l btn-w" style="margin-top:10px" onclick="salir()">Usar otra cuenta de Google</button>
+    </div>
+  </div>
+</section>
+
+<!-- Panel -->
+<section id="s-panel" class="pant">
+  <div class="barra">
+    <div class="ini" id="p-ini">A</div>
+    <div class="quien"><b id="p-nombre"></b><span id="p-despacho"></span></div>
+    <button onclick="salir()">Salir</button>
+  </div>
+  <div class="cont">
+    <div id="p-bienvenida" class="aviso" style="display:none;background:#e8f3ec;border-color:#bfe0cb;color:#174d33">🎉 ¡Listo! Su prueba gratis de 30 días está activa.</div>
+    <div class="tarj">
+      <div class="plan-tit"><h2 style="margin:0">Su plan</h2><span class="insig" id="p-insignia"></span></div>
+      <div id="p-plan-detalle"></div>
+      <div class="usos">
+        <div class="uso"><span class="peq">Casos activos</span><b id="p-casos"></b></div>
+        <div class="uso"><span class="peq">Documentos</span><b id="p-mb"></b></div>
+      </div>
+    </div>
+    <div class="tarj">
+      <h2>Lo que estamos preparando para su cuenta</h2>
+      <p class="peq">Se activan solos en su cuenta a medida que estén listos. Le avisaremos por WhatsApp.</p>
+      <ul class="lista">
+        <li>📁 <span><b>Mis casos:</b> expedientes penales, civiles, de familia, laborales y registrales.</span></li>
+        <li>📅 <span><b>Agenda:</b> audiencias, lapsos y vencimientos con aviso al teléfono.</span></li>
+        <li>👥 <span><b>Portal para sus clientes:</b> cada cliente ve su caso con la clave que usted le da.</span></li>
+        <li>📄 <span><b>Informes en PDF</b> con su logo y membrete.</span></li>
+        <li>⚖️ <span><b>Calculadora penal</b> de cómputo de pena y redenciones.</span></li>
+      </ul>
+    </div>
+    <h2>Planes</h2>
+    <div class="planes" id="planes-p"></div>
+    <h2 style="margin-top:28px">Promociones</h2>
+    <div class="promos" id="promos-p"></div>
+    <div class="tarj" style="margin-top:20px">
+      <h2>¿Cómo pagar?</h2>
+      <p>Pago móvil o transferencia en bolívares, a la tasa BCV del día. Muy pronto podrá reportar su pago desde aquí y su plan se activará al instante.</p>
+      <a class="btn btn-n" id="p-wa" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a>
+    </div>
+  </div>
+  <div class="pie">Despacho Iuris · Un servicio de Consultora Iuris · San Cristóbal, Venezuela</div>
+</section>
+
+<script>
+// ===== Configuración =====
+const firebaseConfig = {
+  apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
+  authDomain: "privadosayuda-f01f1.firebaseapp.com",
+  databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
+  projectId: "privadosayuda-f01f1",
+  storageBucket: "privadosayuda-f01f1.firebasestorage.app",
+  messagingSenderId: "137166482903",
+  appId: "1:137166482903:web:1221fa92f4ed9fa5902f92"
+};
+// App con nombre propio: la sesión de Gmail de Despacho Iuris no se mezcla con la del portal de clientes
+const app = firebase.apps.find(a => a.name === 'di') || firebase.initializeApp(firebaseConfig, 'di');
+const auth = app.auth();
+auth.languageCode = 'es';
+const llamar = (nombre, datos) => app.functions('us-central1').httpsCallable(nombre)(datos || {}).then(r => r.data);
+const WHATSAPP = '584247640846';
+
+const ESTADOS = ['Amazonas', 'Anzoátegui', 'Apure', 'Aragua', 'Barinas', 'Bolívar', 'Carabobo', 'Cojedes', 'Delta Amacuro', 'Distrito Capital', 'Falcón', 'Guárico', 'La Guaira', 'Lara', 'Mérida', 'Miranda', 'Monagas', 'Nueva Esparta', 'Portuguesa', 'Sucre', 'Táchira', 'Trujillo', 'Yaracuy', 'Zulia'];
+
+// ===== Planes y promociones que se muestran (el servidor aplica los límites) =====
+const PLANES_UI = [
+  { id: 'gratis', nombre: 'Gratis', precio: 0, anual: null, items: ['3 casos activos', '100 MB de documentos', 'Agenda dentro de la app', 'PDF con la marca Despacho Iuris'] },
+  { id: 'esencial', nombre: 'Esencial', precio: 5, anual: 50, items: ['Hasta 25 casos activos', '2 GB de documentos', 'Avisos al teléfono', 'PDF con su logo', 'Calculadora penal completa'] },
+  { id: 'profesional', nombre: 'Profesional', precio: 10, anual: 100, dest: 'Más elegido', items: ['Casos ilimitados', '5 GB de documentos', 'Portal para sus clientes', 'Todo lo del plan Esencial'] },
+  { id: 'despacho', nombre: 'Despacho', precio: 20, anual: 200, items: ['Hasta 5 abogados', '15 GB de documentos', 'Cada abogado ve solo sus casos', 'Pagos por abogado', 'Todo lo del plan Profesional'] }
+];
+const PROMOS = [
+  { t: '🏅 Precio fundador', d: 'Los primeros 30 despachos pagan el plan Profesional a <b>$6 al mes de por vida</b>, mientras mantengan la suscripción.' },
+  { t: '📆 Pago anual', d: 'Pague 10 meses y use 12: <b>2 meses de regalo</b> y su precio queda fijo todo el año.' },
+  { t: '🤝 Recomiende a un colega', d: 'Cuando un colega que usted recomendó paga su primer mes, <b>los dos reciben 1 mes gratis</b>.' },
+  { t: '🎓 Abogado joven', d: 'Con menos de 2 años de inscrito en el INPREABOGADO: plan Esencial a <b>$3 al mes</b> el primer año.' }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fecha = ms => ms ? new Date(ms).toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+function mostrar(id) { document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); window.scrollTo(0, 0); }
+function error(id, msg) { const e = $(id); e.textContent = msg || ''; e.classList.toggle('on', !!msg); }
+
+function pintarPlanes(dest, actual) {
+  $(dest).innerHTML = PLANES_UI.map(p => '<div class="pl' + (p.dest ? ' dest' : '') + '">' + (p.dest ? '<span class="cinta">' + esc(p.dest) + '</span>' : '') +
+    '<h3>' + esc(p.nombre) + '</h3><div class="precio">$' + p.precio + ' <small>' + (p.precio ? '/ mes' : 'para siempre') + '</small></div>' +
+    '<div class="anual">' + (p.anual ? 'o $' + p.anual + ' al año (2 meses gratis)' : '&nbsp;') + '</div>' +
+    '<ul>' + p.items.map(i => '<li>✓ ' + esc(i) + '</li>').join('') + '</ul>' +
+    (actual === p.id ? '<div class="peq" style="margin-top:auto;padding-top:10px"><b>Su plan actual</b></div>' : '') + '</div>').join('');
+}
+function pintarPromos(dest) { $(dest).innerHTML = PROMOS.map(p => '<div class="promo"><b>' + p.t + '</b><div>' + p.d + '</div></div>').join(''); }
+pintarPlanes('planes-b'); pintarPromos('promos-b');
+$('r-estado').innerHTML += ESTADOS.map(e => '<option>' + e + '</option>').join('');
+
+// Navegadores dentro de WhatsApp / Facebook / Instagram: Google bloquea el inicio de sesión
+if (/FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent)) $('aviso-webview').style.display = 'block';
+
+// Identificador del aparato (solo para detectar varias cuentas de prueba en el mismo teléfono)
+function dispositivo() {
+  try { let d = localStorage.getItem('di_disp'); if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('di_disp', d); } return d; } catch (e) { return ''; }
+}
+
+function mensajeAuth(e) {
+  const c = (e && e.code) || '';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return '';
+  if (c === 'auth/unauthorized-domain') return 'Este sitio aún no está autorizado para entrar con Google. (Administrador: agréguelo en Firebase → Authentication → Configuración → Dominios autorizados.)';
+  if (c === 'auth/operation-not-allowed') return 'El acceso con Google aún no está activado. (Administrador: actívelo en Firebase → Authentication → Método de acceso → Google.)';
+  if (c === 'auth/network-request-failed') return 'Sin conexión a internet. Revise su conexión e intente de nuevo.';
+  if (c === 'auth/web-storage-unsupported' || c === 'auth/operation-not-supported-in-this-environment') return 'Este navegador no permite iniciar sesión. Abra la página en Chrome.';
+  return 'No se pudo entrar con Google: ' + ((e && e.message) || c);
+}
+
+async function entrarGoogle() {
+  error('err-entrada', '');
+  const prov = new firebase.auth.GoogleAuthProvider();
+  prov.setCustomParameters({ prompt: 'select_account' });
+  const instalada = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  const b = $('btn-google'); b.disabled = true;
+  try {
+    if (instalada) { await auth.signInWithRedirect(prov); return; }
+    await auth.signInWithPopup(prov);
+  } catch (e) {
+    if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+      try { await auth.signInWithRedirect(prov); return; } catch (e2) { e = e2; }
+    }
+    error('err-entrada', mensajeAuth(e));
+  } finally { b.disabled = false; }
+}
+auth.getRedirectResult().catch(e => { error('err-entrada', mensajeAuth(e)); });
+
+async function salir() { try { await auth.signOut(); } catch (e) { } mostrar('s-bienvenida'); }
+
+let estado = null;
+auth.onAuthStateChanged(async u => {
+  if (!u) { mostrar('s-bienvenida'); return; }
+  mostrar('s-carga');
+  try {
+    estado = await llamar('diEstado');
+    if (estado.registrado) pintarPanel(estado);
+    else prepararRegistro(estado, u);
+  } catch (e) {
+    mostrar('s-bienvenida');
+    error('err-entrada', (e && e.message) || 'No se pudo cargar su cuenta. Intente de nuevo.');
+  }
+});
+
+function prepararRegistro(st, u) {
+  $('r-email').textContent = st.email || u.email || '';
+  if (!$('r-nombre').value) $('r-nombre').value = st.nombreGoogle || u.displayName || '';
+  mostrar('s-registro');
+}
+
+async function registrar() {
+  error('err-registro', '');
+  const datos = {
+    nombre: $('r-nombre').value.trim(), cedulaTipo: $('r-cedtipo').value, cedula: $('r-cedula').value.trim(),
+    inpre: $('r-inpre').value.trim(), telefono: $('r-tel').value.trim(), estado: $('r-estado').value,
+    ciudad: $('r-ciudad').value.trim(), despacho: $('r-despacho').value.trim(), acepta: $('r-acepta').checked, dispositivo: dispositivo()
+  };
+  // Revisión rápida en pantalla (el servidor vuelve a revisar todo)
+  if (datos.nombre.split(/\s+/).length < 2) return error('err-registro', 'Escriba su nombre y apellido completos.');
+  if (!/^\d{5,9}$/.test(datos.cedula.replace(/\D/g, ''))) return error('err-registro', 'Revise la cédula: solo números.');
+  if (!/^\d{2,7}$/.test(datos.inpre.replace(/\D/g, '').replace(/^0+/, ''))) return error('err-registro', 'Revise el número de INPREABOGADO: solo números.');
+  if (datos.telefono.replace(/\D/g, '').length < 10) return error('err-registro', 'Revise el teléfono. Ejemplo: 0414-1234567.');
+  if (!datos.estado) return error('err-registro', 'Seleccione el estado donde ejerce.');
+  if (datos.ciudad.length < 2) return error('err-registro', 'Escriba la ciudad.');
+  if (!datos.acepta) return error('err-registro', 'Debe aceptar las condiciones de uso.');
+  const b = $('btn-registrar'); b.disabled = true; b.textContent = '⏳ Activando…';
+  try {
+    estado = await llamar('diRegistrar', datos);
+    pintarPanel(estado, true);
+  } catch (e) {
+    error('err-registro', (e && e.message) || 'No se pudo completar el registro.');
+  } finally { b.disabled = false; b.textContent = 'Activar mis 30 días gratis'; }
+}
+
+function pintarPanel(st, nuevo) {
+  const t = st.titular || {}, p = st.plan || {};
+  $('p-ini').textContent = (t.nombre || '?').trim().charAt(0).toUpperCase();
+  $('p-nombre').textContent = t.nombre || '';
+  $('p-despacho').textContent = ((st.despacho && st.despacho.nombre) || '') + ' · INPRE ' + (t.inpre || '');
+  $('p-bienvenida').style.display = nuevo ? 'block' : 'none';
+  const ins = $('p-insignia');
+  ins.className = 'insig ' + (p.tipo === 'prueba' ? 'prueba' : p.tipo === 'gratis' ? 'gratis' : 'pago');
+  ins.textContent = p.nombre || '';
+  let det = '';
+  if (p.tipo === 'prueba') {
+    const pct = Math.max(0, Math.min(100, Math.round((p.diasRestantes || 0) / 30 * 100)));
+    det = '<div class="dias">' + p.diasRestantes + ' <span style="font-size:18px">' + (p.diasRestantes === 1 ? 'día' : 'días') + ' de prueba</span></div>' +
+      '<div class="prog"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="peq">Todo incluido hasta el ' + fecha(p.vence) + '. Después pasa al plan Gratis, salvo que elija un plan.</div>';
+  } else if (p.tipo === 'gratis') {
+    det = '<p>Su cuenta está en el plan <b>Gratis</b>: 3 casos activos y 100 MB de documentos. Sus demás casos se conservan para consulta.</p>';
+  } else {
+    det = '<p>Plan <b>' + esc(p.nombre) + '</b> activo hasta el <b>' + fecha(p.vence) + '</b> (' + p.diasRestantes + ' días).</p>';
+  }
+  $('p-plan-detalle').innerHTML = det;
+  const u = st.uso || {};
+  $('p-casos').textContent = (u.casos || 0) + ' / ' + (p.casos == null ? 'ilimitados' : p.casos);
+  const mb = u.mb || 0, tope = p.mb || 0;
+  $('p-mb').textContent = (mb < 1024 ? mb + ' MB' : (mb / 1024).toFixed(1) + ' GB') + ' / ' + (tope >= 1024 ? (tope / 1024) + ' GB' : tope + ' MB');
+  pintarPlanes('planes-p', p.tipo); pintarPromos('promos-p');
+  $('p-wa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola, soy ' + (t.nombre || '') + ' (INPRE ' + (t.inpre || '') + '). Quiero información para activar un plan de Despacho Iuris.');
+  mostrar('s-panel');
+}
+</script>
+</body>
+</html>
