@@ -1526,14 +1526,79 @@ exports.diAdminConfig = F.https.onCall(async (data, context) => {
   if (data.tasaCop != null) {
     const v = Math.round(parseFloat(String(data.tasaCop).replace(/\./g, '').replace(',', '.')) || 0);
     if (!(v >= 100 && v < 1e6)) throw err('invalid-argument', 'Escriba cuántos pesos colombianos vale un dólar. Ejemplo: 4100');
-    up['di/config/pago/tasaCop'] = { valor: v, fecha: fechaHoyVE(), ts: Date.now() };
+    up['di/config/pago/tasaCop'] = { valor: v, fecha: fechaHoyVE(), ts: Date.now(), fuente: 'Manual' };
   }
   if (data.tasa != null) {
     const v = redondear(parseFloat(String(data.tasa).replace(',', '.')) || 0);
     if (!(v > 0 && v < 1e7)) throw err('invalid-argument', 'Escriba la tasa BCV del día. Ejemplo: 254,35');
-    up['di/config/pago/tasa'] = { valor: v, fecha: fechaHoyVE(), ts: Date.now() };
+    up['di/config/pago/tasa'] = { valor: v, fecha: fechaHoyVE(), ts: Date.now(), fuente: 'Manual' };
   }
   if (!Object.keys(up).length) throw err('invalid-argument', 'Nada que guardar.');
   await db.ref().update(up);
   return { ok: true, config: (await val('di/config/pago')) || {} };
+});
+
+// =====================================================================
+// TASAS AUTOMÁTICAS: BCV (Bs por dólar) y TRM de Colombia (pesos por dólar)
+// Se buscan solas cada día; el administrador puede corregirlas a mano en su panel.
+// Si una fuente da un número muy distinto del anterior (más de 25 %), no se guarda y se avisa al administrador.
+// =====================================================================
+const https = require('https');
+function traer(url, inseguro) {
+  return new Promise((ok, mal) => {
+    const req = https.get(url, { timeout: 20000, rejectUnauthorized: !inseguro, headers: { 'User-Agent': 'Mozilla/5.0 (DespachoIuris)', Accept: '*/*' } }, r => {
+      if (r.statusCode !== 200) { r.resume(); return mal(new Error('HTTP ' + r.statusCode)); }
+      let s = ''; r.setEncoding('utf8'); r.on('data', c => { s += c; if (s.length > 3e6) req.destroy(); }); r.on('end', () => ok(s));
+    });
+    req.on('timeout', () => req.destroy(new Error('tiempo agotado'))); req.on('error', mal);
+  });
+}
+const numeroVE = s => parseFloat(String(s).trim().replace(/\./g, '').replace(',', '.'));
+// Lee el dólar de la página principal del BCV: <div id="dolar"> … <strong> 254,35120000 </strong>
+function leerBCV(html) {
+  const m = /id=["']dolar["'][\s\S]{0,1500}?<strong>\s*([\d.,]+)\s*<\/strong>/i.exec(html || '');
+  return m ? numeroVE(m[1]) : NaN;
+}
+async function tasaBCV() {
+  // El BCV a veces publica su certificado incompleto: solo se lee un número público, que luego se valida.
+  try { const v = leerBCV(await traer('https://www.bcv.org.ve/', true)); if (v > 0) return { valor: redondear(v), fuente: 'BCV' }; } catch (e) { console.warn('BCV', e.message); }
+  try { const j = JSON.parse(await traer('https://ve.dolarapi.com/v1/dolares/oficial')); const v = +j.promedio; if (v > 0) return { valor: redondear(v), fuente: 'DolarApi (oficial BCV)' }; } catch (e) { console.warn('dolarapi', e.message); }
+  return null;
+}
+async function tasaTRM() {
+  // Datos abiertos de Colombia (Superintendencia Financiera)
+  try {
+    const l = JSON.parse(await traer('https://www.datos.gov.co/resource/32sa-8pi3.json?$limit=1&$order=vigenciadesde%20DESC'));
+    const v = l && l[0] && parseFloat(l[0].valor);
+    if (v > 0) return { valor: Math.round(v), fuente: 'Superfinanciera (datos.gov.co)' };
+  } catch (e) { console.warn('TRM', e.message); }
+  return null;
+}
+async function actualizarTasas(forzar) {
+  const cfg = (await val('di/config/pago')) || {}, up = {}, res = {}, ahora = Date.now(), hoy = fechaHoyVE();
+  for (const [clave, buscar, nombre] of [['tasa', tasaBCV, 'BCV'], ['tasaCop', tasaTRM, 'TRM']]) {
+    if (!forzar && cfg[clave] && cfg[clave].fecha === hoy) { res[clave] = 'ya era de hoy'; continue; }   // no pisa lo que el administrador puso hoy
+    const t = await buscar();
+    if (!t) { res[clave] = 'sin respuesta'; continue; }
+    const ant = cfg[clave] && cfg[clave].valor;
+    if (ant && Math.abs(t.valor - ant) / ant > 0.25) {
+      res[clave] = 'descartada ' + t.valor;
+      await avisarAdmin('⚠️ Revise la tasa ' + nombre, 'La tasa automática dio ' + t.valor + ' y la anterior era ' + ant + '. No se cambió: revísela en el panel.', './despacho-admin.html', 'di-tasa-' + clave);
+      continue;
+    }
+    up['di/config/pago/' + clave] = { valor: t.valor, fecha: hoy, ts: ahora, fuente: t.fuente, auto: true };
+    res[clave] = t.valor;
+  }
+  if (Object.keys(up).length) await db.ref().update(up);
+  return res;
+}
+// 6:05 a. m. (y 12:05 m. por si en la mañana no respondió), hora de Venezuela
+exports.diTasasAutomaticas = F.pubsub.schedule('5 6,12 * * *').timeZone(ZONA_DI).onRun(async () => {
+  console.log('tasas', await actualizarTasas());
+  return null;
+});
+exports.diAdminActualizarTasas = F.https.onCall(async (data, context) => {
+  soloAdminDI(context);
+  const res = await actualizarTasas(true);
+  return { res, config: (await val('di/config/pago')) || {} };
 });

@@ -144,7 +144,9 @@ function pintarDatos() {
   $('contenido').innerHTML =
     '<div class="tarj"><h2>💱 Tasa BCV del día</h2><p class="peq">Con ella se calcula el monto en bolívares que ven los abogados. Actualícela cada día hábil.</p>' +
     '<label for="d-tasa">Bs por dólar</label><input id="d-tasa" inputmode="decimal" placeholder="Ej.: 254,35" value="' + (c.tasa ? String(c.tasa.valor).replace('.', ',') : '') + '">' +
-    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasa\',this)">Guardar tasa de hoy</button></div><div id="m-tasa"></div></div>' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasa\',this)">Guardar tasa de hoy</button></div><div id="m-tasa"></div>' +
+    '<p class="peq" style="margin-top:12px">🤖 La app busca sola la tasa BCV y la TRM de Colombia cada mañana.' + (c.tasa && c.tasa.fuente ? ' Última BCV: ' + esc(c.tasa.fuente) + '.' : '') + (c.tasaCop && c.tasaCop.fuente ? ' Última TRM: ' + esc(c.tasaCop.fuente) + '.' : '') + '</p>' +
+    '<div class="btns"><button class="btn btn-l" onclick="buscarTasas(this)">🔄 Buscar las tasas ahora</button></div><div id="m-auto"></div></div>' +
     '<div class="tarj"><h2>📱 Pago móvil</h2><label>Banco</label><select id="pm-banco">' + opts(pm.banco || 'Banco de Venezuela') + '</select>' +
     '<label>Titular</label><input id="pm-titular" value="' + esc(pm.titular || '') + '"><div class="fila2"><div><label>Cédula o RIF</label><input id="pm-cedula" value="' + esc(pm.cedula || '') + '"></div><div><label>Teléfono</label><input id="pm-tel" type="tel" value="' + esc(pm.telefono || '') + '"></div></div>' +
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'pagoMovil\',this)">Guardar pago móvil</button></div><div id="m-pagoMovil"></div></div>' +
@@ -160,6 +162,15 @@ function pintarDatos() {
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'breb\',this)">Guardar Bre-B</button></div><div id="m-breb"></div>' +
     '<label for="d-cop">Pesos colombianos por dólar' + (c.tasaCop ? ' (actual: ' + fmtCop(c.tasaCop.valor) + ', ' + fechaD(c.tasaCop.fecha) + ')' : '') + '</label><input id="d-cop" inputmode="numeric" placeholder="Ej.: 4100" value="' + (c.tasaCop ? c.tasaCop.valor : '') + '">' +
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasaCop\',this)">Guardar tasa en pesos</button></div><div id="m-tasaCop"></div></div>';
+}
+async function buscarTasas(b) {
+  b.disabled = true; b.textContent = '⏳ Buscando…';
+  try {
+    const r = await llamar('diAdminActualizarTasas', {});
+    const t = v => typeof v === 'number' ? v.toLocaleString('es-VE') : (v === 'sin respuesta' ? 'no respondió (escríbala a mano)' : String(v));
+    await cargar();
+    $('m-auto').innerHTML = '<div class="ok-msg">BCV: ' + esc(t(r.res.tasa)) + ' · TRM: ' + esc(t(r.res.tasaCop)) + '</div>';
+  } catch (e) { $('m-auto').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; b.disabled = false; b.textContent = '🔄 Buscar las tasas ahora'; }
 }
 async function guardar(que, b) {
   const v = id => $(id).value.trim();
