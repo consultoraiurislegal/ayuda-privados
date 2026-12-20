@@ -1,5 +1,6 @@
 {
   "database": { "rules": "seguridad/reglas-database.json" },
+  "storage": { "rules": "seguridad/reglas-storage.rules" },
   "hosting": {
     "site": "consultoraiuris",
     "public": ".",

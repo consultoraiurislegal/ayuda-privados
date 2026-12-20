@@ -1,0 +1,26 @@
+rules_version = '2';
+// Reglas de los archivos (Storage) — Consultora Iuris
+// - El administrador puede todo.
+// - Los abogados pueden subir y ver archivos en documentos_clientes (no borrar).
+// - Los clientes ven sus documentos por el enlace que guarda el portal (no necesitan permiso aquí).
+// - Máximo 25 MB por archivo; no se permiten páginas web ni programas.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function rol() { return request.auth != null && ('rol' in request.auth.token) ? request.auth.token.rol : ''; }
+    function esAdmin() { return rol() == 'admin'; }
+    function esEquipo() { return rol() == 'admin' || rol() == 'abogado'; }
+    function archivoPermitido() {
+      return request.resource.size <= 25 * 1024 * 1024
+        && !request.resource.contentType.matches('(?i)(text/html.*|application/xhtml.*|.*javascript.*|.*ecmascript.*|image/svg.*|text/xml.*|application/xml.*|application/x-msdownload.*|application/x-sh.*|.*php.*)');
+    }
+
+    match /{todo=**} {
+      allow read, write: if esAdmin();
+    }
+    match /documentos_clientes/{archivo} {
+      allow read: if esEquipo();
+      allow create: if esEquipo() && resource == null && archivoPermitido();
+      allow delete: if esAdmin();
+    }
+  }
+}
