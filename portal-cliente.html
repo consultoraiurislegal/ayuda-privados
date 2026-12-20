@@ -265,6 +265,35 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 /* ===================== AGENDA DEL DESPACHO ===================== */
 #btn-tab-agenda{display:none;background:#e8f5e9;color:#1b5e20}
 #btn-tab-miscasos{display:none;background:#e3f2fd;color:#0d47a1}
+/* PDF del caso y membrete */
+#btn-pdf-caso{display:none;background:#fff;color:var(--primary);border:1px solid #9fa8da;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;width:100%;margin:0 0 12px}
+#pdfc-modal{position:fixed;inset:0;z-index:60;background:rgba(15,27,61,.55);display:none;align-items:flex-end;justify-content:center}
+#pdfc-modal.on{display:flex}
+#pdfc-modal .caja{background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px 20px}
+@media (min-width:600px){#pdfc-modal{align-items:center}#pdfc-modal .caja{border-radius:16px}}
+#pdfc-modal h4{margin:0 0 4px;color:var(--primary)}
+.pdfc-op{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e0e6ef;border-radius:10px;margin:6px 0;cursor:pointer}
+.pdfc-op input{width:20px;height:20px;flex:none}
+.pdfc-op small{display:block;color:#78909c}
+.pdfc-acc{display:flex;gap:8px;margin-top:12px}.pdfc-acc button{flex:1;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer}
+.pdfc-gen{background:var(--primary);color:#fff}.pdfc-can{background:#eceff1;color:#37474f}
+.mbr-vista{display:flex;align-items:center;gap:12px;border:1px dashed #b0bec5;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.mbr-vista img{max-height:56px;max-width:120px}
+/* Hoja del PDF */
+.pdf-hoja{width:700px;box-sizing:border-box;background:#fff;color:#222;font:13px/1.45 Arial,Helvetica,sans-serif;padding:6px 10px}
+.pdf-hoja .pm-cab{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1a237e;padding-bottom:10px;margin-bottom:14px}
+.pdf-hoja .pm-cab img{max-height:64px;max-width:150px}
+.pdf-hoja .pm-cab b{display:block;font-size:17px;color:#1a237e}
+.pdf-hoja .pm-cab small{color:#555}
+.pdf-hoja .pm-tit{font-size:15px;color:#1a237e;margin:0 0 2px}
+.pdf-hoja .pm-sub{color:#666;margin:0 0 12px;font-size:12px}
+.pdf-hoja .pm-sec{margin:0 0 14px;page-break-inside:auto}
+.pdf-hoja .pm-sec>h5{font-size:14px;color:#fff;background:#1a237e;padding:5px 9px;border-radius:4px;margin:0 0 8px;page-break-after:avoid}
+.pdf-hoja .pm-pie{border-top:1px solid #ccc;margin-top:16px;padding-top:6px;font-size:10.5px;color:#777;text-align:center}
+.pdf-hoja button,.pdf-hoja .pr-acc,.pdf-hoja .pr-nueva,.pdf-hoja .ex-chips,.pdf-hoja .pr-form,.pdf-hoja input,.pdf-hoja select,.pdf-hoja textarea,.pdf-hoja .pres-admin,.pdf-hoja .ex-nota{display:none!important}
+.pdf-hoja details>summary{list-style:none}.pdf-hoja details>summary::-webkit-details-marker{display:none}
+.pdf-hoja .info-bloque,.pdf-hoja article,.pdf-hoja .pr-card,.pdf-hoja .pm-notas>div,.pdf-hoja .ex-card{page-break-inside:avoid}
+.pdf-hoja *{max-height:none!important;overflow:visible!important;box-shadow:none!important}
 /* Abogados del caso y su pago (formulario del administrador) */
 .eqc{background:#f1f8e9;border:1px solid #c5e1a5;border-radius:10px;padding:10px;margin:0 0 12px}
 .eqc h6{margin:0 0 4px;color:#33691e;font-size:.9em}
@@ -788,11 +817,20 @@ function leerFecha(t) {
         <!-- PESTAÑA 1: INFORMACIÓN GENERAL -->
         <div id="tab-info" class="tab-content active">
             <h4 style="color:var(--primary); margin-top:0;">📋 Información General del Caso</h4>
+            <button type="button" id="btn-pdf-caso" onclick="pdfcAbrir()">🖨️ Generar PDF del caso (elija qué incluir)</button>
             <div id="ex-info"></div>
             <div id="contenido-info-general">
                 <p style="color:#777;">Cargando información del expediente...</p>
             </div>
         </div>
+
+        <div id="pdfc-modal" onclick="if(event.target===this)pdfcCerrar()"><div class="caja">
+            <h4>🖨️ PDF del caso</h4>
+            <p style="margin:0 0 8px; font-size:.85em; color:#607d8b;">Marque lo que quiere incluir. Solo aparecen las secciones que tienen información.</p>
+            <div style="display:flex; gap:8px; font-size:.82em; margin-bottom:4px;"><a href="#" onclick="pdfcMarcar(true);return false">Marcar todo</a> · <a href="#" onclick="pdfcMarcar(false);return false">Ninguno</a></div>
+            <div id="pdfc-lista"></div>
+            <div class="pdfc-acc"><button type="button" class="pdfc-can" onclick="pdfcCerrar()">Cancelar</button><button type="button" class="pdfc-gen" id="pdfc-gen" onclick="pdfcGenerar()">📥 Generar PDF</button></div>
+        </div></div>
 
         <!-- PESTAÑA 2: CÓMPUTOS Y LAPSOS -->
         <div id="tab-computos" class="tab-content">
@@ -1111,6 +1149,22 @@ function leerFecha(t) {
 
             <button id="btn-guardar-expediente" onclick="guardarExpedienteCompleto()" class="btn-admin-guardar" style="background: var(--accent); color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.05em;">💾 GUARDAR / ACTUALIZAR EXPEDIENTE EN BASE DE DATOS</button>
             
+            <div class="seccion-form" id="bloque-membrete" style="margin-top:20px;">
+                <h5>🏷️ Membrete de los PDF (logo y datos del despacho)</h5>
+                <p style="font-size:0.8em; color:#666; margin-top:0;">Aparece arriba de todos los PDF que generan usted, sus abogados y sus clientes.</p>
+                <label style="font-size:0.85em; font-weight:bold;">Logo (PNG o JPG; se ajusta solo):</label>
+                <input type="file" id="mbr-logo" accept="image/png,image/jpeg,image/webp" class="input-field" onchange="mbrLogoElegido(this)">
+                <label style="font-size:0.85em; font-weight:bold;">Nombre del despacho:</label>
+                <input type="text" id="mbr-nombre" class="input-field" maxlength="80" placeholder="Ej: Consultora Iuris">
+                <label style="font-size:0.85em; font-weight:bold;">Datos bajo el nombre (dirección, teléfono, correo):</label>
+                <input type="text" id="mbr-linea" class="input-field" maxlength="160" placeholder="Ej: San Cristóbal, Táchira · 0424-7640846 · correo@ejemplo.com">
+                <div class="mbr-vista" id="mbr-vista"></div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-secundario" style="flex:1" onclick="mbrGuardar()">💾 Guardar membrete</button>
+                    <button type="button" class="btn-secundario" style="flex:0 0 auto" onclick="mbrQuitarLogo()">Quitar logo</button>
+                </div>
+            </div>
+
             <div class="seccion-form" style="background:#f3f6ff; margin-top:20px;">
                 <h5>🩺 Revisar permisos de Firebase</h5>
                 <p style="font-size:0.8em; color:#666; margin-top:0;">Prueba si el portal puede leer y guardar en cada ruta de la base de datos y en Storage. Los datos de prueba se borran al terminar.</p>
@@ -3038,6 +3092,140 @@ function prepararEdicionNota(idCaso, keyNota, textoUrlEncoded) {
     }
 }
 
+/* ===================== MEMBRETE Y PDF DEL CASO ===================== */
+let membrete = { nombre: 'Consultora Iuris', linea: '', logo: '' }, mbrNuevoLogo = null;
+function mbrCargar() {
+    try {
+        db.ref('config_iuris/membrete').on('value', s => {
+            const v = s.val() || {};
+            membrete = { nombre: v.nombre || 'Consultora Iuris', linea: v.linea || '', logo: v.logo || '' };
+            const n = document.getElementById('mbr-nombre'), l = document.getElementById('mbr-linea');
+            if (n && document.activeElement !== n) n.value = membrete.nombre;
+            if (l && document.activeElement !== l) l.value = membrete.linea;
+            mbrNuevoLogo = null; mbrVista();
+        }, () => { });
+    } catch (e) { }
+}
+function mbrCabHtml(m) {
+    m = m || membrete;
+    return '<div class="pm-cab">' + (m.logo ? '<img src="' + esc(m.logo) + '" alt="">' : '') + '<div><b>' + esc(m.nombre || '') + '</b>' + (m.linea ? '<small>' + esc(m.linea) + '</small>' : '') + '</div></div>';
+}
+function mbrVista() {
+    const v = document.getElementById('mbr-vista'); if (!v) return;
+    const m = { nombre: (document.getElementById('mbr-nombre') || {}).value || membrete.nombre, linea: (document.getElementById('mbr-linea') || {}).value || '', logo: mbrNuevoLogo !== null ? mbrNuevoLogo : membrete.logo };
+    v.innerHTML = (m.logo ? '<img src="' + esc(m.logo) + '" alt="">' : '<span style="color:#90a4ae;font-size:.85em">Sin logo</span>') + '<div><b style="color:#1a237e">' + esc(m.nombre) + '</b><br><small style="color:#607d8b">' + esc(m.linea) + '</small></div>';
+}
+// El logo se reduce a 360 px y se guarda dentro de la base de datos: así siempre sale en el PDF
+function mbrLogoElegido(inp) {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    if (f.size > 8 * 1024 * 1024) { alert('La imagen es muy grande (máximo 8 MB).'); inp.value = ''; return; }
+    const r = new FileReader();
+    r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+            const k = Math.min(1, 360 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            mbrNuevoLogo = c.toDataURL('image/png');
+            if (mbrNuevoLogo.length > 400000) mbrNuevoLogo = c.toDataURL('image/jpeg', .85);
+            mbrVista();
+        };
+        img.onerror = () => alert('No se pudo leer la imagen.');
+        img.src = r.result;
+    };
+    r.readAsDataURL(f);
+}
+function mbrQuitarLogo() { mbrNuevoLogo = ''; const i = document.getElementById('mbr-logo'); if (i) i.value = ''; mbrVista(); }
+function mbrGuardar() {
+    const datos = { nombre: document.getElementById('mbr-nombre').value.trim() || 'Consultora Iuris', linea: document.getElementById('mbr-linea').value.trim(), logo: mbrNuevoLogo !== null ? mbrNuevoLogo : membrete.logo, actualizado: Date.now() };
+    db.ref('config_iuris/membrete').set(datos).then(() => avisoRapido('✅ Membrete guardado'), e => alert('No se pudo guardar: ' + e.message));
+}
+document.addEventListener('input', e => { if (e.target && (e.target.id === 'mbr-nombre' || e.target.id === 'mbr-linea')) mbrVista(); });
+mbrCargar();
+
+// Secciones que se pueden imprimir (solo se ofrecen las que tienen información)
+const PDFC_SECC = [
+    ['info', '📋 Datos del cliente y del expediente', () => pdfcClonar('contenido-info-general')],
+    ['linea', '🧭 Línea de tiempo del caso', () => typeof htmlLineaTiempo === 'function' ? htmlLineaTiempo() : ''],
+    ['audiencias', '⚖️ Audiencias', () => htmlSeccion('audiencias')],
+    ['actividades', '🛠️ Actividades', () => htmlSeccion('actividades')],
+    ['computos', '🧮 Cómputos de pena', () => pdfcClonar('contenido-computos')],
+    ['lapsos', '⏳ Lapsos procesales', () => htmlSeccion('lapsos')],
+    ['plazos', '📆 Plazos', () => htmlSeccion('plazos')],
+    ['notificaciones', '📨 Notificaciones', () => htmlSeccion('notificaciones')],
+    ['incidencias', '⚠️ Incidencias', () => htmlSeccion('incidencias')],
+    ['medidas', '🔒 Medidas', () => htmlSeccion('medidas')],
+    ['pruebas', '🔎 Pruebas', () => pdfcClonar('panel-pruebas')],
+    ['requisitos', '📋 Requisitos', () => htmlSeccion('requisitos')],
+    ['documentos', '📄 Documentos', () => htmlSeccion('documentos')],
+    ['bienes', '🏠 Bienes', () => htmlSeccion('bienes')],
+    ['honorarios', '💳 Honorarios y pagos', () => htmlSeccion('honorarios')],
+    ['notas', '📝 Notas de seguimiento', () => pdfcClonar('contenedor-historial-notas')]
+];
+function pdfcClonar(id) { const e = document.getElementById(id); return e ? e.innerHTML : ''; }
+function pdfcTexto(h) { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('button,script,style,input,select,textarea').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); }
+function pdfcCuenta(key) {
+    try { const l = getLista(key) || []; return (exState.esAdmin ? l : l.filter(it => it && it.visible !== false)).filter(Boolean).length; } catch (e) { return -1; }
+}
+const PDFC_LISTAS = ['audiencias', 'actividades', 'lapsos', 'plazos', 'notificaciones', 'incidencias', 'medidas', 'requisitos', 'documentos', 'bienes', 'honorarios'];
+function pdfcContenido(sec) {
+    if (PDFC_LISTAS.includes(sec[0]) && pdfcCuenta(sec[0]) === 0) return '';
+    let h = '';
+    try { h = sec[2]() || ''; } catch (e) { h = ''; }
+    const t = pdfcTexto(h);
+    if (!t || t.length < 8 || /^(Cargando|No hay |Seleccione|Sin registros|Todavía no hay)/i.test(t)) return '';
+    return h;
+}
+let pdfcCache = {};
+function pdfcAbrir() {
+    if (!exState.usuario) { alert('Primero cargue un cliente.'); return; }
+    pdfcCache = {};
+    const lista = PDFC_SECC.filter(s => (pdfcCache[s[0]] = pdfcContenido(s)));
+    const box = document.getElementById('pdfc-lista');
+    box.innerHTML = lista.length ? lista.map(s => '<label class="pdfc-op"><input type="checkbox" value="' + s[0] + '" checked><span>' + s[1] + '</span></label>').join('')
+        : '<p style="color:#78909c">Este caso todavía no tiene información para imprimir.</p>';
+    document.getElementById('pdfc-modal').classList.add('on');
+}
+function pdfcCerrar() { document.getElementById('pdfc-modal').classList.remove('on'); }
+function pdfcMarcar(v) { document.querySelectorAll('#pdfc-lista input').forEach(i => { i.checked = v; }); }
+function pdfcLimpiar(hoja) {
+    hoja.querySelectorAll('details').forEach(d => { d.open = true; });
+    hoja.querySelectorAll('[onclick]').forEach(e => e.removeAttribute('onclick'));
+    hoja.querySelectorAll('button, .pr-acc, .pr-nueva, .pr-form, input, select, textarea, script').forEach(e => e.remove());
+}
+async function pdfcGenerar() {
+    const elegidas = [...document.querySelectorAll('#pdfc-lista input:checked')].map(i => i.value);
+    if (!elegidas.length) { alert('Marque al menos una sección.'); return; }
+    const d = exState.datos || {}, nombre = d.nombreCliente || exState.usuario;
+    const hoja = document.createElement('div'); hoja.className = 'pdf-hoja';
+    const hoy = new Date().toLocaleDateString('es-VE', { day: '2-digit', month: 'long', year: 'numeric' });
+    const exps = (Array.isArray(d.expedientes) ? d.expedientes : Object.values(d.expedientes || {})).filter(Boolean).map(e => e.numExpediente).filter(Boolean);
+    hoja.innerHTML = mbrCabHtml() + '<h3 class="pm-tit">Informe del caso: ' + esc(nombre) + '</h3>' +
+        '<p class="pm-sub">' + (d.cedulaCliente ? 'C.I. ' + esc(d.cedulaCliente) + ' · ' : '') + (exps.length ? 'Expediente ' + exps.map(esc).join(', ') + ' · ' : '') + 'Emitido el ' + esc(hoy) + '</p>' +
+        PDFC_SECC.filter(s => elegidas.includes(s[0])).map(s => '<div class="pm-sec"><h5>' + s[1] + '</h5><div class="pm-' + s[0] + '">' + (pdfcCache[s[0]] || '') + '</div></div>').join('') +
+        '<div class="pm-pie">' + esc(membrete.nombre || '') + ' · Documento confidencial, protegido por el secreto profesional.</div>';
+    pdfcLimpiar(hoja);
+    const btn = document.getElementById('pdfc-gen'), t0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Generando…';
+    const nom = 'Caso_' + String(nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '_' + new Date().toISOString().slice(0, 10) + '.pdf';
+    const zona = document.createElement('div');
+    zona.style.cssText = 'position:absolute;left:0;top:0;width:700px;z-index:-1;background:#fff';
+    zona.appendChild(hoja); document.body.appendChild(zona);
+    const y0 = window.scrollY; window.scrollTo(0, 0);
+    try {
+        await html2pdf().from(hoja).set({ margin: [10, 10, 12, 10], filename: nom, image: { type: 'jpeg', quality: .95 },
+            html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 700 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css'], avoid: ['.info-bloque', 'article', '.pm-cab', '.pm-sec>h5', '.pr-card', '.pm-notas>div', '.ex-card', '.ag-item', 'li'] } })
+            .toPdf().get('pdf').then(pdf => {   // quita una página final en blanco si quedara
+                const n = pdf.internal.getNumberOfPages();
+                if (n > 1 && hoja.scrollHeight * 0.2646 * 0.98 < (n - 1) * 275) pdf.deletePage(n);
+            }).save();
+        pdfcCerrar();
+    } catch (e) { alert('No se pudo generar el PDF: ' + ((e && e.message) || e)); }
+    zona.remove(); window.scrollTo(0, y0);
+    btn.disabled = false; btn.textContent = t0;
+}
+function pdfcMostrarBoton() { const b = document.getElementById('btn-pdf-caso'); if (b) b.style.display = exState.usuario && exState.usuario !== ADMIN_TEMPORAL_USER ? 'block' : 'none'; }
+
 function descargarTab2PDF() {
     const elemento = document.getElementById('contenido-computos');
 
@@ -3064,7 +3252,11 @@ function descargarTab2PDF() {
     };
 
     document.body.classList.add('imprimiendo');
-    html2pdf().from(document.getElementById('pdf-computos')).set(opciones).save().then(() => {
+    const cabPdf = document.createElement('div'); cabPdf.className = 'pdf-hoja'; cabPdf.style.cssText = 'width:auto;padding:0';
+    cabPdf.innerHTML = mbrCabHtml();
+    const zonaPdf = document.getElementById('pdf-computos'); zonaPdf.insertBefore(cabPdf, zonaPdf.firstChild);
+    html2pdf().from(zonaPdf).set(opciones).save().then(() => {
+        cabPdf.remove();
         document.body.classList.remove('imprimiendo');
         // Restaurar los estilos originales de los bloques tras la descarga
         bloques.forEach(bloque => {
@@ -4919,6 +5111,7 @@ function getFicha(key) {
 /* ---------- Arranque y carga de la configuración global ---------- */
 function renderizarExtras(d, esAdmin, usuario) {
     exState = { usuario: usuario || (d && d.usuario) || '', datos: d || {}, esAdmin: !!esAdmin };
+    try { pdfcMostrarBoton(); } catch (e) { }
     exEdit = null;
     try { pushAdminRender(); } catch (e) { }
     try { bjAdminCargar(); } catch (e) { }
