@@ -578,6 +578,12 @@ function iniciarPanel(nuevo) {
   pintarAvisos();
   mostrar('s-panel');
   cambiarCtx(inicial);
+  // Desde el despacho: botones "Mejorar mi plan" y "Agregar abogados" (despacho.html?ver=plan|equipo)
+  try {
+    const q = new URLSearchParams(location.search), ver = q.get('ver');
+    if (ver && document.querySelector('#p-tabs button[data-v="' + ver + '"]')) tab(ver);
+    if (ver) { q.delete('ver'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }
+  } catch (e) { }
 }
 
 function pintarAvisos() {

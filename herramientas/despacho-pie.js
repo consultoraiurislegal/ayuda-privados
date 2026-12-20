@@ -42,6 +42,7 @@ async function diEntrar(user) {
         try { _mbrIniciado = true; mbrCargar(); } catch (e) { }
         diBarra();
         const c = document.getElementById('di-cargando'); if (c) c.remove();
+        diDespuesDeEntrar();
         return;
     }
     _sesionIniciada = true;
@@ -54,6 +55,7 @@ async function diEntrar(user) {
     try { _mbrIniciado = true; mbrCargar(); } catch (e) { }
     diBarra();
     const c = document.getElementById('di-cargando'); if (c) c.remove();
+    diDespuesDeEntrar();
 }
 
 // ===== Cliente o familiar: ve SU expediente con la vista de cliente del portal =====
@@ -85,6 +87,7 @@ async function diEntrarCliente(user, did, caso) {
     diBarra();
     document.getElementById('subtitulo-rol').innerText = (s.relacion === 'familiar' ? 'Expediente de ' + (datos.nombreCliente || caso) + ' · usted lo ve como familiar' : (datos.nombreCliente || s.miNombre || ''));
     const c = document.getElementById('di-cargando'); if (c) c.remove();
+    diDespuesDeEntrar();
 }
 
 // ===== Acceso de clientes y familiares con Gmail (en el formulario del director) =====
@@ -187,6 +190,7 @@ function diBarra() {
         if (!a) { a = document.createElement('div'); a.id = 'di-aviso-limite'; a.className = 'di-limite'; sp.insertBefore(a, sp.firstChild); }
         a.innerHTML = DI.rol !== 'director' ? 'El despacho tiene <b>' + DI.uso + ' casos activos</b> y su plan permite <b>' + p.casos + '</b>. Por ahora los casos quedan <b>solo para consulta</b> hasta que el director archive casos o elija un plan.' : 'Tiene <b>' + DI.uso + ' casos activos</b> y el plan ' + diEsc(p.nombre) + ' permite <b>' + p.casos + '</b>. Sus casos quedan <b>solo para consulta</b>: archive los terminados (Condición → Archivado) o <a href="despacho.html">elija un plan</a>.';
     } else if (a) a.remove();
+    diAccionesBarra();
 }
 
 // Antes de crear un caso nuevo se revisa el cupo del plan (el servidor también lo impide)
@@ -209,4 +213,216 @@ async function diPuedeGuardar(usuario) {
         if (!existe && !DI.puedeCrear) { alert('Su plan ' + DI.plan.nombre + ' permite ' + DI.plan.casos + ' casos activos y ya los tiene. Archive un caso terminado o elija un plan para agregar más.'); return false; }
         return true;
     } catch (e) { alert('No se pudo verificar su plan: ' + ((e && e.message) || e)); return false; }
+}
+
+// =====================================================================
+// Ajustes de pantalla para los despachos (solo Despacho Iuris)
+// =====================================================================
+document.head.insertAdjacentHTML('beforeend', '<style>' +
+    '#di-barra .di-acc{display:flex;gap:6px;flex-wrap:wrap;width:100%}' +
+    '#di-barra .di-acc a,#di-barra .di-acc button{flex:1 1 auto;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;font-family:inherit}' +
+    '#di-barra .di-acc .di-mejorar{background:#d9b877;color:#0f1b3d;border-color:#d9b877}' +
+    '.expediente-card .di-exp-cab{display:flex;align-items:center;gap:8px;cursor:pointer;margin:-4px -4px 10px;padding:10px 12px;background:#eef1fb;border-radius:8px;font-weight:700;color:#1a237e;user-select:none}' +
+    '.expediente-card .di-exp-cab span{flex:1}.expediente-card .di-exp-cab i{font-style:normal;transition:transform .2s}' +
+    '.expediente-card.di-cerrada > :not(.di-exp-cab){display:none!important}.expediente-card.di-cerrada .di-exp-cab{margin-bottom:-4px}.expediente-card.di-cerrada .di-exp-cab i{transform:rotate(-90deg)}' +
+    '.di-exp-mas{display:block;width:100%;margin-top:10px;padding:12px!important;font-weight:bold}' +
+    '#di-nota-seg{margin:0 0 14px}#di-nota-seg h6{font-size:1.05em!important;margin-bottom:6px!important}#di-nota-seg .di-nota-para{font-size:.85em;color:#555;margin:-4px 0 8px}' +
+    '#di-tour-hueco{position:fixed;z-index:100000;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,15,35,.62);pointer-events:none;transition:all .25s}' +
+    '#di-tour-globo{position:fixed;z-index:100001;left:12px;right:12px;max-width:420px;margin:0 auto;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:system-ui,sans-serif;color:#1d2433}' +
+    '#di-tour-globo .t{display:flex;gap:10px;align-items:flex-start}#di-tour-globo .m{font-size:34px;line-height:1}#di-tour-globo .tt{display:block;font-size:16px;margin-bottom:4px}#di-tour-globo p{margin:0;font-size:14.5px;line-height:1.45}' +
+    '#di-tour-globo .b{display:flex;gap:8px;align-items:center;margin-top:12px}#di-tour-globo .b span{flex:1;font-size:12px;color:#888}' +
+    '#di-tour-globo button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer}#di-tour-globo .sig{background:#1a237e;color:#fff}#di-tour-globo .sal{background:#f1f1f1;color:#555}' +
+    '#di-ayuda{position:fixed;inset:0;z-index:100002;background:rgba(10,15,35,.55);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif}' +
+    '#di-ayuda .c{background:#fff;width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;color:#1d2433}' +
+    '#di-ayuda h3{margin:0 0 4px;font-size:19px}#di-ayuda .sub{color:#666;font-size:14px;margin:0 0 12px}#di-ayuda ol,#di-ayuda ul{padding-left:20px;margin:6px 0 12px}#di-ayuda li{margin:6px 0;font-size:15px;line-height:1.45}' +
+    '#di-ayuda .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px}#di-ayuda .tabs button{flex:none;border:1px solid #ddd;background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:600}#di-ayuda .tabs button.on{background:#1a237e;color:#fff;border-color:#1a237e}' +
+    '#di-ayuda .pie{display:flex;gap:8px;margin-top:8px}#di-ayuda .pie button{flex:1;border:0;border-radius:10px;padding:12px;font-weight:700;font-size:15px}#di-ayuda .ok{background:#1a237e;color:#fff}#di-ayuda .rec{background:#fff4d6;color:#7a5a1c}' +
+    '</style>');
+
+// Acciones rápidas arriba (plan, abogados, membrete, ayuda)
+function diAccionesBarra() {
+    const b = document.getElementById('di-barra'); if (!b || !DI) return;
+    let a = b.querySelector('.di-acc');
+    if (!a) { a = document.createElement('div'); a.className = 'di-acc'; b.appendChild(a); }
+    const p = DI.plan || {};
+    let h = '';
+    if (DI.rol === 'director') {
+        h += p.tipo === 'despacho' ? '<a href="despacho.html?ver=plan">⭐ Mi plan</a>' : '<a class="di-mejorar" href="despacho.html?ver=plan">⭐ Mejorar mi plan</a>';
+        h += '<a href="despacho.html?ver=equipo">👥 Agregar abogados</a>';
+        h += '<button type="button" onclick="diIrMembrete()">🏷️ Membrete y logo</button>';
+    }
+    h += '<button type="button" onclick="diAyudaAbrir()">❓ Ayuda</button>';
+    a.innerHTML = h;
+}
+function diIrMembrete() {
+    const bt = document.getElementById('btn-tab-admin'); if (bt) bt.click();
+    const m = document.getElementById('bloque-membrete');
+    if (m) { if (m.tagName === 'DETAILS') m.open = true; setTimeout(() => m.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
+}
+
+// Reacomoda la pestaña Admin del director
+function diAjustarAdmin() {
+    const adm = document.getElementById('tab-admin'); if (!adm) return;
+    const ocultar = el => { if (el) { el.style.display = 'none'; el.setAttribute('data-di-oculto', ''); } };
+    // Fuera: revisión técnica de Firebase y la lista de cuentas (no le sirven al abogado)
+    const diag = document.getElementById('btn-diag-fb'); if (diag) ocultar(diag.closest('details, .seccion-form'));
+    const lc = document.getElementById('lista-cuentas-admin'); if (lc) ocultar(lc.parentElement);
+    // Membrete y logo: arriba de todo
+    const mbr = document.getElementById('bloque-membrete');
+    if (mbr) { mbr.style.marginTop = '0'; const intro = adm.querySelector(':scope > p'); (intro || adm.firstElementChild).after(mbr); }
+    // La nota con foto o archivo pasa a la pestaña Seguimiento (es lo que el cliente ve ahí)
+    const inp = document.getElementById('input-imagen-unica'), seg = document.getElementById('tab-monitoreo');
+    if (inp && seg && !document.getElementById('di-nota-seg')) {
+        const caja = inp.parentElement; caja.id = 'di-nota-seg'; caja.style.marginTop = '0';
+        const t = caja.querySelector('h6'); if (t) t.textContent = '📝 Agregar nota o documento al seguimiento';
+        const para = document.createElement('div'); para.className = 'di-nota-para'; para.id = 'di-nota-para';
+        if (t) t.after(para); else caja.prepend(para);
+        const bt = document.getElementById('btn-guardar-imagen-nota'); if (bt) bt.textContent = '💾 Guardar nota (la verá el cliente)';
+        const ref = document.getElementById('ex-seg-bottom') || seg.querySelector('#ex-seg-top');
+        if (ref) ref.after(caja); else seg.appendChild(caja);
+        const bs = document.getElementById('btn-tab-monitoreo'); if (bs) bs.addEventListener('click', diNotaPara);
+        diNotaPara();
+    }
+    // Expedientes: cada uno se abre y se cierra con un toque; "Agregar" también al final
+    const cont = document.getElementById('contenedor-expedientes-dinamicos');
+    if (cont && !document.getElementById('di-exp-mas')) {
+        const mas = document.createElement('button'); mas.type = 'button'; mas.id = 'di-exp-mas'; mas.className = 'btn-secundario di-exp-mas';
+        mas.textContent = '➕ Agregar otro expediente'; mas.onclick = () => agregarCampoExpediente();
+        cont.after(mas);
+        cont.querySelectorAll('.expediente-card').forEach(c => diExpPreparar(c, false));
+        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains('expediente-card')) diExpPreparar(n, diExpAbrirNuevo); }))).observe(cont, { childList: true });
+    }
+}
+function diNotaPara() {
+    const el = document.getElementById('di-nota-para'); if (!el) return;
+    const n = ((document.getElementById('adm-nombre-cliente') || {}).value || '').trim();
+    el.innerHTML = n ? 'Se guarda en el caso de <b>' + diEsc(n) + '</b>. El cliente la verá aquí, en su seguimiento.' : '⚠️ Primero busque y cargue un cliente arriba (🔎 Buscar o 📋 Todos).';
+}
+let diExpAbrirNuevo = false;
+if (typeof agregarCampoExpediente === 'function') {
+    const origExp = agregarCampoExpediente;
+    window.agregarCampoExpediente = agregarCampoExpediente = function (datos) {
+        diExpAbrirNuevo = !datos || !Object.keys(datos).length;   // uno nuevo se abre; los que se cargan quedan cerrados
+        try { return origExp.apply(this, arguments); } finally { setTimeout(() => { diExpAbrirNuevo = false; }, 0); }
+    };
+}
+function diExpTitulo(card) {
+    const v = s => ((card.querySelector(s) || {}).value || '').trim();
+    const mat = v('.exp-materia') || 'Expediente', num = v('.exp-num');
+    const i = Array.from(card.parentElement ? card.parentElement.children : []).indexOf(card) + 1;
+    return '#' + (i || 1) + ' · ' + mat + (num ? ' · Exp. ' + num : ' · sin número');
+}
+function diExpPreparar(card, abierto) {
+    if (card.querySelector(':scope > .di-exp-cab')) return;
+    const cab = document.createElement('div'); cab.className = 'di-exp-cab';
+    cab.innerHTML = '<span></span><i>▾</i>';
+    const pintar = () => { cab.querySelector('span').textContent = '⚖️ ' + diExpTitulo(card); };
+    cab.onclick = () => { card.classList.toggle('di-cerrada'); pintar(); };
+    card.prepend(cab); pintar();
+    card.addEventListener('input', pintar); card.addEventListener('change', pintar);
+    if (abierto) { card.classList.remove('di-cerrada'); setTimeout(() => cab.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+    else card.classList.add('di-cerrada');
+}
+
+// =====================================================================
+// Ayuda: recorrido con globitos la primera vez + manual de cada pestaña
+// =====================================================================
+const DI_MANUAL = {
+    'tab-admin': ['🛠️ Admin: crear y editar casos', 'Aquí carga todo lo del caso. Cada sección se abre tocando su título.', [
+        'Para un caso nuevo toque <b>➕ Nuevo</b> arriba. Para editar uno, búsquelo con <b>🔎</b> o toque <b>📋 Todos</b>.',
+        '<b>1. Credenciales</b>: el usuario o cédula identifica el caso (no se puede repetir).',
+        '<b>2. Datos del cliente</b>: condición (activo, prospecto o archivado), abogado responsable, nombre, cédula, teléfono.',
+        '<b>3. Apoyo familiar</b>: el familiar de contacto.',
+        '<b>4. Expedientes</b>: toque <b>➕ Agregar otro expediente</b>, elija la materia y llene los datos. Toque la barra azul de cada expediente para abrirlo o cerrarlo.',
+        '<b>🔑 Acceso del cliente</b>: cree el enlace para que el cliente o su familia vean el caso con su Gmail.',
+        'Al final toque <b>💾 GUARDAR</b>. Nada se guarda hasta que toque ese botón.',
+        '<b>🏷️ Membrete</b> (arriba): su logo y datos salen en todos los PDF.']],
+    'tab-info': ['📁 Información', 'Es el resumen del caso, tal como lo ve el cliente.', [
+        'Muestra los datos del cliente, sus expedientes, la etapa del caso y la próxima audiencia.',
+        'Toque <b>🖨️ Generar PDF</b> para descargar un informe con su membrete y elegir qué incluir.']],
+    'tab-computos': ['⚖️ Cómputos', 'Cálculos penales automáticos.', [
+        'Con las fechas de detención y la condena cargadas en Admin, calcula pena cumplida, redenciones y fechas de beneficios.',
+        'Si un dato está vacío, cárguelo en Admin → Expedientes y guarde.']],
+    'tab-monitoreo': ['📊 Seguimiento', 'Lo que avanza el caso: notas, documentos, plazos y honorarios.', [
+        'En <b>📝 Agregar nota o documento</b> escriba lo que pasó en el caso; puede adjuntar una foto o PDF. El cliente la ve aquí.',
+        'Primero cargue el cliente con 🔎 arriba: la nota se guarda en ese caso.',
+        'Las notas aparecen en orden, con fecha y abogado.']],
+    'tab-bandeja': ['🔔 Avisos', 'Los avisos que llegan al teléfono.', [
+        'Aquí ve los avisos enviados y recibidos.',
+        'Active las notificaciones para recibir recordatorios de audiencias y vencimientos.']],
+    'tab-agenda': ['🗓️ Agenda', 'Audiencias, citas y vencimientos de todos sus casos.', [
+        'Se llena sola con las fechas cargadas en los expedientes.',
+        'Puede asignar cada actividad a un abogado del equipo; le llega un recordatorio el día antes y una hora antes.']],
+    'tab-miscasos': ['📂 Mis casos', 'Los casos que el director le asignó.', [
+        'Toque un caso para ver sus datos, agregar notas o documentos y enviar avisos al cliente.']]
+};
+const DI_TOUR = {
+    director: [
+        ['#di-barra .di-acc', '¡Bienvenido a su despacho!', 'Arriba tiene a mano su <b>plan</b>, el botón para <b>agregar abogados</b>, su <b>membrete y logo</b> y esta <b>ayuda</b>.'],
+        ['#barra-admin-cliente', 'Sus clientes', 'Busque un cliente escribiendo 3 letras, vea todos con <b>📋 Todos</b>, o cree un caso con <b>➕ Nuevo</b>.'],
+        ['#btn-tab-admin', 'Admin', 'Aquí carga y edita cada caso: datos del cliente, familia y expedientes.'],
+        ['#btn-tab-info', 'Información', 'El resumen del caso, tal como lo ve el cliente. Desde aquí saca el PDF.'],
+        ['#btn-tab-monitoreo', 'Seguimiento', 'Aquí escribe las notas del avance del caso. El cliente las ve en su teléfono.'],
+        ['#btn-tab-agenda', 'Agenda', 'Todas las audiencias y vencimientos en un solo lugar, con recordatorios.'],
+        ['#di-barra .di-acc button:last-child', '¿Dudas?', 'Toque <b>❓ Ayuda</b> en cualquier momento: le explica la pestaña donde esté.']
+    ],
+    abogado: [
+        ['#di-barra', '¡Bienvenido!', 'Está trabajando en el despacho que lo invitó.'],
+        ['#btn-tab-miscasos', 'Mis casos', 'Los casos que le asignó el director. Toque uno para agregar notas y documentos.'],
+        ['#btn-tab-agenda', 'Agenda', 'Sus audiencias y vencimientos, con recordatorios al teléfono.'],
+        ['#di-barra .di-acc button:last-child', '¿Dudas?', 'Toque <b>❓ Ayuda</b> cuando quiera.']
+    ],
+    cliente: [
+        ['#btn-tab-info', 'Su caso', 'Aquí ve los datos de su caso y la próxima audiencia.'],
+        ['#btn-tab-monitoreo', 'Seguimiento', 'Las notas y documentos que su abogado va agregando.'],
+        ['#btn-tab-bandeja', 'Avisos', 'Los mensajes de su abogado. Active las notificaciones para no perderse nada.'],
+        ['#di-barra .di-acc button:last-child', '¿Dudas?', 'Toque <b>❓ Ayuda</b> cuando quiera.']
+    ]
+};
+const diRolAyuda = () => !DI ? 'cliente' : (DI.rol === 'director' ? 'director' : DI.rol === 'abogado' ? 'abogado' : 'cliente');
+const diVisible = el => !!(el && el.offsetParent !== null && el.getBoundingClientRect().width > 0);
+let diTourPasos = [], diTourI = 0;
+function diTourIniciar(forzar) {
+    const clave = 'di_tour_' + diRolAyuda();
+    try { if (!forzar && localStorage.getItem(clave)) return; localStorage.setItem(clave, '1'); } catch (e) { }
+    diTourPasos = (DI_TOUR[diRolAyuda()] || []).filter(p => diVisible(document.querySelector(p[0])));
+    diTourI = 0; if (diTourPasos.length) diTourPaso();
+}
+function diTourPaso() {
+    const p = diTourPasos[diTourI]; if (!p) return diTourFin();
+    const el = document.querySelector(p[0]); if (!diVisible(el)) { diTourI++; return diTourPaso(); }
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    setTimeout(() => {
+        const r = el.getBoundingClientRect();
+        let h = document.getElementById('di-tour-hueco'); if (!h) { h = document.createElement('div'); h.id = 'di-tour-hueco'; document.body.appendChild(h); }
+        Object.assign(h.style, { top: (r.top - 6) + 'px', left: (r.left - 6) + 'px', width: (r.width + 12) + 'px', height: (r.height + 12) + 'px' });
+        let g = document.getElementById('di-tour-globo'); if (!g) { g = document.createElement('div'); g.id = 'di-tour-globo'; document.body.appendChild(g); }
+        const ult = diTourI === diTourPasos.length - 1;
+        g.innerHTML = '<div class="t"><div class="m">🦉</div><div><b class="tt">' + p[1] + '</b><p>' + p[2] + '</p></div></div>' +
+            '<div class="b"><span>' + (diTourI + 1) + ' de ' + diTourPasos.length + '</span>' + (ult ? '' : '<button class="sal" onclick="diTourFin()">Saltar</button>') +
+            '<button class="sig" onclick="diTourI++;diTourPaso()">' + (ult ? '¡Listo!' : 'Siguiente ›') + '</button></div>';
+        const abajo = r.bottom + 14 + 180 < window.innerHeight;
+        g.style.top = abajo ? (r.bottom + 14) + 'px' : 'auto';
+        g.style.bottom = abajo ? 'auto' : (window.innerHeight - r.top + 14) + 'px';
+    }, 250);
+}
+function diTourFin() { ['di-tour-hueco', 'di-tour-globo'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); }); }
+function diAyudaAbrir(tabId) {
+    diTourFin();
+    const act = document.querySelector('.tab-content.active');
+    const rol = diRolAyuda();
+    const disp = Object.keys(DI_MANUAL).filter(k => diVisible(document.getElementById('btn-' + k)));
+    tabId = tabId || (act && DI_MANUAL[act.id] ? act.id : disp[0]);
+    const m = DI_MANUAL[tabId] || ['Ayuda', '', []];
+    let c = document.getElementById('di-ayuda');
+    if (!c) { c = document.createElement('div'); c.id = 'di-ayuda'; c.onclick = e => { if (e.target === c) c.remove(); }; document.body.appendChild(c); }
+    c.innerHTML = '<div class="c"><div class="tabs">' + disp.map(k => '<button class="' + (k === tabId ? 'on' : '') + '" onclick="diAyudaAbrir(\'' + k + '\')">' + DI_MANUAL[k][0].split(':')[0] + '</button>').join('') + '</div>' +
+        '<h3>' + m[0] + '</h3><p class="sub">' + m[1] + '</p><ol>' + m[2].map(x => '<li>' + x + '</li>').join('') + '</ol>' +
+        '<div class="pie"><button class="rec" onclick="document.getElementById(\'di-ayuda\').remove();diTourIniciar(true)">🦉 Ver recorrido</button><button class="ok" onclick="document.getElementById(\'di-ayuda\').remove()">Entendido</button></div></div>';
+}
+// Se llama cuando el despacho ya está abierto
+function diDespuesDeEntrar() {
+    try { diAccionesBarra(); } catch (e) { console.warn(e); }
+    if (DI && DI.rol === 'director') { try { diAjustarAdmin(); } catch (e) { console.warn('ajustes', e); } }
+    setTimeout(() => diTourIniciar(false), 900);
 }
