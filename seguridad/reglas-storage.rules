@@ -17,6 +17,14 @@ service firebase.storage {
     match /{todo=**} {
       allow read, write: if esAdmin();
     }
+    // Despacho Iuris: cada despacho en su carpeta; credencial di.<despacho> puesta por el servidor
+    match /di/{did}/{todo=**} {
+      allow read: if request.auth != null && ('di' in request.auth.token) && (did in request.auth.token.di);
+      allow create: if request.auth != null && ('di' in request.auth.token) && (did in request.auth.token.di)
+        && resource == null && archivoPermitido();
+      allow delete: if request.auth != null && ('di' in request.auth.token) && (did in request.auth.token.di)
+        && request.auth.token.di[did] == 'director';
+    }
     match /documentos_clientes/{archivo} {
       allow read: if esEquipo();
       allow create: if esEquipo() && resource == null && archivoPermitido();

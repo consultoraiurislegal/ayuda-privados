@@ -97,6 +97,25 @@
         "$uid": {
           ".read": "auth != null && auth.uid === $uid"
         }
+      },
+      "t": {
+        "$did": {
+          ".read": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true",
+          "portal_independiente": {
+            ".indexOn": [
+              "rol"
+            ],
+            "$caso": {
+              ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true && ((data.exists() || $caso === 'admin') ? (!root.child('di/despachos/' + $did + '/limites/casos').exists() || !root.child('di/despachos/' + $did + '/uso/casosPortal').exists() || root.child('di/despachos/' + $did + '/uso/casosPortal').val() <= root.child('di/despachos/' + $did + '/limites/casos').val()) : (!root.child('di/despachos/' + $did + '/limites/casos').exists() || (!root.child('di/despachos/' + $did + '/uso/casosPortal').exists() && root.child('di/despachos/' + $did + '/limites/casos').val() > 0) || (root.child('di/despachos/' + $did + '/uso/casosPortal').exists() && root.child('di/despachos/' + $did + '/uso/casosPortal').val() < root.child('di/despachos/' + $did + '/limites/casos').val())))",
+              "condicion": {
+                ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
+              }
+            }
+          },
+          "$otro": {
+            ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true && (!root.child('di/despachos/' + $did + '/limites/casos').exists() || !root.child('di/despachos/' + $did + '/uso/casosPortal').exists() || root.child('di/despachos/' + $did + '/uso/casosPortal').val() <= root.child('di/despachos/' + $did + '/limites/casos').val())"
+          }
+        }
       }
     }
   }

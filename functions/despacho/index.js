@@ -511,6 +511,7 @@ exports.diAceptarInvitacion = F.https.onCall(async (data, context) => {
       ['di/invitaciones/' + codigo + '/usado']: true, ['di/invitaciones/' + codigo + '/usadoPor']: g.uid, ['di/invitaciones/' + codigo + '/usadoTs']: ahora,
       ['di/invPorDespacho/' + iv.did + '/' + codigo]: null
     });
+    await reflejarEquipo(iv.did);
     await avisar(iv.did, nombre + ' aceptó la invitación y ya forma parte de su equipo.');
     return { ok: true, tipo: 'abogado', did: iv.did };
   }
@@ -543,6 +544,7 @@ exports.diQuitarMiembro = F.https.onCall(async (data, context) => {
   if (!m) throw err('not-found', 'Esa persona no está en el equipo.');
   await db.ref().update({ ['di/miembros/' + ctx.did + '/' + uid + '/activo']: false, ['di/miembros/' + ctx.did + '/' + uid + '/hasta']: Date.now(),
     ['di/usuarios/' + uid + '/despachos/' + ctx.did]: null });
+  await reflejarEquipo(ctx.did);
   await avisar(uid, 'Ya no forma parte del despacho ' + ((ctx.d.despacho && ctx.d.despacho.nombre) || '') + '.');
   return vistaEquipo(ctx);
 });
@@ -579,4 +581,93 @@ exports.diClienteCasos = F.https.onCall(async (data, context) => {
     }
   }
   return { casos: out.sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0)) };
+});
+
+// =====================================================================
+// PORTAL COMPLETO POR DESPACHO (despacho-app.html)
+// Cada despacho trabaja en su propia copia de datos: di/t/{did}/...
+// (misma estructura del portal de Consultora Iuris: portal_independiente, config_iuris, ...)
+// =====================================================================
+const casoCuenta = (id, v) => !!v && id !== 'admin' && v.rol !== 'abogado' && v.rol !== 'admin' && v.condicion !== 'archivado';
+
+// Cuenta los casos activos del portal de un despacho (se usa una vez; luego el contador se lleva solo)
+async function recontarPortal(did) {
+  const lista = (await val('di/t/' + did + '/portal_independiente')) || {};
+  const n = Object.keys(lista).filter(k => casoCuenta(k, lista[k])).length;
+  await db.ref('di/despachos/' + did + '/uso/casosPortal').set(n);
+  return n;
+}
+
+// Credenciales para Storage: { di: { <did>: 'director' | 'abogado' } }
+async function ponerCredenciales(uid, actuales) {
+  const idx = (await val('di/usuarios/' + uid + '/despachos')) || {};
+  const di = {};
+  for (const did of Object.keys(idx)) {
+    const m = await val('di/miembros/' + did + '/' + uid);
+    if (m && m.activo !== false) di[did] = m.rol;
+  }
+  const antes = JSON.stringify((actuales && actuales.di) || {}), ahora = JSON.stringify(di);
+  if (antes === ahora) return false;
+  const u = await admin.auth().getUser(uid);
+  await admin.auth().setCustomUserClaims(uid, Object.assign({}, u.customClaims || {}, { di }));
+  return true;
+}
+
+// Copia el equipo del despacho dentro de su portal, para que el director pueda asignar casos
+async function reflejarEquipo(did) {
+  const miembros = (await val('di/miembros/' + did)) || {};
+  const up = {};
+  for (const [uid, m] of Object.entries(miembros)) {
+    if (!m || m.rol === 'director') continue;
+    const base = 'di/t/' + did + '/';
+    if (m.activo === false) {
+      up[base + 'config_iuris/abogados/' + uid] = null;
+      up[base + 'portal_independiente/' + uid + '/condicion'] = 'archivado';
+    } else {
+      up[base + 'config_iuris/abogados/' + uid] = { nombre: m.nombre, telefono: m.telefono || '', usuarioPortal: uid };
+      up[base + 'portal_independiente/' + uid + '/usuario'] = uid;
+      up[base + 'portal_independiente/' + uid + '/rol'] = 'abogado';
+      up[base + 'portal_independiente/' + uid + '/nombreCliente'] = m.nombre;
+      up[base + 'portal_independiente/' + uid + '/telAbogado'] = m.telefono || '';
+      up[base + 'portal_independiente/' + uid + '/condicion'] = 'activo';
+    }
+  }
+  if (Object.keys(up).length) await db.ref().update(up);
+}
+
+// Abre la sesión del portal de un despacho: verifica la membresía y devuelve plan y límites
+exports.diSesion = F.https.onCall(async (data, context) => {
+  data = data || {};
+  let did = String(data.did || '');
+  const g = cuentaGoogle(context);
+  if (!idSeguro(did)) did = g.uid;
+  const ctx = await ctxEquipo(context, did);
+  const limite = ctx.plan.casos;
+  let uso = (await val('di/despachos/' + did + '/uso/casosPortal'));
+  if (ctx.rol === 'director') {
+    if (uso == null) uso = await recontarPortal(did);
+    await db.ref('di/despachos/' + did + '/limites').set({ casos: limite == null ? null : limite });
+    await reflejarEquipo(did);
+  }
+  const claimsCambiados = await ponerCredenciales(g.uid, context.auth.token);
+  const t = ctx.d.titular || {};
+  return {
+    did, rol: ctx.rol, miNombre: ctx.m.nombre,
+    nombre: (ctx.d.despacho && ctx.d.despacho.nombre) || t.nombre,
+    titular: { nombre: t.nombre, telefono: t.telefono || '', inpre: t.inpre || '' },
+    plan: { tipo: ctx.plan.tipo, nombre: ctx.plan.nombre, casos: limite, mb: ctx.plan.mb, abogados: ctx.plan.abogados,
+      portalClientes: ctx.plan.portalClientes, diasRestantes: ctx.plan.diasRestantes, vence: ctx.plan.vence },
+    uso: uso || 0, sobreLimite: limite != null && (uso || 0) > limite, puedeCrear: limite == null || (uso || 0) < limite,
+    claimsCambiados
+  };
+});
+
+// Lleva la cuenta de casos activos de cada despacho (crear, archivar, reactivar o borrar)
+exports.diContarCasos = F.database.ref('/di/t/{did}/portal_independiente/{caso}').onWrite(async (cambio, ctx) => {
+  const { did, caso } = ctx.params;
+  const antes = casoCuenta(caso, cambio.before.val()), despues = casoCuenta(caso, cambio.after.val());
+  if (antes === despues) return null;
+  const ref = db.ref('di/despachos/' + did + '/uso/casosPortal');
+  if ((await ref.once('value')).val() == null) return recontarPortal(did);
+  return ref.transaction(n => Math.max(0, (n || 0) + (despues ? 1 : -1)));
 });

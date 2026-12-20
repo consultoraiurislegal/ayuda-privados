@@ -225,10 +225,22 @@ textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;fon
   </div>
   <nav class="tabs" id="p-tabs"></nav>
   <div class="cont">
-    <div id="p-bienvenida" class="ok-msg" style="display:none">🎉 ¡Listo! Su prueba gratis de 30 días está activa. Empiece creando su primer caso.</div>
+    <div id="p-bienvenida" class="ok-msg" style="display:none">🎉 ¡Listo! Su prueba gratis de 30 días está activa. Toque <b>Abrir mi despacho</b> para cargar su primer caso.</div>
     <div id="p-avisos"></div>
 
     <!-- Casos -->
+    <!-- Mi despacho: entrada al portal completo -->
+    <div class="vista" id="v-despacho">
+      <div class="tarj" style="text-align:center">
+        <div style="font-size:44px">🏛️</div>
+        <h2 id="m-nombre" style="margin-top:6px"></h2>
+        <p class="peq" id="m-detalle"></p>
+        <a class="btn btn-o btn-w" id="m-abrir" style="font-size:18px;padding:16px">Abrir mi despacho</a>
+        <p class="peq" style="margin-top:12px">Expedientes, cómputos, lapsos, audiencias, agenda, pruebas, honorarios, notas y PDF con su membrete.</p>
+      </div>
+      <div id="m-pronto" class="aviso" style="display:none"></div>
+    </div>
+
     <div class="vista" id="v-casos">
       <div id="c-limite"></div>
       <div class="herr">
@@ -362,6 +374,10 @@ const firebaseConfig = {
 const app = firebase.apps.find(a => a.name === 'di') || firebase.initializeApp(firebaseConfig, 'di');
 const auth = app.auth();
 auth.languageCode = 'es';
+if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {   // solo para pruebas locales
+  auth.useEmulator('http://localhost:9099');
+  const fn = app.functions.bind(app); app.functions = r => { const f = fn(r); try { f.useEmulator('localhost', 5001); } catch (e) { } return f; };
+}
 const llamar = (nombre, datos) => app.functions('us-central1').httpsCallable(nombre)(datos || {}).then(r => r.data);
 const WHATSAPP = '584247640846';
 
@@ -542,7 +558,7 @@ function cambiarCtx(v) {
   const c = ctxActual(), tabs = [];
   if (v === 'cliente') tabs.push(['cliente', '📁 Mis casos']);
   else if (c) {
-    tabs.push(['casos', '📁 Casos']);
+    tabs.push(['despacho', '🏛️ Mi despacho']);
     if (c.rol === 'director') tabs.push(['equipo', '👥 Equipo']);
     if (estado.propio && v === miUid()) tabs.push(['plan', '⭐ Mi plan']);
   }
@@ -557,10 +573,23 @@ function irA(v) {
 }
 function tab(v) {
   irA(v);
-  if (v === 'casos') cargarCasos();
+  if (v === 'despacho') pintarMiDespacho();
+  else if (v === 'casos') cargarCasos();
   else if (v === 'equipo') cargarEquipo();
   else if (v === 'cliente') cargarCliente();
   else if (v === 'plan') pintarPlan();
+}
+
+// ===== Mi despacho =====
+function pintarMiDespacho() {
+  const c = ctxActual(); if (!c) return;
+  $('m-nombre').textContent = c.nombre;
+  const dir = c.rol === 'director';
+  $('m-detalle').textContent = (dir ? 'Director' : 'Abogado') + ' · Plan ' + c.plan.nombre + (c.plan.casos == null ? ' · casos ilimitados' : ' · hasta ' + c.plan.casos + ' casos activos');
+  $('m-abrir').href = 'despacho-app.html?d=' + encodeURIComponent(c.did);
+  $('m-abrir').style.display = dir ? '' : 'none';
+  $('m-pronto').style.display = dir ? 'none' : 'block';
+  $('m-pronto').innerHTML = 'Su acceso como <b>abogado</b> al portal de este despacho se activa en la próxima actualización. El director ya puede asignarle casos.';
 }
 
 // ===== Lista de casos =====
@@ -800,6 +829,7 @@ async function quitarMiembro(uid, nombre) {
 // ===== Vista del cliente =====
 async function cargarCliente() {
   cargando('cl-lista');
+  $('cl-lista').innerHTML = '<div class="vacio">El acceso en línea a su caso se está actualizando. Muy pronto podrá ver aquí su expediente completo.</div>'; return;
   let r; try { r = await llamar('diClienteCasos'); } catch (e) { $('cl-lista').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; return; }
   if (!r.casos.length) { $('cl-lista').innerHTML = '<div class="vacio">Todavía no tiene casos vinculados. Pídale a su abogado el enlace de acceso.</div>'; return; }
   $('cl-lista').innerHTML = r.casos.map(c => {
