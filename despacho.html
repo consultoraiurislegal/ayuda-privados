@@ -450,10 +450,10 @@ async function entrarGoogle() {
   error('err-entrada', '');
   const prov = new firebase.auth.GoogleAuthProvider();
   prov.setCustomParameters({ prompt: 'select_account' });
-  const instalada = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
   const b = $('btn-google'); b.disabled = true;
   try {
-    if (instalada) { await auth.signInWithRedirect(prov); return; }
+    // Ventana emergente también con la app instalada: la redirección pierde los datos al volver
+    // (Android abre Google en una pestaña aparte). La redirección queda solo si el navegador bloquea la ventana.
     await auth.signInWithPopup(prov);
   } catch (e) {
     if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
