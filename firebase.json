@@ -1,10 +1,11 @@
 {
+  "database": { "rules": "seguridad/reglas-database.json" },
   "hosting": {
     "site": "consultoraiuris",
     "public": ".",
     "ignore": [
       "firebase.json", ".firebaserc", "**/.git/**", "**/node_modules/**", ".github/**",
-      "functions/**", "functions-avisos.js", "**/*.zip", ".nojekill"
+      "functions/**", "seguridad/**", "functions-avisos.js", "**/*.zip", ".nojekill"
     ],
     "headers": [
       { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

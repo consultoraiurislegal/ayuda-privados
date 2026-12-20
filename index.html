@@ -312,7 +312,7 @@ function iniciar(){
   if(cid){montar();return}
   const n=$('c-nom').value.trim(),m=$('c-mot').value,t=$('c-tel').value.trim()||'No indicado';
   if(!n||!m){alert('Por favor indique su nombre y el motivo de la consulta.');return}
-  cid='CONSULTA_'+Date.now();localStorage.setItem('id_consulta_activa',cid);
+  cid='CONSULTA_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);localStorage.setItem('id_consulta_activa',cid);
   db.ref('consultas_privadas/'+cid).set({cliente:n,motivo:m,timestamp:Date.now(),estado:'pendiente'});
   db.ref('base_contactos/'+cid).set({nombre:n,telefono:t,motivo:m,fecha_registro:Date.now(),chat_id:cid,fuente:fuente()});
   db.ref('consultas_resumen/'+cid).set({cliente:n,motivo:m,telefono:t,timestamp:Date.now(),estado:'pendiente',ultimoTs:Date.now(),ultimoEmisor:'Familiar',ultimoTexto:'Nueva consulta: '+m});

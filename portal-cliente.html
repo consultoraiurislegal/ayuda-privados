@@ -3141,7 +3141,9 @@ function mbrGuardar() {
     db.ref('config_iuris/membrete').set(datos).then(() => avisoRapido('✅ Membrete guardado'), e => alert('No se pudo guardar: ' + e.message));
 }
 document.addEventListener('input', e => { if (e.target && (e.target.id === 'mbr-nombre' || e.target.id === 'mbr-linea')) mbrVista(); });
-mbrCargar();
+// Con las reglas de seguridad, el membrete solo se puede leer con la sesión iniciada
+let _mbrIniciado = false;
+firebase.auth().onAuthStateChanged(u => { if (u && !u.isAnonymous && !_mbrIniciado) { _mbrIniciado = true; mbrCargar(); } });
 
 // Secciones que se pueden imprimir (solo se ofrecen las que tienen información)
 const PDFC_SECC = [
@@ -3365,7 +3367,8 @@ async function escanearConsultas(manual) {
         let keys = null, motivoErr = '';
         for (const ruta of ['consultas_privadas', 'base_contactos']) {
             try {
-                const j = await (await fetch(base + '/' + ruta + '.json?shallow=true')).json();
+                let tk = ''; try { const cu = firebase.auth().currentUser; if (cu) tk = '&auth=' + encodeURIComponent(await cu.getIdToken()); } catch (e) { }
+                const j = await (await fetch(base + '/' + ruta + '.json?shallow=true' + tk)).json();
                 if (j && j.error) { motivoErr = j.error; continue; }
                 keys = Object.keys(j || {}).filter(k => /^CONSULTA_/.test(k)); break;
             } catch (e) { motivoErr = e.message; }

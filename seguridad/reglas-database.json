@@ -1,0 +1,96 @@
+{
+  "rules": {
+    ".read": "auth != null && auth.token.rol === 'admin'",
+    ".write": "auth != null && auth.token.rol === 'admin'",
+    "portal_independiente": {
+      ".indexOn": [
+        "rol"
+      ],
+      "$u": {
+        ".read": "auth != null && auth.token.usuario === $u",
+        "bandeja": {
+          ".write": "auth != null && auth.token.usuario === $u"
+        }
+      }
+    },
+    "portal_config": {
+      ".read": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado' || auth.token.rol === 'cliente')"
+    },
+    "config_iuris": {
+      "abogados": {
+        ".read": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado' || auth.token.rol === 'cliente')"
+      },
+      "membrete": {
+        ".read": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado' || auth.token.rol === 'cliente')"
+      }
+    },
+    "seguimiento_casos": {
+      "$caso": {
+        ".read": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado' || auth.token.rol === 'cliente')"
+      }
+    },
+    "consultas_resumen": {
+      ".read": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado')",
+      "$cid": {
+        ".write": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado') || !data.exists()",
+        "ultimoTs": {
+          ".write": "root.child('consultas_privadas/' + $cid).exists()"
+        },
+        "ultimoEmisor": {
+          ".write": "root.child('consultas_privadas/' + $cid).exists() && newData.val() === 'Familiar'"
+        },
+        "ultimoTexto": {
+          ".write": "root.child('consultas_privadas/' + $cid).exists()"
+        }
+      }
+    },
+    "consultas_privadas": {
+      ".read": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado')",
+      "$cid": {
+        ".read": true,
+        ".write": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado') || (!data.exists() && newData.child('estado').val() === 'pendiente')",
+        "mensajes": {
+          "$mid": {
+            ".write": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado') || (!data.exists() && newData.child('emisor').val() === 'Familiar' && root.child('consultas_privadas/' + $cid).exists())"
+          }
+        }
+      }
+    },
+    "base_contactos": {
+      ".read": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado')",
+      "$cid": {
+        ".write": "!data.exists() && newData.exists()"
+      }
+    },
+    "sitio": {
+      "testimonios": {
+        ".read": true
+      },
+      "casos_exito": {
+        ".read": true
+      },
+      "testimonios_pendientes": {
+        "$id": {
+          ".write": "!data.exists() && newData.child('texto').isString() && newData.child('texto').val().length <= 3000"
+        }
+      }
+    },
+    "visitas": {
+      "!index": {
+        "$dia": {
+          "$sid": {
+            ".write": "newData.exists()"
+          }
+        }
+      },
+      "!solicitudes": {
+        "$id": {
+          ".write": "!data.exists() && newData.exists()"
+        }
+      },
+      "$vid": {
+        ".write": "auth != null && (auth.token.rol === 'admin' || auth.token.rol === 'abogado' || auth.token.rol === 'cliente') && newData.exists()"
+      }
+    }
+  }
+}
