@@ -587,9 +587,11 @@ function pintarMiDespacho() {
   const dir = c.rol === 'director';
   $('m-detalle').textContent = (dir ? 'Director' : 'Abogado') + ' · Plan ' + c.plan.nombre + (c.plan.casos == null ? ' · casos ilimitados' : ' · hasta ' + c.plan.casos + ' casos activos');
   $('m-abrir').href = 'despacho-app.html?d=' + encodeURIComponent(c.did);
-  $('m-abrir').style.display = dir ? '' : 'none';
-  $('m-pronto').style.display = dir ? 'none' : 'block';
-  $('m-pronto').innerHTML = 'Su acceso como <b>abogado</b> al portal de este despacho se activa en la próxima actualización. El director ya puede asignarle casos.';
+  const sinEquipo = !dir && (c.plan.abogados || 1) <= 1;   // el plan del despacho no incluye abogados
+  $('m-abrir').textContent = dir ? 'Abrir mi despacho' : 'Abrir mis casos en este despacho';
+  $('m-abrir').style.display = sinEquipo ? 'none' : '';
+  $('m-pronto').style.display = sinEquipo ? 'block' : 'none';
+  $('m-pronto').innerHTML = 'El plan <b>' + esc(c.plan.nombre) + '</b> de este despacho no incluye equipo de abogados. Cuando el director active el plan Despacho podrá volver a trabajar aquí; sus casos y notas siguen guardados.';
 }
 
 // ===== Lista de casos =====

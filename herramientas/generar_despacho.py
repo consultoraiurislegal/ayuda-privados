@@ -36,6 +36,11 @@ cambiar('<header>\n    <h1>CONSULTORA IURIS</h1>\n    <p>Portal de Gestión y Ex
 cambiar("        if (sec.id) det.id = sec.id;   // conserva el id para poder mostrar/ocultar según el rol",
         "        if (sec.id) det.id = sec.id;   // conserva el id para poder mostrar/ocultar según el rol\n        if (sec.hasAttribute('data-di-oculto')) det.setAttribute('data-di-oculto', '');")
 
+cambiar("        iniciarPanelConsultas(usuario, datos, false);\n        return;",
+        "        if (!MODO_DI) iniciarPanelConsultas(usuario, datos, false);   // el chat de la página web es solo del portal original\n        return;")
+cambiar("function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {\n    if (visitaKey) return;",
+        "function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {\n    if (MODO_DI || visitaKey) return;   // Despacho Iuris no lleva registro de visitas")
+
 # ---------- 2. Conexión: datos del despacho, sesión con Gmail y funciones ----------
 cambiar("    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }\n    const db = firebase.database();",
         "    const db = diDb;   // Despacho Iuris: todo se guarda en di/t/<despacho>/")

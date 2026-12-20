@@ -21,7 +21,18 @@ async function diEntrar(user) {
     NOMBRE_DESP = s.nombre || 'Despacho'; NOMBRE_TITULAR = s.titular.nombre || ''; TEL_TITULAR = String(s.titular.telefono || '').replace(/\D/g, '').replace(/^0/, '58');
     try { localStorage.setItem('di_nombre', NOMBRE_DESP); localStorage.setItem('di_titular', NOMBRE_TITULAR); localStorage.setItem('di_tel', TEL_TITULAR); localStorage.setItem('di_ctx', s.did); } catch (e) { }
     if (s.rol !== 'director') {
-        diPantalla('<div style="font-size:40px">🛠️</div><div style="max-width:380px">Su acceso como <b>abogado</b> al portal de <b>' + diEsc(s.nombre) + '</b> se activa en la próxima actualización de Despacho Iuris.</div><a href="despacho.html">Volver</a>');
+        if ((s.plan.abogados || 1) <= 1) {
+            diPantalla('<div style="font-size:40px">👥</div><div style="max-width:380px">El plan <b>' + diEsc(s.plan.nombre) + '</b> de <b>' + diEsc(s.nombre) + '</b> no incluye equipo de abogados. Cuando el director active el plan Despacho podrá volver a trabajar aquí. Sus casos y notas siguen guardados.</div><a href="despacho.html">Volver</a>');
+            return;
+        }
+        // Abogado del equipo: el mismo panel de abogado del portal, solo con los casos que el director le asignó
+        _sesionIniciada = true;
+        localStorage.setItem('portal_sesion_usuario', user.uid);
+        try { configurarAccesoUI(user.uid, { rol: 'abogado', nombreCliente: s.miNombre || 'Abogado' }); }
+        catch (e) { console.error(e); diPantalla('<div>No se pudo abrir el portal: ' + diEsc(e.message) + '</div><a href="despacho.html">Volver</a>'); return; }
+        try { _mbrIniciado = true; mbrCargar(); } catch (e) { }
+        diBarra();
+        const c = document.getElementById('di-cargando'); if (c) c.remove();
         return;
     }
     _sesionIniciada = true;
@@ -38,7 +49,7 @@ async function diEntrar(user) {
 function diBarra() {
     document.getElementById('titulo-usuario').innerText = DI.nombre;
     document.getElementById('di-h1').innerText = DI.nombre;
-    document.getElementById('subtitulo-rol').innerText = 'Director · ' + DI.titular.nombre;
+    document.getElementById('subtitulo-rol').innerText = DI.rol === 'director' ? 'Director · ' + DI.titular.nombre : 'Abogado · ' + (DI.miNombre || '');
     let b = document.getElementById('di-barra');
     if (!b) { b = document.createElement('div'); b.id = 'di-barra'; document.body.insertBefore(b, document.body.firstChild); }
     const p = DI.plan;
@@ -48,7 +59,7 @@ function diBarra() {
     let a = document.getElementById('di-aviso-limite');
     if (DI.sobreLimite) {
         if (!a) { a = document.createElement('div'); a.id = 'di-aviso-limite'; a.className = 'di-limite'; sp.insertBefore(a, sp.firstChild); }
-        a.innerHTML = 'Tiene <b>' + DI.uso + ' casos activos</b> y el plan ' + diEsc(p.nombre) + ' permite <b>' + p.casos + '</b>. Sus casos quedan <b>solo para consulta</b>: archive los terminados (Condición → Archivado) o <a href="despacho.html">elija un plan</a>.';
+        a.innerHTML = DI.rol !== 'director' ? 'El despacho tiene <b>' + DI.uso + ' casos activos</b> y su plan permite <b>' + p.casos + '</b>. Por ahora los casos quedan <b>solo para consulta</b> hasta que el director archive casos o elija un plan.' : 'Tiene <b>' + DI.uso + ' casos activos</b> y el plan ' + diEsc(p.nombre) + ' permite <b>' + p.casos + '</b>. Sus casos quedan <b>solo para consulta</b>: archive los terminados (Condición → Archivado) o <a href="despacho.html">elija un plan</a>.';
     } else if (a) a.remove();
 }
 

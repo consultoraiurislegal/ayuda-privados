@@ -55,6 +55,9 @@ function diLlamar(nombre, d, real) {
             });
             return diDb.ref('pagos_abogados/' + clave(d.cliente)).set(Object.keys(pagos).length ? pagos : null).then(() => ({ ok: true }));
         }
+        case 'casosAbogado': case 'guardarCasoAbogado': case 'avisoAbogado': case 'agendaEquipo': case 'actualizarAgenda':
+            // Panel de abogado: las mismas funciones del portal, dentro del despacho
+            return real('di' + nombre[0].toUpperCase() + nombre.slice(1), Object.assign({}, d, { did: DI && DI.did }));
         default:
             if (/^di[A-Z]/.test(nombre)) return real(nombre, d);
             return Promise.reject(new Error(DI_PRONTO));

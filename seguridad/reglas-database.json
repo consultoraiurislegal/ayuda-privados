@@ -109,7 +109,20 @@
               ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true && ((data.exists() || $caso === 'admin') ? (!root.child('di/despachos/' + $did + '/limites/casos').exists() || !root.child('di/despachos/' + $did + '/uso/casosPortal').exists() || root.child('di/despachos/' + $did + '/uso/casosPortal').val() <= root.child('di/despachos/' + $did + '/limites/casos').val()) : (!root.child('di/despachos/' + $did + '/limites/casos').exists() || (!root.child('di/despachos/' + $did + '/uso/casosPortal').exists() && root.child('di/despachos/' + $did + '/limites/casos').val() > 0) || (root.child('di/despachos/' + $did + '/uso/casosPortal').exists() && root.child('di/despachos/' + $did + '/uso/casosPortal').val() < root.child('di/despachos/' + $did + '/limites/casos').val())))",
               "condicion": {
                 ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
+              },
+              "bandeja": {
+                ".read": "auth != null && auth.uid === $caso && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true",
+                ".write": "auth != null && auth.uid === $caso && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
               }
+            }
+          },
+          "config_iuris": {
+            ".write": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/rol').val() === 'director' && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true && (!root.child('di/despachos/' + $did + '/limites/casos').exists() || !root.child('di/despachos/' + $did + '/uso/casosPortal').exists() || root.child('di/despachos/' + $did + '/uso/casosPortal').val() <= root.child('di/despachos/' + $did + '/limites/casos').val())",
+            "membrete": {
+              ".read": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
+            },
+            "abogados": {
+              ".read": "auth != null && root.child('di/miembros/' + $did + '/' + auth.uid + '/activo').val() === true"
             }
           },
           "$otro": {

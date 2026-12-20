@@ -671,3 +671,234 @@ exports.diContarCasos = F.database.ref('/di/t/{did}/portal_independiente/{caso}'
   if ((await ref.once('value')).val() == null) return recontarPortal(did);
   return ref.transaction(n => Math.max(0, (n || 0) + (despues ? 1 : -1)));
 });
+
+// =====================================================================
+// ETAPA 2: ABOGADOS DEL EQUIPO DENTRO DEL PORTAL DEL DESPACHO
+// Copia de casosAbogado, guardarCasoAbogado, avisoAbogado, agendaEquipo y actualizarAgenda
+// del portal original, pero dentro de di/t/{did}/. El abogado se identifica con su uid
+// (así lo copia reflejarEquipo en el portal del despacho). El director es "admin".
+// =====================================================================
+const T = (did, p) => 'di/t/' + did + '/' + p;
+const arrL = v => (v && typeof v === 'object') ? (Array.isArray(v) ? v : Object.values(v)) : [];
+const normTxtL = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const kfbL = s => String(s == null ? '' : s).replace(/[.#$\[\]\/]/g, '_');
+const txtL = (v, n) => String(v == null ? '' : v).slice(0, n || 500);
+const fmtFechaL = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
+const fechaCaracasL = d => new Date(Date.now() + d * DIA - 4 * 3600000).toISOString().slice(0, 10);
+const claveNotasL = c => kfbL(String(c.cedulaCliente || '').trim() || String(c.nombreCliente || '').trim());
+const casoValido = id => !!id && !/[.#$\[\]\/]/.test(id) && id.length <= 120;
+
+function esAbogadoDelCasoL(c, usuario, nombre) {
+  if (!c || !usuario) return false;
+  if (c.abogados && c.abogados[usuario]) return true;
+  if (c.abogadoUsuario && c.abogadoUsuario === usuario) return true;
+  return !!nombre && normTxtL(c.abogadoAsignado) === normTxtL(nombre);
+}
+
+// Equipo con permiso: el plan debe incluir abogados (el plan Gratis y el Esencial son de un solo abogado)
+async function equipoDI(context, did, soloAbogado) {
+  const ctx = await ctxEquipo(context, String(did || ''));
+  if (soloAbogado && ctx.rol !== 'abogado') throw err('permission-denied', 'Esta sección es para los abogados del equipo.');
+  if (ctx.rol === 'abogado' && (ctx.plan.abogados || 1) <= 1)
+    throw err('failed-precondition', 'El plan ' + ctx.plan.nombre + ' del despacho no incluye equipo de abogados. El director puede activar el plan Despacho para que usted siga trabajando aquí.');
+  ctx.usuario = ctx.rol === 'director' ? 'admin' : ctx.uid;
+  ctx.nombre = ctx.m.nombre || (ctx.rol === 'director' ? 'Director' : 'Abogado');
+  return ctx;
+}
+// Con más casos activos que los del plan, el despacho queda solo para consulta (igual que en las reglas)
+async function exigirCupo(ctx) {
+  const lim = await val('di/despachos/' + ctx.did + '/limites/casos');
+  const uso = await val('di/despachos/' + ctx.did + '/uso/casosPortal');
+  if (lim != null && uso != null && uso > lim)
+    throw err('failed-precondition', 'El despacho tiene ' + uso + ' casos activos y su plan permite ' + lim + '. Por ahora los casos quedan solo para consulta.');
+}
+async function casoDelAbogadoL(ctx, cliente) {
+  if (!casoValido(cliente)) throw err('invalid-argument', 'Caso no válido.');
+  const c = await val(T(ctx.did, 'portal_independiente/' + cliente));
+  if (!c || cliente === 'admin' || c.rol === 'abogado' || c.rol === 'admin' || !esAbogadoDelCasoL(c, ctx.usuario, ctx.nombre))
+    throw err('permission-denied', 'Ese caso no está asignado a usted.');
+  return c;
+}
+// Lo que el abogado puede ver: sin honorarios del cliente ni pagos de los demás abogados
+async function vistaCasoL(ctx, id, c) {
+  const ex = c.extras || {};
+  const notasObj = (await val(T(ctx.did, 'seguimiento_casos/' + claveNotasL(c) + '/notas_historial'))) || {};
+  const notas = Object.keys(notasObj).map(k => Object.assign({ id: k }, notasObj[k])).slice(-60).reverse();
+  const pago = await val(T(ctx.did, 'pagos_abogados/' + kfbL(id) + '/' + ctx.usuario));
+  const equipo = Object.keys(c.abogados || {}).map(u => c.abogados[u]).filter(Boolean);
+  return {
+    nombreCliente: c.nombreCliente || id, cedulaCliente: c.cedulaCliente || '', telCliente: c.telCliente || '',
+    famNombre: c.famNombre || '', famTel: c.famTel || '', condicion: c.condicion || 'activo',
+    abogadoAsignado: c.abogadoAsignado || '', equipo,
+    expedientes: arrL(c.expedientes),
+    extras: { audiencias: arrL(ex.audiencias), actividades: arrL(ex.actividades), documentos: arrL(ex.documentos) },
+    notas,
+    pago: pago ? { acordado: +pago.acordado || 0, pagado: +pago.pagado || 0, moneda: pago.moneda || 'USD', nota: pago.nota || '' } : null
+  };
+}
+async function equipoDespachoL(ctx) {
+  const v = (await val(T(ctx.did, 'portal_independiente'))) || {};
+  return [{ usuario: 'admin', nombre: 'Director (' + ((ctx.d.titular && ctx.d.titular.nombre) || 'despacho') + ')' }].concat(
+    Object.keys(v).filter(k => v[k] && v[k].rol === 'abogado' && v[k].condicion !== 'archivado').map(k => ({ usuario: k, nombre: v[k].nombreCliente || k })));
+}
+const avisarDirector = (ctx, texto) => ctx.rol === 'director' ? null : avisar(ctx.did, '🧑‍⚖️ ' + ctx.nombre + ' ' + texto).catch(e => console.error(e));
+
+exports.diCasosAbogado = F.https.onCall(async (data, context) => {
+  const ctx = await equipoDI(context, (data || {}).did, true);
+  const cuentas = (await val(T(ctx.did, 'portal_independiente'))) || {};
+  const casos = {};
+  for (const [id, c] of Object.entries(cuentas)) {
+    if (!c || typeof c !== 'object' || id === 'admin' || c.rol === 'abogado' || c.rol === 'admin') continue;
+    if (c.condicion === 'prospecto' || c.condicion === 'archivado') continue;
+    if (esAbogadoDelCasoL(c, ctx.usuario, ctx.nombre)) casos[id] = await vistaCasoL(ctx, id, c);
+  }
+  return { casos, equipo: await equipoDespachoL(ctx), yo: { usuario: ctx.usuario, nombre: ctx.nombre } };
+});
+
+const CAMPOS_EXP_L = ['fase', 'faseCivil', 'numExpediente', 'tipoTribunal', 'circuito', 'juez', 'numFiscalia', 'nombreFiscal', 'delito',
+  'centroReclusion', 'numCarcelario', 'fPresentacion', 'fPreliminar', 'fJuicio', 'resultado', 'tipoJuicio', 'demandante', 'demandado',
+  'abogadoContrario', 'domicilioContrario', 'cuantia', 'objeto', 'fDemanda', 'fAdmision', 'fCitacion', 'fContestacion', 'fSentencia', 'fUltimaActuacion'];
+const CAMPOS_ITEM_L = {
+  audiencias: ['id', 'tipo', 'fecha', 'hora', 'avisar', 'lugar', 'responsable', 'respUsuario', 'modalidad', 'espera', 'estado'],
+  actividades: ['id', 'titulo', 'lugar', 'responsable', 'respUsuario', 'fecha', 'hora', 'avisar', 'prioridad', 'nota', 'estado', 'creada', 'cumplidaEl']
+};
+// Solo se aceptan enlaces a archivos de la carpeta de ESTE despacho
+function urlDelDespacho(url, did) {
+  const carpeta = '/o/di%2F' + did + '%2F';
+  if (/^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[^/]+\/o\//.test(url) && url.includes(carpeta)) return true;
+  return !!process.env.FUNCTIONS_EMULATOR && /^http:\/\/(localhost|127\.0\.0\.1):9199\/v0\/b\/[^/]+\/o\//.test(url) && url.includes(carpeta);
+}
+
+exports.diGuardarCasoAbogado = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await equipoDI(context, data.did, true);
+  await exigirCupo(ctx);
+  const cliente = String(data.cliente || ''), op = String(data.op || '');
+  const c = await casoDelAbogadoL(ctx, cliente);
+  const base = T(ctx.did, 'portal_independiente/' + cliente);
+  let aviso = '';
+
+  if (op === 'expediente') {
+    const i = +data.idx, exps = c.expedientes, lista = arrL(exps);
+    if (!(i >= 0) || !lista[i]) throw err('not-found', 'No se encontró el expediente.');
+    const ruta = base + '/expedientes/' + (Array.isArray(exps) ? i : Object.keys(exps)[i]);
+    const up = {};
+    CAMPOS_EXP_L.forEach(k => { if (data.campos && data.campos[k] !== undefined) up[k] = k === 'cuantia' ? (parseFloat(data.campos[k]) || 0) : txtL(data.campos[k], 2000); });
+    await db.ref(ruta).update(up);
+    aviso = 'actualizó el expediente ' + (lista[i].numExpediente || (i + 1));
+  } else if (op === 'item') {
+    const sec = String(data.seccion || '');
+    if (!CAMPOS_ITEM_L[sec]) throw err('invalid-argument', 'Sección no válida.');
+    const it = {}; CAMPOS_ITEM_L[sec].forEach(k => { if (data.item && data.item[k] != null) it[k] = txtL(data.item[k], 1000); });
+    if (!it.id) it.id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (!it.respUsuario) it.respUsuario = ctx.usuario;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(it.fecha || '')) { if (sec === 'audiencias') throw err('invalid-argument', 'Falta la fecha de la audiencia.'); it.fecha = ''; }
+    let nueva = false;
+    await db.ref(base + '/extras/' + sec).transaction(cur => {
+      const l = arrL(cur).slice(), j = l.findIndex(x => x && x.id === it.id);
+      nueva = j < 0;
+      if (j >= 0) l[j] = Object.assign({}, l[j], it, { ultimoCambio: { por: ctx.usuario, cuando: Date.now() } });
+      else l.push(Object.assign(it, { creadaPor: ctx.usuario }));
+      return l;
+    });
+    aviso = (nueva ? 'agregó ' : 'actualizó ') + (sec === 'audiencias' ? 'la audiencia ' + (it.tipo || '') + ' del ' + fmtFechaL(it.fecha) : 'la actividad ' + (it.titulo || ''));
+  } else if (op === 'nota') {
+    const texto = txtL(data.texto, 4000).trim();
+    if (!texto) throw err('invalid-argument', 'Escriba la nota.');
+    const ahora = new Date(Date.now() - 4 * 3600000);
+    const fecha = ahora.toISOString().slice(0, 10).split('-').reverse().join('/') + ', ' + ahora.toISOString().slice(11, 16);
+    await db.ref(T(ctx.did, 'seguimiento_casos/' + claveNotasL(c) + '/notas_historial')).push({ texto, fecha, abogado: ctx.nombre, porUsuario: ctx.usuario, ts: Date.now() });
+    aviso = 'agregó una nota de seguimiento';
+  } else if (op === 'documento') {
+    const d = data.doc || {}, url = String(d.url || '');
+    if (!urlDelDespacho(url, ctx.did)) throw err('invalid-argument', 'Archivo no válido.');
+    const doc = { titulo: txtL(d.titulo, 150) || 'Documento', tipo: txtL(d.tipo, 30) || 'Otro', fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : fechaCaracasL(0), url, subidoPor: ctx.nombre, visible: d.visible !== false };
+    await db.ref(base + '/extras/documentos').transaction(cur => arrL(cur).concat([doc]));
+    aviso = 'subió el documento “' + doc.titulo + '”';
+  } else throw err('invalid-argument', 'Operación no válida.');
+
+  await avisarDirector(ctx, aviso + ' · ' + (c.nombreCliente || cliente));
+  const fresco = (await val(base)) || {};
+  return { caso: await vistaCasoL(ctx, cliente, fresco) };
+});
+
+// Aviso del abogado al cliente: queda en la bandeja del caso (el cliente lo verá al entrar con su Gmail)
+exports.diAvisoAbogado = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await equipoDI(context, data.did, true);
+  const cliente = String(data.cliente || '');
+  const c = await casoDelAbogadoL(ctx, cliente);
+  const titulo = txtL(data.titulo, 60).trim() || 'Aviso de su abogado', texto = txtL(data.texto, 180).trim();
+  if (!texto) throw err('invalid-argument', 'Escriba el mensaje.');
+  await db.ref(T(ctx.did, 'portal_independiente/' + cliente + '/bandeja')).push({ title: titulo, body: texto, ts: Date.now(), por: ctx.nombre });
+  await db.ref(T(ctx.did, 'push_log/' + cliente)).push({ cuando: Date.now(), titulo, texto, enviados: 0, por: ctx.usuario });
+  await avisarDirector(ctx, 'envió un aviso a ' + (c.nombreCliente || cliente) + ': ' + titulo + ' — ' + texto);
+  return { enviados: 0, bandeja: true };
+});
+
+exports.diAgendaEquipo = F.https.onCall(async (data, context) => {
+  const ctx = await equipoDI(context, (data || {}).did);
+  const cuentas = (await val(T(ctx.did, 'portal_independiente'))) || {};
+  const esAb = ctx.rol === 'abogado', yo = ctx.usuario;
+  const deMi = x => x && x.respUsuario === yo;
+  const out = {};
+  for (const [id, c] of Object.entries(cuentas)) {
+    if (!c || typeof c !== 'object') continue;
+    const general = id === 'admin';
+    if (!general && (c.rol === 'abogado' || c.rol === 'admin' || c.condicion === 'prospecto' || c.condicion === 'archivado')) continue;
+    const ex = c.extras || {};
+    if (esAb) {
+      if (general) {
+        const mias = arrL(ex.actividades).filter(deMi);
+        if (mias.length) out[id] = { nombreCliente: 'admin', condicion: 'activo', expedientes: [], extras: { audiencias: [], actividades: mias } };
+        continue;
+      }
+      if (!esAbogadoDelCasoL(c, yo, ctx.nombre) && !arrL(ex.audiencias).some(deMi) && !arrL(ex.actividades).some(deMi)) continue;
+    }
+    out[id] = {
+      nombreCliente: c.nombreCliente || id, condicion: c.condicion || 'activo',
+      expedientes: general ? [] : arrL(c.expedientes).map(e => e ? { numExpediente: e.numExpediente || '', tipoTribunal: e.tipoTribunal || '', materia: e.materia || '' } : null),
+      extras: { audiencias: general ? [] : arrL(ex.audiencias), actividades: arrL(ex.actividades) }
+    };
+  }
+  return { cuentas: out };
+});
+
+const ACCIONES_L = { audiencias: ['realizada', 'diferida', 'mover'], actividades: ['cumplida', 'reabrir', 'mover'] };
+exports.diActualizarAgenda = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await equipoDI(context, data.did), esDir = ctx.rol === 'director';
+  await exigirCupo(ctx);
+  const cliente = String(data.cliente || ''), tipo = String(data.tipo || ''), itemId = String(data.itemId || ''), accion = String(data.accion || '');
+  const fecha = String(data.fecha || ''), nota = txtL(data.nota, 200);
+  if (!casoValido(cliente) || !itemId || !ACCIONES_L[tipo] || !ACCIONES_L[tipo].includes(accion)) throw err('invalid-argument', 'Solicitud no válida.');
+  if (accion === 'mover' && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw err('invalid-argument', 'Fecha no válida.');
+  let negado = false, hallada = null;
+  const res = await db.ref(T(ctx.did, 'portal_independiente/' + cliente + '/extras/' + tipo)).transaction(cur => {
+    negado = false; hallada = null;
+    if (cur == null) return cur;   // primer intento sin datos en memoria: Firebase lo repite con el valor real
+    const lista = arrL(cur).slice();
+    const i = lista.findIndex(x => x && x.id === itemId);
+    if (i < 0) return;
+    const it = lista[i];
+    if (!esDir && it.respUsuario !== ctx.usuario) { negado = true; return; }
+    const cambios = { ultimoCambio: { por: ctx.usuario, cuando: Date.now(), accion, nota } };
+    if (accion === 'realizada') cambios.estado = 'Realizada';
+    if (accion === 'diferida') cambios.estado = 'Diferida';
+    if (accion === 'cumplida') { cambios.estado = 'Cumplida'; cambios.cumplidaEl = fechaCaracasL(0); }
+    if (accion === 'reabrir') { cambios.estado = 'Pendiente'; cambios.cumplidaEl = ''; }
+    if (accion === 'mover') { cambios.fecha = fecha; if (tipo === 'audiencias') cambios.estado = 'Pendiente'; }
+    lista[i] = Object.assign({}, it, cambios);
+    hallada = it;
+    return lista;
+  });
+  if (negado) throw err('permission-denied', 'Esta asignación es de otro abogado.');
+  if (!res.committed || !hallada) throw err('not-found', 'No se encontró ese elemento; actualice la agenda.');
+  if (!esDir) {
+    const verbo = { realizada: 'marcó como REALIZADA', diferida: 'marcó como DIFERIDA', cumplida: 'marcó como CUMPLIDA', reabrir: 'reabrió', mover: 'reprogramó para el ' + fmtFechaL(fecha) }[accion];
+    const titulo = tipo === 'audiencias' ? (hallada.tipo || 'Audiencia') : (hallada.titulo || 'Actividad');
+    const cli = cliente === 'admin' ? 'General del despacho' : ((await val(T(ctx.did, 'portal_independiente/' + cliente + '/nombreCliente'))) || cliente);
+    await avisarDirector(ctx, verbo + ': ' + titulo + ' · ' + cli + (nota ? ' — “' + nota + '”' : ''));
+  }
+  return { ok: true };
+});
