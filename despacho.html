@@ -374,7 +374,9 @@ textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;fon
 // ===== Configuración =====
 const firebaseConfig = {
   apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
-  authDomain: "privadosayuda-f01f1.firebaseapp.com",
+  // El inicio de sesión con Google se hace en el MISMO sitio (consultoraiuris.web.app/__/auth/…):
+  // así funciona también con la app instalada, donde Chrome bloquea la sesión hecha en otro dominio.
+  authDomain: /\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? location.hostname : "privadosayuda-f01f1.firebaseapp.com",
   databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
   projectId: "privadosayuda-f01f1",
   storageBucket: "privadosayuda-f01f1.firebasestorage.app",
