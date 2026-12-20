@@ -650,6 +650,7 @@ exports.diSesion = F.https.onCall(async (data, context) => {
   let uso = (await val('di/despachos/' + did + '/uso/casosPortal'));
   if (ctx.rol === 'director') {
     if (uso == null) uso = await recontarPortal(did);
+    if ((await val('di/despachos/' + did + '/uso/bytes')) == null) await recontarBytes(did);
     await db.ref('di/despachos/' + did + '/limites').set({ casos: limite == null ? null : limite });
     await reflejarEquipo(did);
   }
@@ -659,7 +660,7 @@ exports.diSesion = F.https.onCall(async (data, context) => {
     did, rol: ctx.rol, miNombre: ctx.m.nombre,
     nombre: (ctx.d.despacho && ctx.d.despacho.nombre) || t.nombre,
     titular: { nombre: t.nombre, telefono: t.telefono || '', inpre: t.inpre || '' },
-    plan: { tipo: ctx.plan.tipo, nombre: ctx.plan.nombre, casos: limite, mb: ctx.plan.mb, abogados: ctx.plan.abogados,
+    plan: { tipo: ctx.plan.tipo, nombre: ctx.plan.nombre, casos: limite, mb: ctx.plan.mb, abogados: ctx.plan.abogados, push: !!ctx.plan.push,
       portalClientes: ctx.plan.portalClientes, diasRestantes: ctx.plan.diasRestantes, vence: ctx.plan.vence },
     uso: uso || 0, sobreLimite: limite != null && (uso || 0) > limite, puedeCrear: limite == null || (uso || 0) < limite,
     claimsCambiados
@@ -745,7 +746,10 @@ async function equipoDespachoL(ctx) {
   return [{ usuario: 'admin', nombre: 'Director (' + ((ctx.d.titular && ctx.d.titular.nombre) || 'despacho') + ')' }].concat(
     Object.keys(v).filter(k => v[k] && v[k].rol === 'abogado' && v[k].condicion !== 'archivado').map(k => ({ usuario: k, nombre: v[k].nombreCliente || k })));
 }
-const avisarDirector = (ctx, texto) => ctx.rol === 'director' ? null : avisar(ctx.did, '🧑‍⚖️ ' + ctx.nombre + ' ' + texto).catch(e => console.error(e));
+const avisarDirector = (ctx, texto) => ctx.rol === 'director' ? null : Promise.all([
+  avisar(ctx.did, '🧑‍⚖️ ' + ctx.nombre + ' ' + texto),
+  pushDirector(ctx.did, '🧑‍⚖️ ' + ctx.nombre, texto, 'equipo-' + ctx.uid)
+]).catch(e => console.error(e));
 
 exports.diCasosAbogado = F.https.onCall(async (data, context) => {
   const ctx = await equipoDI(context, (data || {}).did, true);
@@ -834,10 +838,10 @@ exports.diAvisoAbogado = F.https.onCall(async (data, context) => {
   const c = await casoDelAbogadoL(ctx, cliente);
   const titulo = txtL(data.titulo, 60).trim() || 'Aviso de su abogado', texto = txtL(data.texto, 180).trim();
   if (!texto) throw err('invalid-argument', 'Escriba el mensaje.');
-  await db.ref(T(ctx.did, 'portal_independiente/' + cliente + '/bandeja')).push({ title: titulo, body: texto, ts: Date.now(), por: ctx.nombre });
-  await db.ref(T(ctx.did, 'push_log/' + cliente)).push({ cuando: Date.now(), titulo, texto, enviados: 0, por: ctx.usuario });
+  const r = await avisarCaso(ctx.did, cliente, { title: titulo, body: texto, tag: 'abog-' + Date.now() }, ctx.plan);
+  await db.ref(T(ctx.did, 'push_log/' + cliente)).push({ cuando: Date.now(), titulo, texto, enviados: r.enviados, por: ctx.usuario });
   await avisarDirector(ctx, 'envió un aviso a ' + (c.nombreCliente || cliente) + ': ' + titulo + ' — ' + texto);
-  return { enviados: 0, bandeja: true };
+  return { enviados: r.enviados, bandeja: true };
 });
 
 exports.diAgendaEquipo = F.https.onCall(async (data, context) => {
@@ -988,6 +992,7 @@ async function aceptarPortal(g, iv, codigo, data) {
     ['di/invPortal/' + iv.did + '/' + iv.caso + '/' + codigo]: null
   });
   await avisar(iv.did, nombre + ' (' + g.email + ') se vinculó al caso de ' + (c.nombreCliente || iv.caso) + ' como ' + (iv.relacion === 'familiar' ? 'familiar o apoyo' : 'cliente') + '. Si no lo reconoce, quítele el acceso.');
+  await pushDirector(iv.did, '🔑 Acceso al expediente', nombre + ' se vinculó al caso de ' + (c.nombreCliente || iv.caso) + '.', 'acceso-' + iv.caso);
   return { ok: true, tipo: 'portal', did: iv.did, caso: iv.caso };
 }
 
@@ -1011,7 +1016,7 @@ async function sesionCliente(g, did, caso) {
     did, rol: 'cliente', caso, relacion: a.relacion, miNombre: a.nombre,
     nombre: (d.despacho && d.despacho.nombre) || t.nombre,
     titular: { nombre: t.nombre, telefono: t.telefono || '', inpre: t.inpre || '' },
-    plan: { tipo: plan.tipo, nombre: plan.nombre, portalClientes: plan.portalClientes },
+    plan: { tipo: plan.tipo, nombre: plan.nombre, portalClientes: plan.portalClientes, push: !!plan.push },
     suspendido: !plan.portalClientes, claimsCambiados: false
   };
 }
@@ -1038,4 +1043,260 @@ exports.diMisExpedientes = F.https.onCall(async (data, context) => {
     }
   }
   return { casos: out };
+});
+
+// =====================================================================
+// ETAPA 4: ESPACIO DE DOCUMENTOS POR PLAN · AVISOS AL TELÉFONO · RECORDATORIOS DE AGENDA
+//   di/despachos/{did}/uso/bytes      espacio usado en Storage (di/{did}/...)
+//   di/tokens/{uid}/{hash}            teléfonos con avisos activados (de cualquier persona)
+//   di/t/{did}/portal_independiente/{caso}/pushTokens/{hash}  marca para que el director vea cuántos
+//                                     dispositivos del cliente tienen avisos (sin el token)
+// Los avisos al teléfono son del plan (Gratis no los incluye); la bandeja siempre se llena.
+// =====================================================================
+const ZONA_DI = 'America/Caracas';
+const MB = 1048576;
+const urlDespacho = (did, caso) => './despacho-app.html?d=' + encodeURIComponent(did) + (caso ? '&c=' + encodeURIComponent(caso) : '');
+const tipoBandeja = t => { t = String(t || '').toLowerCase(); return /pago|cobro|honorario/.test(t) ? 'cobro' : /audiencia/.test(t) ? 'audiencia' : /present/.test(t) ? 'presentacion' : /venc|lapso/.test(t) ? 'vencimiento' : /nota|seguimiento/.test(t) ? 'seguimiento' : 'libre'; };
+const planDe = async did => resumenPlan((await val('di/despachos/' + did + '/plan')) || {}, Date.now());
+
+// Envía un aviso a los teléfonos de esas personas (uids). Devuelve cuántos llegaron.
+async function pushUids(did, uids, aviso, plan) {
+  plan = plan || await planDe(did);
+  if (!plan.push) return { enviados: 0, sinPlan: true };
+  const lista = [];
+  for (const uid of [...new Set(uids.filter(Boolean))]) {
+    const t = (await val('di/tokens/' + uid)) || {};
+    Object.entries(t).forEach(([k, v]) => { if (v && v.token) lista.push({ uid, k, token: v.token }); });
+  }
+  if (!lista.length) return { enviados: 0 };
+  let res;
+  try {
+    res = await admin.messaging().sendEachForMulticast({
+    tokens: lista.map(x => x.token),
+    data: { title: String(aviso.title || 'Despacho Iuris').slice(0, 80), body: String(aviso.body || '').slice(0, 240),
+      url: aviso.url || urlDespacho(did), tag: aviso.tag || '', avisoId: aviso.avisoId || '' },
+    webpush: { headers: { Urgency: 'high', TTL: '86400' } }
+    });
+  } catch (e) { console.error('push', e.message); return { enviados: 0, error: true }; }   // el aviso no detiene lo demás
+  const borrar = {};
+  res.responses.forEach((r, i) => {
+    const c = r.error && r.error.code;
+    if (!r.success && (c === 'messaging/registration-token-not-registered' || c === 'messaging/invalid-registration-token'))
+      borrar['di/tokens/' + lista[i].uid + '/' + lista[i].k] = null;
+  });
+  if (Object.keys(borrar).length) await db.ref().update(borrar);
+  return { enviados: res.successCount };
+}
+const pushDirector = (did, title, body, tag) => pushUids(did, [did], { title, body, tag, url: urlDespacho(did) }).catch(e => console.error('pushDirector', e));
+// 'admin' en el portal del despacho es el director
+const uidDe = (did, usuario) => (!usuario || usuario === 'admin') ? did : usuario;
+
+// Aviso al cliente y su familia: queda en la bandeja del caso y suena en sus teléfonos
+async function avisarCaso(did, caso, aviso, plan) {
+  const rb = db.ref(T(did, 'portal_independiente/' + caso + '/bandeja')).push();
+  await rb.set({ titulo: String(aviso.title || 'Aviso').slice(0, 80), texto: String(aviso.body || '').slice(0, 240), tipo: tipoBandeja(aviso.title + ' ' + aviso.body), ts: Date.now(), leida: false });
+  const acc = (await val('di/accesos/' + did + '/' + caso)) || {};
+  const r = await pushUids(did, Object.keys(acc), Object.assign({}, aviso, { url: urlDespacho(did, caso), avisoId: rb.key }), plan);
+  return Object.assign(r, { personas: Object.keys(acc).length });
+}
+
+// ---------- Registrar el teléfono de quien está en el portal del despacho ----------
+exports.diRegistrarPush = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const g = cuentaGoogle(context), did = String(data.did || ''), token = String(data.token || '');
+  if (!token || token.length > 4096) throw err('invalid-argument', 'Falta la clave del dispositivo.');
+  const caso = String(data.caso || '');
+  let esCliente = false;
+  if (caso) {
+    if (!casoValido(caso) || !(await val('di/accesos/' + did + '/' + caso + '/' + g.uid))) throw err('permission-denied', 'No autorizado.');
+    esCliente = true;
+  } else await ctxEquipo(context, did);
+  const k = crypto.createHash('sha1').update(token).digest('hex');
+  const up = { ['di/tokens/' + g.uid + '/' + k]: { token, ua: String(data.ua || '').slice(0, 120), creado: Date.now() } };
+  if (esCliente) up[T(did, 'portal_independiente/' + caso + '/pushTokens/' + k)] = { uid: g.uid, creado: Date.now() };
+  await db.ref().update(up);
+  const plan = await planDe(did);
+  return { ok: true, planIncluyeAvisos: !!plan.push };
+});
+
+// Aviso manual del director al cliente (panel "Enviar aviso al teléfono")
+exports.diEnviarRecordatorio = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await ctxEquipo(context, String(data.did || ''), true);
+  const caso = String(data.usuario || '');
+  const c = await casoPortal(ctx.did, caso);
+  const titulo = txtL(data.titulo, 60).trim() || ((ctx.d.despacho && ctx.d.despacho.nombre) || 'Su abogado'), texto = txtL(data.texto, 180).trim();
+  if (!texto) throw err('invalid-argument', 'Escriba el mensaje.');
+  const r = await avisarCaso(ctx.did, caso, { title: titulo, body: texto, tag: 'manual-' + Date.now() }, ctx.plan);
+  await db.ref(T(ctx.did, 'push_log/' + caso)).push({ cuando: Date.now(), titulo, texto, enviados: r.enviados, por: 'admin' });
+  return r;
+});
+exports.diProbarPush = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const g = cuentaGoogle(context), did = String(data.did || '');
+  if (data.caso) { if (!(await val('di/accesos/' + did + '/' + String(data.caso) + '/' + g.uid))) throw err('permission-denied', 'No autorizado.'); }
+  else await ctxEquipo(context, did);
+  return pushUids(did, [g.uid], { title: '🔔 Prueba de aviso', body: 'Si ve esto, los avisos de este despacho llegarán a este teléfono.', tag: 'prueba', url: urlDespacho(did, data.caso) });
+});
+
+// Cuando el director asigna una audiencia o actividad a un abogado, le llega el aviso
+exports.diAgendaAsignaciones = F.database.ref('/di/t/{did}/portal_independiente/{cliente}/extras/{tipo}').onWrite(async (change, ctx) => {
+  const { did, tipo } = ctx.params;
+  if (tipo !== 'actividades' && tipo !== 'audiencias') return null;
+  const antes = {};
+  arrL(change.before.val()).forEach(x => { if (x && x.id) antes[x.id] = x; });
+  const nuevas = arrL(change.after.val()).filter(it => it && it.id && it.respUsuario && it.respUsuario !== 'admin' &&
+    !(antes[it.id] && antes[it.id].respUsuario === it.respUsuario) && it.creadaPor !== it.respUsuario);
+  if (!nuevas.length) return null;
+  const plan = await planDe(did);
+  if (!plan.push) return null;
+  const cli = ctx.params.cliente === 'admin' ? 'General del despacho' : ((await val(T(did, 'portal_independiente/' + ctx.params.cliente + '/nombreCliente'))) || ctx.params.cliente);
+  const aud = tipo === 'audiencias';
+  for (const it of nuevas) {
+    if (!(await val('di/miembros/' + did + '/' + it.respUsuario))) continue;
+    const f = fmtFechaL(it.fecha);
+    await pushUids(did, [it.respUsuario], {
+      title: aud ? '⚖️ Audiencia asignada a usted' : '🛠️ Actividad asignada a usted',
+      body: [aud ? (it.tipo || 'Audiencia') : (it.titulo || 'Actividad'), cli, f ? f + (it.hora ? ' ' + it.hora : '') : 'sin fecha', it.lugar].filter(Boolean).join(' · '),
+      tag: 'agenda-' + it.id, url: urlDespacho(did)
+    }, plan);
+  }
+  return null;
+});
+
+// ---------- Recordatorios de la Agenda con anticipación (cada 15 minutos, todos los despachos) ----------
+const HORA_ACT_L = '08:00';
+const LEADS_L = { '1 día y 1 hora antes': [1440, 60], '1 hora antes': [60], '2 horas antes': [120], '30 minutos antes': [30], '15 minutos antes': [15], '1 día antes': [1440], 'Sin aviso': [] };
+function momentoCaracasL(fecha, hora) {
+  const f = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha || ''); if (!f) return null;
+  const h = /^(\d{1,2}):(\d{2})$/.exec(hora || '') || /^(\d{1,2}):(\d{2})$/.exec(HORA_ACT_L);
+  return Date.UTC(+f[1], +f[2] - 1, +f[3], +h[1] + 4, +h[2]);
+}
+
+async function recordatoriosDespacho(did, ahora) {
+  const plan = await planDe(did);
+  if (!plan.push) return 0;
+  const todos = (await val(T(did, 'portal_independiente'))) || {};
+  const marcas = (await val(T(did, 'config_iuris/avisosAgenda'))) || {};
+  const upd = {};
+  let n = 0;
+  for (const id of Object.keys(todos)) {
+    const c = todos[id];
+    if (!c || typeof c !== 'object') continue;
+    if (id !== 'admin' && (c.rol === 'abogado' || c.rol === 'admin' || c.condicion === 'archivado' || c.condicion === 'prospecto')) continue;
+    const ex = c.extras || {}, nombre = id === 'admin' ? 'General del despacho' : (c.nombreCliente || id);
+    for (const [k, t] of [['audiencias', 'aud'], ['actividades', 'act']]) {
+      for (const [i, a] of arrL(ex[k]).entries()) {
+        if (!a || !a.fecha || (a.estado || 'Pendiente') !== 'Pendiente') continue;
+        const due = momentoCaracasL(a.fecha, a.hora); if (!due || due < ahora) continue;
+        const leads = LEADS_L[a.avisar] !== undefined ? LEADS_L[a.avisar] : (t === 'aud' ? [1440, 60] : [60]);
+        const listos = leads.filter(m => ahora >= due - m * 60000).sort((x, y) => x - y);
+        if (!listos.length) continue;
+        const base = [id, k, a.id || i, a.fecha, a.hora || '-'].join('|');
+        const claves = listos.map(m => kfbL(base + '|' + m));
+        if (claves.every(x => marcas[x])) continue;
+        const destino = uidDe(did, a.respUsuario);
+        const falta = Math.max(1, Math.round((due - ahora) / 60000));   // minutos que faltan de verdad
+        const cuando = a.fecha !== fechaCaracasL(0) ? 'mañana' : falta >= 60 ? 'en ' + (Math.round(falta / 60) === 1 ? '1 hora' : Math.round(falta / 60) + ' horas') : 'en ' + falta + ' minutos';
+        const titulo = (t === 'aud' ? '⚖️ Audiencia ' : '🛠️ Actividad ') + cuando;
+        const texto = (t === 'aud' ? (a.tipo || 'Audiencia') : (a.titulo || 'Actividad')) + ' — ' + nombre + (a.hora ? ' a las ' + a.hora : '') + (a.lugar ? ' · ' + a.lugar : '');
+        try {
+          const rb = db.ref(T(did, 'portal_independiente/' + (destino === did ? 'admin' : destino) + '/bandeja')).push();
+          await rb.set({ titulo, texto, tipo: t === 'aud' ? 'audiencia' : 'libre', ts: ahora, leida: false });
+          await pushUids(did, [destino], { title: titulo, body: texto, tag: 'rec-' + (a.id || i) + '-' + listos[0], url: urlDespacho(did), avisoId: rb.key }, plan);
+          n++;
+        } catch (e) { console.error('recordatorios', did, e); }
+        claves.forEach(x => { upd[x] = ahora; });
+      }
+    }
+  }
+  Object.keys(marcas).forEach(x => { if (ahora - marcas[x] > 7 * DIA) upd[x] = null; });
+  if (Object.keys(upd).length) await db.ref(T(did, 'config_iuris/avisosAgenda')).update(upd);
+  return n;
+}
+exports.diRecordatoriosAgenda = F.pubsub.schedule('every 15 minutes').timeZone(ZONA_DI).onRun(async () => {
+  const ahora = Date.now();
+  const despachos = Object.keys((await db.ref('di/despachos').once('value')).val() || {});
+  for (const did of despachos) { try { await recordatoriosDespacho(did, ahora); } catch (e) { console.error(did, e); } }
+  return null;
+});
+
+// ---------- Cada mañana (8:00) los clientes reciben lo que ocurre MAÑANA en su caso ----------
+async function diarioDespacho(did, manana) {
+  const plan = await planDe(did);
+  const casos = (await val('di/accesos/' + did)) || {};
+  let n = 0;
+  for (const caso of Object.keys(casos)) {
+    const c = await val(T(did, 'portal_independiente/' + caso));
+    if (!c || (c.condicion || 'activo') !== 'activo') continue;
+    const ex = c.extras || {}, avisos = [];
+    const auds = arrL(ex.audiencias).filter(a => a && a.fecha === manana && (a.estado || 'Pendiente') === 'Pendiente' && a.visible !== false);
+    auds.forEach(a => avisos.push({ title: '📅 Audiencia mañana', body: (a.tipo || 'Audiencia') + (a.hora ? ' a las ' + a.hora : '') + (a.lugar ? ' · ' + a.lugar : '') + '. Ingrese al portal para ver los detalles.' }));
+    arrL(ex.lapsos).filter(l => l && l.vence === manana && l.estado !== 'Cumplido' && l.visible !== false)
+      .forEach(l => avisos.push({ title: '⏳ Vence mañana', body: (l.titulo || 'Lapso procesal') + (l.detalle ? ' — ' + l.detalle : '') + '.' }));
+    if (!auds.length) arrL(c.expedientes).forEach(e => {
+      if (!e) return;
+      [['fPresentacion', 'Audiencia de presentación'], ['fPreliminar', 'Audiencia preliminar'], ['fJuicio', 'Audiencia de apertura a juicio']]
+        .forEach(([k, tx]) => { if (e[k] === manana) avisos.push({ title: '📅 Audiencia mañana', body: tx + '. Ingrese al portal para ver los detalles.' }); });
+    });
+    for (const [i, av] of avisos.entries()) {
+      try { await avisarCaso(did, caso, Object.assign(av, { tag: 'rec-' + manana + '-' + i }), plan); n++; } catch (e) { console.error(did, caso, e); }
+    }
+  }
+  return n;
+}
+exports.diRecordatoriosDiarios = F.pubsub.schedule('0 8 * * *').timeZone(ZONA_DI).onRun(async () => {
+  const manana = fechaCaracasL(1);
+  const despachos = Object.keys((await db.ref('di/accesos').once('value')).val() || {});
+  for (const did of despachos) { try { await diarioDespacho(did, manana); } catch (e) { console.error(did, e); } }
+  // La bandeja guarda 30 días
+  const lim = Date.now() - 30 * DIA, up = {};
+  const todos = (await db.ref('di/t').once('value')).val() || {};
+  Object.entries(todos).forEach(([did, t]) => Object.entries((t && t.portal_independiente) || {}).forEach(([u, c]) =>
+    Object.entries((c && c.bandeja) || {}).forEach(([k, a]) => { if ((a && a.ts || 0) < lim) up[T(did, 'portal_independiente/' + u + '/bandeja/' + k)] = null; })));
+  if (Object.keys(up).length) await db.ref().update(up);
+  return null;
+});
+
+// ---------- Espacio de documentos por plan ----------
+async function sumarBytes(did, delta) {
+  if (!idSeguro(did) || !delta) return null;
+  const r = await db.ref('di/despachos/' + did + '/uso/bytes').transaction(n => Math.max(0, (n || 0) + delta));
+  return r.snapshot.val();
+}
+exports.diArchivoSubido = F.storage.object().onFinalize(async obj => {
+  const p = String(obj.name || '').split('/');
+  if (p[0] !== 'di' || !p[1]) return null;
+  const did = p[1], size = +obj.size || 0;
+  if (!(await val('di/despachos/' + did))) return null;
+  const total = await sumarBytes(did, size);
+  const plan = await planDe(did);
+  if (plan.mb != null && total > plan.mb * MB) {
+    // Se pasó del espacio del plan: el archivo no se queda (la página ya avisa antes de subir)
+    try { await admin.storage().bucket(obj.bucket).file(obj.name).delete(); } catch (e) { console.error('borrar', e); await sumarBytes(did, -size); }
+    await db.ref('di/alertas').push({ tipo: 'espacio-lleno', did, archivo: obj.name, bytes: size, ts: Date.now() });
+    await avisar(did, 'No se guardó el archivo "' + p.slice(-1)[0] + '": se llenó el espacio de su plan ' + plan.nombre + ' (' + (plan.mb >= 1024 ? plan.mb / 1024 + ' GB' : plan.mb + ' MB') + ').');
+  }
+  return null;
+});
+exports.diArchivoBorrado = F.storage.object().onDelete(async obj => {
+  const p = String(obj.name || '').split('/');
+  if (p[0] !== 'di' || !p[1]) return null;
+  await sumarBytes(p[1], -(+obj.size || 0));
+  return null;
+});
+// Suma lo que ya hay en Storage (archivos subidos antes de llevar la cuenta)
+async function recontarBytes(did) {
+  let total = 0;
+  try {
+    const [files] = await admin.storage().bucket().getFiles({ prefix: 'di/' + did + '/' });
+    files.forEach(f => { total += +((f.metadata && f.metadata.size) || 0); });
+  } catch (e) { console.error('recontarBytes', e); return null; }
+  await db.ref('di/despachos/' + did + '/uso/bytes').set(total);
+  return total;
+}
+exports.diEspacio = F.https.onCall(async (data, context) => {
+  const ctx = await ctxEquipo(context, String((data || {}).did || ''));
+  const bytes = (await val('di/despachos/' + ctx.did + '/uso/bytes')) || 0;
+  return { bytes, limite: ctx.plan.mb == null ? null : ctx.plan.mb * MB, planNombre: ctx.plan.nombre, mb: ctx.plan.mb };
 });

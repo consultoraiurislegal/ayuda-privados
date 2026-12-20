@@ -156,7 +156,17 @@ async function diAccesoCancelar(codigo) {
     try { await llamar('diCancelarInvitacion', { codigo }); diAccesosCargar(); } catch (e) { alert(e.message || e); }
 }
 
+// Antes de subir un archivo: ¿cabe en el espacio del plan?
+async function diRevisarEspacio(tam) {
+    let r; try { r = await llamar('diEspacio', { did: DI.did }); } catch (e) { return; }   // si no se puede revisar, el servidor decide
+    if (r.limite != null && r.bytes + tam > r.limite) {
+        const libre = Math.max(0, r.limite - r.bytes) / 1048576;
+        throw new Error('No hay espacio suficiente: el plan ' + r.planNombre + ' incluye ' + (r.mb >= 1024 ? r.mb / 1024 + ' GB' : r.mb + ' MB') +
+            ' y quedan ' + libre.toFixed(1) + ' MB libres. ' + (DI.rol === 'director' ? 'Puede borrar documentos que ya no necesite o elegir un plan con más espacio.' : 'Avise al director del despacho.'));
+    }
+}
 function diBarra() {
+    document.body.classList.toggle('di-sin-push', !(DI.plan && DI.plan.push));
     document.getElementById('titulo-usuario').innerText = DI.nombre;
     document.getElementById('di-h1').innerText = DI.nombre;
     document.getElementById('subtitulo-rol').innerText = DI.rol === 'director' ? 'Director · ' + DI.titular.nombre : 'Abogado · ' + (DI.miNombre || '');

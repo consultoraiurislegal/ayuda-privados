@@ -44,6 +44,9 @@ cambiar("function registrarVisitaUsuario(usuarioId, nombreCliente, rolUsuario) {
 cambiar("Todavía no hay abogados con cuenta. Créelos en <b>Credenciales de Acceso → Rol: Abogado</b>.",
         "Todavía no tiene abogados en su equipo. Invítelos desde <b>Despacho Iuris → Equipo</b> (plan Despacho o prueba gratis).")
 
+cambiar("    if (file.size > 25 * 1024 * 1024) throw new Error('El archivo supera 25 MB. Comprímalo e intente de nuevo.');",
+        "    if (file.size > 25 * 1024 * 1024) throw new Error('El archivo supera 25 MB. Comprímalo e intente de nuevo.');\n    if (MODO_DI) await diRevisarEspacio(file.size);   // espacio del plan del despacho")
+
 # ---------- 2. Conexión: datos del despacho, sesión con Gmail y funciones ----------
 cambiar("    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }\n    const db = firebase.database();",
         "    const db = diDb;   // Despacho Iuris: todo se guarda en di/t/<despacho>/")

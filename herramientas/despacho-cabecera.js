@@ -42,6 +42,12 @@ const DI_PRONTO = 'Esta función llega muy pronto a Despacho Iuris.';
 function diLlamar(nombre, d, real) {
     const clave = s => String(s || '').replace(/[.#$\[\]\/]/g, '_').slice(0, 120);
     switch (nombre) {
+        case 'registrarPush':
+            return real('diRegistrarPush', { did: DI && DI.did, caso: DI && DI.rol === 'cliente' ? DI.caso : '', token: d.token, ua: d.ua });
+        case 'probarPush':
+            return real('diProbarPush', { did: DI && DI.did, caso: DI && DI.rol === 'cliente' ? DI.caso : '' });
+        case 'enviarRecordatorio':
+            return real('diEnviarRecordatorio', { did: DI && DI.did, usuario: d.usuario, titulo: d.titulo, texto: d.texto });
         case 'crearUsuario': case 'eliminarUsuario': case 'avisarIngresoPush': case 'marcarAvisosLeidos':
             return Promise.resolve({ ok: true });   // los clientes no usan usuario y clave: entrarán con Gmail
         case 'pagosCaso':
@@ -65,7 +71,7 @@ function diLlamar(nombre, d, real) {
 }
 // Sin sesión de Gmail se vuelve a la entrada de Despacho Iuris
 diApp.auth().onAuthStateChanged(u => { if (!u) location.replace('despacho.html'); });
-document.write('<style>#seccion-login,#btn-tab-consultas,#btn-tab-moderacion,#btn-tab-estadisticas,#push-box,[data-di-oculto]{display:none!important}' +
+document.write('<style>#seccion-login,#btn-tab-consultas,#btn-tab-moderacion,#btn-tab-estadisticas,[data-di-oculto],.di-sin-push #push-box,.di-sin-push #push-admin{display:none!important}' +
     '#di-cargando{position:fixed;inset:0;z-index:99999;background:#f6f4ef;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;color:#1d2433;text-align:center;padding:24px}' +
     '#di-cargando .g{width:38px;height:38px;border:4px solid #e2dccd;border-top-color:#b8924a;border-radius:50%;animation:dig 1s linear infinite}@keyframes dig{to{transform:rotate(360deg)}}' +
     '#di-cargando a{background:#0f1b3d;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600}' +
