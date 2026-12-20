@@ -22,13 +22,15 @@ const DIAS_PRUEBA = 30;
 // Plan que rige HOY según la hora del servidor (el reloj del teléfono no cuenta)
 function planVigente(plan, ahora) {
   plan = plan || {};
+  // Activación provisional vencida sin confirmar: vale lo que tenía confirmado antes
+  if (plan.provisional && (plan.vence || 0) <= ahora) return planVigente({ tipo: plan.tipoConfirmado, vence: plan.venceConfirmado, pruebaVence: plan.pruebaVence }, ahora);
   if (plan.tipo && plan.tipo !== 'gratis' && plan.tipo !== 'prueba' && PLANES[plan.tipo] && (plan.vence || 0) > ahora) return plan.tipo;
   if (plan.pruebaVence && plan.pruebaVence > ahora) return 'prueba';
   return 'gratis';
 }
 function resumenPlan(plan, ahora) {
   const tipo = planVigente(plan, ahora), p = PLANES[tipo];
-  const vence = tipo === 'prueba' ? plan.pruebaVence : (tipo === 'gratis' ? null : plan.vence);
+  const vence = tipo === 'prueba' ? plan.pruebaVence : (tipo === 'gratis' ? null : (plan.provisional && (plan.vence || 0) <= ahora ? plan.venceConfirmado : plan.vence));
   return Object.assign({ tipo, vence: vence || null, diasRestantes: vence ? Math.max(0, Math.ceil((vence - ahora) / DIA)) : null }, p);
 }
 
@@ -139,13 +141,13 @@ exports.diRegistrar = F.https.onCall(async (data, context) => {
 });
 
 // ---------- Aviso push al administrador (sus teléfonos ya registrados en el portal) ----------
-async function avisarAdmin(title, body) {
+async function avisarAdmin(title, body, url, tag) {
   try {
     const tok = (await db.ref('config_iuris/pushAdmin').once('value')).val() || {};
     const tokens = Object.values(tok).map(v => v && v.token).filter(Boolean);
     if (!tokens.length) return;
     await admin.messaging().sendEachForMulticast({
-      tokens, data: { title: String(title).slice(0, 80), body: String(body).slice(0, 240), url: './portal-cliente.html', tag: 'di-registro' },
+      tokens, data: { title: String(title).slice(0, 80), body: String(body).slice(0, 240), url: url || './portal-cliente.html', tag: tag || 'di-registro' },
       webpush: { headers: { Urgency: 'high', TTL: '86400' } }
     });
   } catch (e) { console.error('avisarAdmin', e); }
@@ -1308,4 +1310,230 @@ exports.diEspacio = F.https.onCall(async (data, context) => {
   const ctx = await ctxEquipo(context, String((data || {}).did || ''));
   const bytes = (await val('di/despachos/' + ctx.did + '/uso/bytes')) || 0;
   return { bytes, limite: ctx.plan.mb == null ? null : ctx.plan.mb * MB, planNombre: ctx.plan.nombre, mb: ctx.plan.mb };
+});
+
+// =====================================================================
+// ETAPA 5: PAGOS (pago móvil en bolívares a la tasa BCV)
+//   di/config/pago        { pagoMovil: {banco, titular, cedula, telefono}, tasa: {valor, fecha} }  (lo edita el administrador)
+//   di/pagos/{id}         reporte de pago del director
+//   di/pagosPorDespacho/{did}/{id}
+//   di/fundadores/{did}   los primeros 30 despachos con plan Profesional pagan $6 al mes de por vida
+// Al reportar, el plan se activa 24 horas (provisional). El administrador confirma o rechaza.
+// Si no se confirma en 24 horas, el despacho vuelve solo a su plan anterior (o al Gratis).
+// =====================================================================
+const HORAS_PROVISIONAL = 24;
+const MAX_FUNDADORES = 30;
+const PRECIO_FUNDADOR = 6, PRECIO_JOVEN = 3;
+const BANCOS_VE = ['Banco de Venezuela', 'Banesco', 'Mercantil', 'Provincial (BBVA)', 'Bancaribe', 'Banco del Tesoro', 'Bicentenario', 'BNC (Nacional de Crédito)', 'Banco Exterior', 'Banco Plaza', 'Banco Caroní', 'Bancamiga', 'Banplus', 'Banco Activo', 'Venezolano de Crédito', 'Sofitasa', 'Banfanb', 'Banco Agrícola', 'Mi Banco', '100% Banco', 'Del Sur', 'Bancrecer', 'R4', 'Otro'];
+const esAdminDI = context => !!(context.auth && context.auth.token && context.auth.token.rol === 'admin');
+function soloAdminDI(context) { if (!esAdminDI(context)) throw err('permission-denied', 'Solo el administrador de Despacho Iuris.'); }
+const redondear = n => Math.round(n * 100) / 100;
+const fechaHoyVE = () => fechaCaracasL(0);
+
+async function cuposFundador() { return Object.keys((await val('di/fundadores')) || {}).length; }
+// Precio que le toca a ESTE despacho (en dólares)
+async function precioPara(did, tipo, periodo, joven) {
+  const p = PLANES[tipo];
+  if (!p || !p.precio) throw err('invalid-argument', 'Plan no válido.');
+  const meses = periodo === 'anio' ? 10 : 1;   // el anual cobra 10 meses y da 12
+  if (tipo === 'profesional') {
+    const yaFundador = !!(await val('di/fundadores/' + did));
+    if (yaFundador || (await cuposFundador()) < MAX_FUNDADORES) return { usd: PRECIO_FUNDADOR * meses, promo: 'fundador' };
+  }
+  if (tipo === 'esencial' && joven && periodo !== 'anio') return { usd: PRECIO_JOVEN, promo: 'joven' };
+  return { usd: p.precio * meses, promo: periodo === 'anio' ? 'anual' : '' };
+}
+
+exports.diDatosPago = F.https.onCall(async (data, context) => {
+  const ctx = await ctxEquipo(context, String((data || {}).did || ''), true);
+  const cfg = (await val('di/config/pago')) || {};
+  const precios = {};
+  for (const t of ['esencial', 'profesional', 'despacho']) {
+    precios[t] = { mes: await precioPara(ctx.did, t, 'mes', false), anio: await precioPara(ctx.did, t, 'anio', false) };
+  }
+  const ids = Object.keys((await val('di/pagosPorDespacho/' + ctx.did)) || {});
+  const pagos = [];
+  for (const id of ids.slice(-10)) { const x = await val('di/pagos/' + id); if (x) pagos.push(Object.assign({ id }, x)); }
+  pagos.sort((a, b) => b.creado - a.creado);
+  const tasa = cfg.tasa && cfg.tasa.valor ? cfg.tasa : null;
+  return {
+    pagoMovil: cfg.pagoMovil || null, transferencia: cfg.transferencia || null, binance: cfg.binance || null, zelle: cfg.zelle || null, breb: cfg.breb || null, tasaCop: (cfg.tasaCop && cfg.tasaCop.valor) ? cfg.tasaCop : null, tasa, tasaDeHoy: !!(tasa && tasa.fecha === fechaHoyVE()), bancos: BANCOS_VE,
+    precios, fundadoresLibres: Math.max(0, MAX_FUNDADORES - await cuposFundador()), esFundador: !!(await val('di/fundadores/' + ctx.did)),
+    plan: resumenPlan(ctx.d.plan, Date.now()), provisional: !!(ctx.d.plan && ctx.d.plan.provisional && ctx.d.plan.vence > Date.now()),
+    pagos: pagos.map(x => ({ id: x.id, plan: x.plan, periodo: x.periodo, usd: x.usd, bs: x.bs, usdt: x.usdt || 0, cop: x.cop || 0, metodo: x.metodo, referencia: x.referencia, estado: x.estado, creado: x.creado, motivo: x.motivo || '' }))
+  };
+});
+
+exports.diReportarPago = F.https.onCall(async (data, context) => {
+  data = data || {};
+  const ctx = await ctxEquipo(context, String(data.did || ''), true);
+  const tipo = String(data.plan || ''), periodo = data.periodo === 'anio' ? 'anio' : 'mes';
+  if (!['esencial', 'profesional', 'despacho'].includes(tipo)) throw err('invalid-argument', 'Elija un plan.');
+  const metodo = ['transferencia', 'binance', 'zelle', 'breb'].includes(data.metodo) ? data.metodo : 'pagomovil';
+  const enDolares = metodo === 'binance' || metodo === 'zelle';
+  const enPesos = metodo === 'breb';
+  const referencia = (metodo === 'zelle' || enPesos) ? String(data.referencia || '').toUpperCase().replace(/[^A-Z0-9]/g, '') : String(data.referencia || '').replace(/\D/g, '');
+  if (referencia.length < 4 || referencia.length > (enDolares || enPesos ? 32 : 20)) throw err('invalid-argument', enPesos ? 'Escriba el código o número de la transacción Bre-B.' : metodo === 'binance' ? 'Escriba el ID de la orden de Binance Pay (solo números).' : metodo === 'zelle' ? 'Escriba el número de confirmación de Zelle.' : 'Escriba el número de referencia del pago (solo números).');
+  const remitente = (metodo === 'zelle' || enPesos) ? limpiar(data.remitente, 80) : '';
+  if ((metodo === 'zelle' || enPesos) && remitente.length < 3) throw err('invalid-argument', 'Escriba el nombre de la persona que envió el ' + (enPesos ? 'pago Bre-B.' : 'Zelle.'));
+  const bancoOrigen = metodo === 'binance' ? 'Binance' : metodo === 'zelle' ? 'Zelle' : enPesos ? 'Bre-B' : (BANCOS_VE.includes(data.bancoOrigen) ? data.bancoOrigen : '');
+  if (!bancoOrigen) throw err('invalid-argument', 'Elija el banco desde donde pagó.');
+  const telefonoOrigen = normTelefono(data.telefonoOrigen);
+  if (metodo === 'pagomovil' && !telefonoOrigen) throw err('invalid-argument', 'Escriba el teléfono desde donde hizo el pago móvil. Ejemplo: 0414-1234567.');
+  const fechaPago = /^\d{4}-\d{2}-\d{2}$/.test(data.fechaPago || '') ? data.fechaPago : '';
+  if (!fechaPago || fechaPago > fechaCaracasL(0) || fechaPago < fechaCaracasL(-10)) throw err('invalid-argument', 'La fecha del pago debe ser de los últimos 10 días.');
+  const leerMonto = v => redondear(parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')) || 0);
+  const bs = (enDolares || enPesos) ? 0 : leerMonto(data.montoBs);
+  const cop = enPesos ? Math.round(leerMonto(data.montoCop)) : 0;
+  const usdt = enDolares ? redondear(parseFloat(String(data.montoUsd || '').replace(',', '.')) || 0) : 0;   // USDT o dólares (Zelle)
+  if (enPesos && !(cop > 0)) throw err('invalid-argument', 'Escriba el monto enviado en pesos colombianos.');
+  if (!enDolares && !enPesos && !(bs > 0)) throw err('invalid-argument', 'Escriba el monto pagado en bolívares.');
+  if (enDolares && !(usdt > 0)) throw err('invalid-argument', metodo === 'zelle' ? 'Escriba el monto enviado en dólares.' : 'Escriba el monto pagado en USDT.');
+  const joven = !!data.joven && tipo === 'esencial' && periodo === 'mes';
+  const precio = await precioPara(ctx.did, tipo, periodo, joven);
+
+  const previos = Object.keys((await val('di/pagosPorDespacho/' + ctx.did)) || {});
+  let rechazados = 0;
+  for (const id of previos) {
+    const x = await val('di/pagos/' + id);
+    if (!x) continue;
+    if (x.estado === 'pendiente') throw err('failed-precondition', 'Ya tiene un pago en revisión. Espere la confirmación antes de reportar otro.');
+    if (x.estado === 'rechazado' && x.creado > Date.now() - 60 * DIA) rechazados++;
+  }
+  // La misma referencia no se puede usar dos veces
+  const claveRef = bancoOrigen.replace(/[^A-Za-z0-9]/g, '') + '_' + referencia;
+  const ref = await db.ref('di/unicos/referencia/' + claveRef).transaction(v => v == null ? ctx.did : undefined);
+  if (!ref.committed) throw err('already-exists', 'Esa referencia de pago ya fue reportada.');
+
+  const ahora = Date.now(), plan = ctx.d.plan || {};
+  const cfg = (await val('di/config/pago')) || {};
+  const id = db.ref('di/pagos').push().key;
+  // Activación provisional 24 h, salvo que tenga pagos rechazados recientes
+  const provisional = rechazados < 2;
+  const pago = {
+    did: ctx.did, despacho: (ctx.d.despacho && ctx.d.despacho.nombre) || '', titular: ctx.d.titular.nombre, inpre: ctx.d.titular.inpre,
+    email: ctx.g.email, telefonoTitular: ctx.d.titular.telefono || '',
+    plan: tipo, periodo, usd: precio.usd, promo: precio.promo, joven, bs, usdt, cop, tasaCop: enPesos ? ((cfg.tasaCop && cfg.tasaCop.valor) || null) : null, tasa: (cfg.tasa && cfg.tasa.valor) || null, tasaFecha: (cfg.tasa && cfg.tasa.fecha) || '',
+    metodo, referencia, bancoOrigen, telefonoOrigen: telefonoOrigen || '', remitente, fechaPago,
+    estado: 'pendiente', creado: ahora, provisional, planAnterior: { tipo: plan.tipo || null, vence: plan.vence || null, provisional: !!plan.provisional }
+  };
+  const up = { ['di/pagos/' + id]: pago, ['di/pagosPorDespacho/' + ctx.did + '/' + id]: true };
+  if (provisional) {
+    const confirmado = plan.provisional ? (plan.venceConfirmado || 0) : (plan.vence || 0);
+    const tipoConf = plan.provisional ? (plan.tipoConfirmado || null) : (plan.tipo || null);
+    const hasta = ahora + HORAS_PROVISIONAL * 3600000;
+    up['di/despachos/' + ctx.did + '/plan/tipo'] = tipo;
+    // Solo 24 h para el plan nuevo; si renueva el mismo plan, no se le acorta lo ya pagado
+    up['di/despachos/' + ctx.did + '/plan/vence'] = tipoConf === tipo ? Math.max(confirmado, hasta) : hasta;
+    up['di/despachos/' + ctx.did + '/plan/provisional'] = true;
+    up['di/despachos/' + ctx.did + '/plan/pagoId'] = id;
+    up['di/despachos/' + ctx.did + '/plan/venceConfirmado'] = confirmado || null;
+    up['di/despachos/' + ctx.did + '/plan/tipoConfirmado'] = tipoConf;
+  }
+  await db.ref().update(up);
+  const n = PLANES[tipo].nombre + (periodo === 'anio' ? ' anual' : ' mensual');
+  await avisarAdmin('💳 Pago reportado · ' + n, pago.titular + ' (' + pago.despacho + ') · ' + (cop ? 'COP ' + cop.toLocaleString('es-CO') : usdt ? (metodo === 'binance' ? usdt + ' USDT' : '$' + usdt) : 'Bs ' + bs.toLocaleString('es-VE')) + ' · Ref ' + referencia + ' · ' + bancoOrigen, './despacho-admin.html', 'di-pago-' + id);
+  return { ok: true, id, provisional, horas: HORAS_PROVISIONAL };
+});
+
+// ---------- Administrador de Despacho Iuris (cuenta admin del portal) ----------
+exports.diAdminPagos = F.https.onCall(async (data, context) => {
+  soloAdminDI(context);
+  const estado = ['pendiente', 'confirmado', 'rechazado'].includes((data || {}).estado) ? data.estado : 'pendiente';
+  const todos = (await db.ref('di/pagos').orderByChild('estado').equalTo(estado).limitToLast(100).once('value')).val() || {};
+  const lista = Object.entries(todos).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => b.creado - a.creado);
+  const cfg = (await val('di/config/pago')) || {};
+  return { pagos: lista, config: cfg, hoy: fechaHoyVE(), fundadores: await cuposFundador(), maxFundadores: MAX_FUNDADORES };
+});
+
+exports.diAdminResolverPago = F.https.onCall(async (data, context) => {
+  soloAdminDI(context);
+  data = data || {};
+  const id = String(data.id || ''), accion = data.accion === 'confirmar' ? 'confirmar' : data.accion === 'rechazar' ? 'rechazar' : '';
+  if (!idSeguro(id) || !accion) throw err('invalid-argument', 'Solicitud no válida.');
+  const pago = await val('di/pagos/' + id);
+  if (!pago) throw err('not-found', 'El pago no existe.');
+  if (pago.estado !== 'pendiente') throw err('failed-precondition', 'Este pago ya fue ' + pago.estado + '.');
+  const d = await val('di/despachos/' + pago.did);
+  if (!d) throw err('not-found', 'El despacho ya no existe.');
+  const plan = d.plan || {}, ahora = Date.now(), up = {}, base = 'di/despachos/' + pago.did + '/plan/';
+  const motivo = limpiar(data.motivo, 200);
+  const esteProvisional = plan.provisional && plan.pagoId === id;
+  if (accion === 'confirmar') {
+    // Si ya tenía ese mismo plan pagado, el tiempo se suma; si no, cuenta desde hoy
+    const previo = esteProvisional ? (plan.venceConfirmado || 0) : (plan.provisional ? (plan.venceConfirmado || 0) : (plan.vence || 0));
+    const mismoPlan = (esteProvisional ? plan.tipoConfirmado : plan.tipo) === pago.plan;
+    const desde = mismoPlan && previo > ahora ? previo : ahora;
+    const vence = desde + (pago.periodo === 'anio' ? 365 : 30) * DIA;
+    Object.assign(up, { [base + 'tipo']: pago.plan, [base + 'vence']: vence, [base + 'provisional']: null, [base + 'pagoId']: null,
+      [base + 'venceConfirmado']: null, [base + 'tipoConfirmado']: null, [base + 'periodo']: pago.periodo, [base + 'ultimoPago']: id });
+    up['di/pagos/' + id + '/estado'] = 'confirmado';
+    up['di/pagos/' + id + '/resuelto'] = ahora;
+    up['di/pagos/' + id + '/venceNuevo'] = vence;
+    if (pago.promo === 'fundador' && !(await val('di/fundadores/' + pago.did))) up['di/fundadores/' + pago.did] = { desde: ahora, pago: id };
+    await db.ref().update(up);
+    const txt = '✅ Pago confirmado: su plan ' + PLANES[pago.plan].nombre + ' está activo hasta el ' + new Date(vence - 4 * 3600000).toISOString().slice(0, 10).split('-').reverse().join('/') + '. ¡Gracias!';
+    await avisar(pago.did, txt);
+    await pushDirector(pago.did, '✅ Pago confirmado', txt, 'pago-' + id);
+    return { ok: true, vence };
+  }
+  // Rechazar: vuelve a lo que tenía confirmado (o al Gratis)
+  if (esteProvisional) {
+    Object.assign(up, { [base + 'tipo']: plan.tipoConfirmado || null, [base + 'vence']: plan.venceConfirmado || null, [base + 'provisional']: null,
+      [base + 'pagoId']: null, [base + 'venceConfirmado']: null, [base + 'tipoConfirmado']: null });
+  }
+  up['di/pagos/' + id + '/estado'] = 'rechazado';
+  up['di/pagos/' + id + '/resuelto'] = ahora;
+  up['di/pagos/' + id + '/motivo'] = motivo;
+  await db.ref().update(up);
+  const txt = '❌ No pudimos confirmar su pago (ref. ' + pago.referencia + ')' + (motivo ? ': ' + motivo : '.') + ' Si cree que es un error, escríbanos por WhatsApp.';
+  await avisar(pago.did, txt);
+  await pushDirector(pago.did, '❌ Pago no confirmado', txt, 'pago-' + id);
+  return { ok: true };
+});
+
+exports.diAdminConfig = F.https.onCall(async (data, context) => {
+  soloAdminDI(context);
+  data = data || {};
+  const up = {};
+  if (data.pagoMovil) {
+    const pm = data.pagoMovil;
+    const telefono = normTelefono(pm.telefono), cedula = String(pm.cedula || '').replace(/[^0-9VEJGvejg-]/g, '').toUpperCase().slice(0, 15);
+    if (!BANCOS_VE.includes(pm.banco) || !telefono || cedula.length < 6 || limpiar(pm.titular, 80).length < 3) throw err('invalid-argument', 'Revise los datos del pago móvil.');
+    up['di/config/pago/pagoMovil'] = { banco: pm.banco, titular: limpiar(pm.titular, 80), cedula, telefono };
+  }
+  if (data.transferencia) {
+    const t = data.transferencia;
+    const numero = String(t.numero || '').replace(/\D/g, ''), cedula = String(t.cedula || '').replace(/[^0-9VEJGvejg-]/g, '').toUpperCase().slice(0, 15);
+    if (!BANCOS_VE.includes(t.banco) || numero.length !== 20 || cedula.length < 6 || limpiar(t.titular, 80).length < 3) throw err('invalid-argument', 'Revise los datos de la cuenta: el número debe tener 20 dígitos.');
+    up['di/config/pago/transferencia'] = { banco: t.banco, tipo: t.tipo === 'ahorro' ? 'ahorro' : 'corriente', numero, titular: limpiar(t.titular, 80), cedula };
+  }
+  if (data.zelle) {
+    const cuenta = limpiar(data.zelle.cuenta, 80), titular = limpiar(data.zelle.titular, 80);
+    if (cuenta.length < 7 || titular.length < 3) throw err('invalid-argument', 'Escriba el correo o teléfono de Zelle y el nombre del titular.');
+    up['di/config/pago/zelle'] = { cuenta, titular };
+  }
+  if (data.binance) {
+    const uid = String(data.binance.uid || '').replace(/\D/g, '');
+    if (uid.length < 6 || uid.length > 12) throw err('invalid-argument', 'Escriba el Binance ID (UID), solo números.');
+    up['di/config/pago/binance'] = { uid, nombre: limpiar(data.binance.nombre, 60) };
+  }
+  if (data.breb) {
+    const llave = limpiar(data.breb.llave, 60), titular = limpiar(data.breb.titular, 80);
+    if (llave.length < 4 || titular.length < 3) throw err('invalid-argument', 'Escriba la llave Bre-B y el nombre del titular.');
+    up['di/config/pago/breb'] = { llave, titular };
+  }
+  if (data.tasaCop != null) {
+    const v = Math.round(parseFloat(String(data.tasaCop).replace(/\./g, '').replace(',', '.')) || 0);
+    if (!(v >= 100 && v < 1e6)) throw err('invalid-argument', 'Escriba cuántos pesos colombianos vale un dólar. Ejemplo: 4100');
+    up['di/config/pago/tasaCop'] = { valor: v, fecha: fechaHoyVE(), ts: Date.now() };
+  }
+  if (data.tasa != null) {
+    const v = redondear(parseFloat(String(data.tasa).replace(',', '.')) || 0);
+    if (!(v > 0 && v < 1e7)) throw err('invalid-argument', 'Escriba la tasa BCV del día. Ejemplo: 254,35');
+    up['di/config/pago/tasa'] = { valor: v, fecha: fechaHoyVE(), ts: Date.now() };
+  }
+  if (!Object.keys(up).length) throw err('invalid-argument', 'Nada que guardar.');
+  await db.ref().update(up);
+  return { ok: true, config: (await val('di/config/pago')) || {} };
 });

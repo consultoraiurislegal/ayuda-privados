@@ -74,6 +74,12 @@ details summary{cursor:pointer;color:var(--n2)}
 .lista li:last-child{border:0}
 /* Planes */
 .planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.pago-met{display:flex;gap:6px;margin:12px 0}.pago-met button{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--linea);background:#fff;font-weight:600;font-size:14px}
+.pago-met button.on{background:var(--n);color:#fff;border-color:var(--n)}
+.datos-pago{background:#f7f5ef;border-radius:12px;padding:12px 14px;margin:10px 0}.datos-pago div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--linea)}
+.datos-pago div:last-child{border:0}.datos-pago b{word-break:break-all}.datos-pago button{border:1px solid var(--linea);background:#fff;border-radius:8px;padding:4px 8px;font-size:13px;flex:none}
+.monto{font-size:26px;font-weight:800;color:var(--n)}.pago-est{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600}
+.pago-est.pendiente{background:#fff4d6;color:#7a5a1c}.pago-est.confirmado{background:#e8f3ec;color:var(--ok)}.pago-est.rechazado{background:#fdecea;color:#a3261b}
 .pl{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:18px;position:relative;display:flex;flex-direction:column}
 .pl.dest{border:2px solid var(--o);box-shadow:0 6px 20px rgba(184,146,74,.18)}
 .pl .cinta{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--o);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
@@ -349,11 +355,12 @@ textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;fon
       <div class="planes" id="planes-p"></div>
       <h2 style="margin-top:28px">Promociones</h2>
       <div class="promos" id="promos-p"></div>
-      <div class="tarj" style="margin-top:20px">
+      <div class="tarj" style="margin-top:20px" id="p-pago">
         <h2>¿Cómo pagar?</h2>
-        <p>Pago móvil o transferencia en bolívares, a la tasa BCV del día. Muy pronto podrá reportar su pago desde aquí y su plan se activará al instante.</p>
-        <a class="btn btn-n" id="p-wa" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a>
+        <p>Toque <b>Elegir</b> en el plan que quiera. Puede pagar por <b>pago móvil</b> o <b>transferencia</b> en bolívares a la tasa BCV del día, en dólares por <b>Zelle</b> o <b>Binance</b>, o desde Colombia en pesos por <b>Bre-B</b>. Al reportar su pago, el plan se activa de inmediato por 24 horas mientras lo confirmamos.</p>
       </div>
+      <p class="peq" style="text-align:center">¿Dudas con su pago? <a class="btn btn-n" id="p-wa" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px">💬 Escribir por WhatsApp</a></p>
+      <div class="tarj" id="p-historial" style="display:none"></div>
     </div>
   </div>
   <div class="pie">Despacho Iuris · Un servicio de Consultora Iuris · San Cristóbal, Venezuela</div>
@@ -408,7 +415,8 @@ function pintarPlanes(dest, actual) {
     '<h3>' + esc(p.nombre) + '</h3><div class="precio">$' + p.precio + ' <small>' + (p.precio ? '/ mes' : 'para siempre') + '</small></div>' +
     '<div class="anual">' + (p.anual ? 'o $' + p.anual + ' al año (2 meses gratis)' : '&nbsp;') + '</div>' +
     '<ul>' + p.items.map(i => '<li>✓ ' + esc(i) + '</li>').join('') + '</ul>' +
-    (actual === p.id ? '<div class="peq" style="margin-top:auto;padding-top:10px"><b>Su plan actual</b></div>' : '') + '</div>').join('');
+    (actual === p.id ? '<div class="peq" style="margin-top:auto;padding-top:10px"><b>Su plan actual</b></div>' : '') +
+    (dest === 'planes-p' && p.precio && estado.propio ? '<button class="btn btn-o btn-w" style="margin-top:' + (actual === p.id ? '8px' : 'auto') + '" onclick="elegirPlan(\'' + p.id + '\')">' + (actual === p.id ? 'Renovar' : 'Elegir') + '</button>' : '') + '</div>').join('');
 }
 function pintarPromos(dest) { $(dest).innerHTML = PROMOS.map(p => '<div class="promo"><b>' + p.t + '</b><div>' + p.d + '</div></div>').join(''); }
 pintarPlanes('planes-b'); pintarPromos('promos-b');
@@ -864,7 +872,100 @@ async function pintarPlan() {
   const mb = u.mb || 0, tope = p.mb || 0;
   $('p-mb').textContent = (mb < 1024 ? mb + ' MB' : (mb / 1024).toFixed(1) + ' GB') + ' / ' + (tope >= 1024 ? (tope / 1024) + ' GB' : tope + ' MB');
   pintarPlanes('planes-p', p.tipo); pintarPromos('promos-p');
+  cargarPagos();
   $('p-wa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola, soy ' + (t.nombre || '') + ' (INPRE ' + (t.inpre || '') + '). Quiero información para activar un plan de Despacho Iuris.');
+}
+
+// ===== Pagos =====
+let datosPago = null, pagoSel = { plan: '', periodo: 'mes', metodo: 'pagomovil' };
+const NOMBRE_PLAN = { esencial: 'Esencial', profesional: 'Profesional', despacho: 'Despacho' };
+const NOMBRE_MET = { pagomovil: 'Pago móvil', transferencia: 'Transferencia', zelle: 'Zelle', binance: 'Binance', breb: 'Bre-B (Colombia)' };
+const EN_DOLARES = m => m === 'binance' || m === 'zelle';
+const OPCIONAL = m => EN_DOLARES(m) || m === 'breb';
+const fmtCop = n => Math.round(n).toLocaleString('es-CO');
+const copDe = usd => datosPago.tasaCop ? Math.ceil(usd * datosPago.tasaCop.valor / 100) * 100 : null;
+const fmtBs = n => n.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function hoyVE() { return new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10); }
+async function cargarPagos() {
+  if (!estado.propio) return;
+  try { datosPago = await llamar('diDatosPago', { did: miUid() }); } catch (e) { return; }
+  pintarHistorial();
+  if (datosPago.provisional) {
+    $('p-plan-detalle').insertAdjacentHTML('afterbegin', '<div class="aviso" style="margin-bottom:10px">⏳ Su plan está <b>activado provisionalmente</b> mientras confirmamos su pago (hasta el ' + fecha(datosPago.plan.vence) + ' ' + new Date(datosPago.plan.vence).toLocaleTimeString('es-VE', { hour: 'numeric', minute: '2-digit' }) + ').</div>');
+  }
+}
+function pintarHistorial() {
+  const h = $('p-historial'), l = (datosPago && datosPago.pagos) || [];
+  if (!l.length) { h.style.display = 'none'; return; }
+  h.style.display = 'block';
+  h.innerHTML = '<h2>Sus pagos</h2>' + l.map(x => '<div style="padding:10px 0;border-bottom:1px solid var(--linea)"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(NOMBRE_PLAN[x.plan] || x.plan) + (x.periodo === 'anio' ? ' anual' : ' mensual') + '</b><span class="pago-est ' + esc(x.estado) + '">' + ({ pendiente: 'En revisión', confirmado: 'Confirmado', rechazado: 'No confirmado' }[x.estado] || x.estado) + '</span></div>' +
+    '<div class="peq">' + fecha(x.creado) + ' · ' + esc(NOMBRE_MET[x.metodo] || 'Pago móvil') + ' · ' + (x.metodo === 'binance' ? esc(x.usdt) + ' USDT' : x.metodo === 'zelle' ? '$' + esc(x.usdt) : x.metodo === 'breb' ? 'COP ' + fmtCop(x.cop || 0) : 'Bs ' + fmtBs(x.bs || 0)) + ' · ref. ' + esc(x.referencia) + '</div>' +
+    (x.motivo ? '<div class="peq" style="color:#a3261b">' + esc(x.motivo) + '</div>' : '') + '</div>').join('');
+}
+async function elegirPlan(plan) {
+  if (!datosPago) { try { datosPago = await llamar('diDatosPago', { did: miUid() }); } catch (e) { alert(msgErr(e)); return; } }
+  pagoSel.plan = plan;
+  if (OPCIONAL(pagoSel.metodo) && !datosPago[pagoSel.metodo]) pagoSel.metodo = 'pagomovil';
+  pintarPago();
+  $('p-pago').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function precioSel() {
+  const pr = datosPago.precios[pagoSel.plan][pagoSel.periodo];
+  const joven = pagoSel.joven && pagoSel.plan === 'esencial' && pagoSel.periodo === 'mes';
+  return joven ? { usd: 3, promo: 'joven' } : pr;
+}
+function filaDato(et, v) { return '<div><span class="peq">' + et + '</span><b>' + esc(v) + '</b><button type="button" onclick="copiar(this,\'' + esc(String(v).replace(/'/g, '')) + '\')">📋 Copiar</button></div>'; }
+function pintarPago() {
+  const d = datosPago, pl = pagoSel.plan, pr = precioSel(), met = pagoSel.metodo;
+  if (d.pagos.some(x => x.estado === 'pendiente')) {
+    $('p-pago').innerHTML = '<h2>Pago en revisión</h2><p>Ya tiene un pago en revisión. Le avisaremos aquí y en su teléfono apenas lo confirmemos.</p>'; return;
+  }
+  const tasa = d.tasa && d.tasa.valor, bs = tasa ? Math.round(pr.usd * tasa * 100) / 100 : null;
+  let promo = '';
+  if (pr.promo === 'fundador') promo = '<div class="aviso">🏅 <b>Precio fundador:</b> $6 al mes de por vida' + (d.esFundador ? ' (usted ya es fundador).' : ' — quedan ' + d.fundadoresLibres + ' cupos.') + '</div>';
+  else if (pr.promo === 'joven') promo = '<div class="aviso">🎓 <b>Abogado joven:</b> $3 el primer año. Verificaremos su fecha de inscripción en el INPREABOGADO al confirmar el pago.</div>';
+  else if (pagoSel.periodo === 'anio') promo = '<div class="aviso">📆 Pago anual: paga 10 meses y usa 12.</div>';
+  let datos = '';
+  if (met === 'pagomovil') datos = d.pagoMovil ? filaDato('Banco', d.pagoMovil.banco) + filaDato('Teléfono', d.pagoMovil.telefono) + filaDato('Cédula', d.pagoMovil.cedula) + '<div><span class="peq">Titular</span><b>' + esc(d.pagoMovil.titular) + '</b></div>' : '<p class="peq">Datos de pago móvil no disponibles por ahora. Escríbanos por WhatsApp.</p>';
+  if (met === 'transferencia') datos = d.transferencia ? filaDato('Cuenta ' + esc(d.transferencia.tipo), d.transferencia.numero) + '<div><span class="peq">Banco</span><b>' + esc(d.transferencia.banco) + '</b></div><div><span class="peq">Titular</span><b>' + esc(d.transferencia.titular) + '</b></div>' + filaDato('Cédula', d.transferencia.cedula) : '<p class="peq">Datos de transferencia no disponibles por ahora. Escríbanos por WhatsApp.</p>';
+  if (met === 'zelle') datos = d.zelle ? filaDato('Zelle', d.zelle.cuenta) + '<div><span class="peq">Titular</span><b>' + esc(d.zelle.titular) + '</b></div>' : '';
+  if (met === 'binance') datos = d.binance ? filaDato('Binance ID (Pay)', d.binance.uid) + (d.binance.nombre ? '<div><span class="peq">Usuario</span><b>' + esc(d.binance.nombre) + '</b></div>' : '') : '';
+  const cop = copDe(pr.usd);
+  if (met === 'breb') datos = d.breb ? filaDato('Llave Bre-B', d.breb.llave) + '<div><span class="peq">Titular</span><b>' + esc(d.breb.titular) + '</b></div>' : '';
+  const montoTxt = met === 'breb' ? '<div class="monto">' + (cop ? 'COP ' + fmtCop(cop) : '$' + pr.usd) + '</div><div class="peq">' + (cop ? '$' + pr.usd + ' a ' + fmtCop(d.tasaCop.valor) + ' pesos por dólar. ' : 'En pesos colombianos. ') + 'Envíe desde su banco o billetera en Colombia a la llave Bre-B de abajo.</div>'
+    : met === 'zelle' ? '<div class="monto">$' + pr.usd + '</div><div class="peq">Envíe por Zelle a los datos de abajo.</div>'
+    : met === 'binance' ? '<div class="monto">' + pr.usd + ' USDT</div><div class="peq">Envíe por Binance Pay al ID de abajo.</div>'
+    : '<div class="monto">' + (bs ? 'Bs ' + fmtBs(bs) : '$' + pr.usd) + '</div><div class="peq">' + (bs ? '$' + pr.usd + ' a la tasa BCV del ' + fecha(Date.parse(d.tasa.fecha + 'T12:00:00')) + ' (Bs ' + fmtBs(tasa) + ')' + (d.tasaDeHoy ? '' : '. Si la tasa de hoy es otra, pague con la tasa BCV de hoy.') : 'En bolívares a la tasa BCV del día de su pago.') + '</div>';
+  const bancos = d.bancos.filter(b => b !== 'Binance').map(b => '<option>' + esc(b) + '</option>').join('');
+  $('p-pago').innerHTML = '<h2>Plan ' + esc(NOMBRE_PLAN[pl]) + '</h2>' +
+    '<div class="pago-met">' + [['mes', 'Mensual'], ['anio', 'Anual']].map(([k, t]) => '<button type="button" class="' + (pagoSel.periodo === k ? 'on' : '') + '" onclick="pagoSel.periodo=\'' + k + '\';pintarPago()">' + t + '</button>').join('') + '</div>' +
+    (pl === 'esencial' && pagoSel.periodo === 'mes' && pr.promo !== 'fundador' ? '<label class="chk" style="margin:4px 0 8px"><input type="checkbox" ' + (pagoSel.joven ? 'checked' : '') + ' onchange="pagoSel.joven=this.checked;pintarPago()"> <span>Tengo menos de 2 años de inscrito en el INPREABOGADO</span></label>' : '') +
+    promo + montoTxt +
+    '<div class="pago-met">' + Object.keys(NOMBRE_MET).filter(k => !OPCIONAL(k) || d[k]).map(k => '<button type="button" class="' + (met === k ? 'on' : '') + '" onclick="pagoSel.metodo=\'' + k + '\';pintarPago()">' + NOMBRE_MET[k] + '</button>').join('') + '</div>' +
+    '<div class="datos-pago">' + datos + '</div>' +
+    '<h3 style="margin-top:16px">Después de pagar, reporte su pago</h3>' +
+    (!OPCIONAL(met) ? '<label for="pg-banco">Banco desde donde pagó</label><select id="pg-banco"><option value="">Seleccione…</option>' + bancos + '</select>' : '') +
+    (met === 'pagomovil' ? '<label for="pg-tel">Teléfono desde donde hizo el pago móvil</label><input id="pg-tel" type="tel" maxlength="16" placeholder="0414-1234567">' : '') +
+    (met === 'zelle' || met === 'breb' ? '<label for="pg-rem">Nombre de quien envió el ' + (met === 'breb' ? 'pago' : 'Zelle') + '</label><input id="pg-rem" maxlength="80">' : '') +
+    '<label for="pg-ref">' + (met === 'breb' ? 'Código o número de la transacción' : met === 'binance' ? 'ID de la orden de Binance Pay' : met === 'zelle' ? 'Número de confirmación de Zelle' : 'Número de referencia') + '</label><input id="pg-ref" ' + (met === 'zelle' || met === 'breb' ? 'autocapitalize="characters"' : 'inputmode="numeric"') + ' maxlength="32">' +
+    '<label for="pg-fecha">Fecha del pago</label><input id="pg-fecha" type="date" value="' + hoyVE() + '" max="' + hoyVE() + '">' +
+    '<label for="pg-monto">' + (met === 'breb' ? 'Monto enviado (COP)' : met === 'binance' ? 'Monto enviado (USDT)' : met === 'zelle' ? 'Monto enviado (US$)' : 'Monto pagado (Bs)') + '</label><input id="pg-monto" inputmode="decimal" value="' + (met === 'breb' ? (cop ? fmtCop(cop) : '') : EN_DOLARES(met) ? pr.usd : (bs ? fmtBs(bs) : '')) + '">' +
+    '<div id="err-pago" class="err"></div><button class="btn btn-o btn-w" style="margin-top:16px" id="pg-btn" onclick="reportarPago()">Reportar pago y activar mi plan</button>' +
+    '<p class="peq" style="margin-top:8px">Su plan se activa de inmediato por 24 horas mientras confirmamos el pago.</p>';
+}
+async function reportarPago() {
+  error('err-pago', '');
+  const met = pagoSel.metodo, v = id => ($(id) || {}).value || '';
+  const d = { did: miUid(), plan: pagoSel.plan, periodo: pagoSel.periodo, metodo: met, joven: !!pagoSel.joven, bancoOrigen: v('pg-banco'), telefonoOrigen: v('pg-tel'), referencia: v('pg-ref'), fechaPago: v('pg-fecha') };
+  if (met === 'breb') d.montoCop = v('pg-monto'); else if (EN_DOLARES(met)) d.montoUsd = v('pg-monto'); else d.montoBs = v('pg-monto');
+  if (met === 'zelle' || met === 'breb') d.remitente = v('pg-rem');
+  const b = $('pg-btn'); b.disabled = true; b.textContent = '⏳ Enviando…';
+  try {
+    const r = await llamar('diReportarPago', d);
+    $('p-pago').innerHTML = '<h2>✅ Pago reportado</h2><p>' + (r.provisional ? 'Su plan <b>' + esc(NOMBRE_PLAN[pagoSel.plan]) + '</b> ya está activo por 24 horas mientras confirmamos su pago.' : 'Lo revisaremos y activaremos su plan apenas lo confirmemos.') + ' Le avisaremos aquí y en su teléfono.</p>';
+    datosPago = null;
+    await pintarPlan();
+  } catch (e) { error('err-pago', msgErr(e)); b.disabled = false; b.textContent = 'Reportar pago y activar mi plan'; }
 }
 
 // ===== Invitaciones recibidas =====

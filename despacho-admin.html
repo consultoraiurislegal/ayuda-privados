@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Despacho Iuris · Administración</title>
+<link rel="icon" href="android-chrome-192x192.png">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<style>
+:root{--n:#0f1b3d;--o:#b8862b;--ok:#2e7d4f;--m:#5b6475;--linea:#e4e1d8;--fondo:#f5f3ee}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:#1d2433;font-size:16px}
+header{background:var(--n);color:#fff;padding:16px 18px}header h1{margin:0;font-size:20px}header .peq{opacity:.75;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:6px;margin:6px 0 14px;overflow-x:auto}.tabs button{flex:none;padding:10px 14px;border-radius:20px;border:1px solid var(--linea);background:#fff;font-weight:600}
+.tabs button.on{background:var(--n);color:#fff;border-color:var(--n)}
+.tarj{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px;margin:0 0 12px}
+.tarj h2{margin:0 0 8px;font-size:18px}.peq{color:var(--m);font-size:14px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:15px}.dl dt{color:var(--m)}.dl dd{margin:0;font-weight:600;word-break:break-word}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:12px 14px;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;text-align:center}
+.btn-ok{background:var(--ok);color:#fff;flex:1}.btn-no{background:#fff;color:#a3261b;border:1px solid #e6b3ad;flex:1}.btn-n{background:var(--n);color:#fff}.btn-l{background:#fff;border:1px solid var(--linea);color:var(--n)}
+.est{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600}.est.prov{background:#fff4d6;color:#7a5a1c}.est.dif{background:#fdecea;color:#a3261b}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}input,select{width:100%;padding:11px;border:1px solid var(--linea);border-radius:10px;font-size:16px;background:#fff}
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ok-msg{color:var(--ok);font-weight:600;margin-top:8px}.err{color:#a3261b;font-weight:600;margin-top:8px}
+.vacio{text-align:center;color:var(--m);padding:30px 10px}
+#bloqueo{position:fixed;inset:0;z-index:99;background:var(--n);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+#bloqueo a{background:var(--o);color:#000;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="bloqueo"><div style="font-size:42px">⏳</div><div>Verificando acceso…</div></div>
+<header><h1>Despacho Iuris · Administración</h1><div class="peq" id="resumen">Pagos de los despachos</div></header>
+<main>
+  <div class="tabs" id="tabs">
+    <button data-v="pendiente" class="on">🕐 Por confirmar</button>
+    <button data-v="confirmado">✅ Confirmados</button>
+    <button data-v="rechazado">❌ Rechazados</button>
+    <button data-v="datos">⚙️ Datos de cobro y tasa</button>
+  </div>
+  <div id="contenido"><div class="vacio">Cargando…</div></div>
+</main>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
+  authDomain: "privadosayuda-f01f1.firebaseapp.com",
+  databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
+  projectId: "privadosayuda-f01f1",
+  storageBucket: "privadosayuda-f01f1.firebasestorage.app",
+  messagingSenderId: "137166482903",
+  appId: "1:137166482903:web:1221fa92f4ed9fa5902f92"
+};
+// Usa la misma sesión de administrador del portal (mismo navegador)
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {   // solo para pruebas locales
+  auth.useEmulator('http://localhost:9099');
+  const fn = firebase.app().functions.bind(firebase.app()); firebase.app().functions = r => { const f = fn(r); try { f.useEmulator('localhost', 5001); } catch (e) { } return f; };
+}
+const llamar = (n, d) => firebase.app().functions('us-central1').httpsCallable(n)(d || {}).then(r => r.data);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtBs = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fechaH = ms => ms ? new Date(ms).toLocaleString('es-VE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+const fechaD = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
+const PLAN = { esencial: 'Esencial', profesional: 'Profesional', despacho: 'Despacho' };
+const MET = { pagomovil: 'Pago móvil', transferencia: 'Transferencia', zelle: 'Zelle', binance: 'Binance', breb: 'Bre-B (COP)' };
+const fmtCop = n => Math.round(+n || 0).toLocaleString('es-CO');
+const PROMO = { fundador: '🏅 Precio fundador', joven: '🎓 Abogado joven (verifique fecha de inscripción)', anual: '📆 Anual (10 meses = 12)' };
+const BANCOS = ['Banco de Venezuela', 'Banesco', 'Mercantil', 'Provincial (BBVA)', 'Bancaribe', 'Banco del Tesoro', 'Bicentenario', 'BNC (Nacional de Crédito)', 'Banco Exterior', 'Banco Plaza', 'Banco Caroní', 'Bancamiga', 'Banplus', 'Banco Activo', 'Venezolano de Crédito', 'Sofitasa', 'Banfanb', 'Banco Agrícola', 'Mi Banco', '100% Banco', 'Del Sur', 'Bancrecer', 'R4', 'Otro'];
+let vista = 'pendiente', datos = null;
+const msg = e => (e && e.message) || String(e);
+
+auth.onAuthStateChanged(async u => {
+  let ok = false;
+  try { ok = !!(u && !u.isAnonymous && (await u.getIdTokenResult()).claims.rol === 'admin'); } catch (e) { }
+  if (!ok) {
+    $('bloqueo').innerHTML = '<div style="font-size:42px">🔒</div><div style="font-size:18px;font-weight:bold">Acceso solo para el administrador</div><div style="opacity:.8;max-width:360px">Inicie sesión como administrador en el portal y vuelva a abrir esta página en el mismo navegador.</div><a href="portal-cliente.html">Ir al portal</a>';
+    return;
+  }
+  $('bloqueo').remove();
+  cargar();
+});
+
+$('tabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  vista = b.dataset.v;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  cargar();
+};
+
+async function cargar() {
+  $('contenido').innerHTML = '<div class="vacio">Cargando…</div>';
+  try { datos = await llamar('diAdminPagos', { estado: vista === 'datos' ? 'pendiente' : vista }); }
+  catch (e) { $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  const t = datos.config.tasa;
+  $('resumen').textContent = 'Tasa BCV: ' + (t ? 'Bs ' + fmtBs(t.valor) + ' (' + fechaD(t.fecha) + (t.fecha === datos.hoy ? ', hoy' : ' — actualícela') + ')' : 'sin cargar') + ' · Fundadores: ' + datos.fundadores + ' de ' + datos.maxFundadores;
+  if (vista === 'datos') return pintarDatos();
+  const l = datos.pagos;
+  if (!l.length) { $('contenido').innerHTML = '<div class="vacio">' + (vista === 'pendiente' ? 'No hay pagos por confirmar. 🎉' : 'Nada por aquí todavía.') + '</div>'; return; }
+  $('contenido').innerHTML = (vista === 'pendiente' && (!t || t.fecha !== datos.hoy) ? '<div class="tarj"><b>⚠️ La tasa BCV no es de hoy.</b> <span class="peq">Actualícela en ⚙️ Datos de cobro para que los montos en bolívares salgan bien.</span></div>' : '') + l.map(tarjeta).join('');
+}
+
+function tarjeta(p) {
+  const enDol = p.metodo === 'binance' || p.metodo === 'zelle', enCop = p.metodo === 'breb';
+  const pagado = enCop ? 'COP ' + fmtCop(p.cop) : enDol ? (p.metodo === 'zelle' ? '$' + p.usdt : p.usdt + ' USDT') : 'Bs ' + fmtBs(p.bs);
+  const esperado = enCop ? (p.tasaCop ? p.usd * p.tasaCop : null) : enDol ? p.usd : (p.tasa ? p.usd * p.tasa : null);
+  const recibido = enCop ? p.cop : enDol ? p.usdt : p.bs;
+  const falta = esperado != null && recibido < esperado * 0.98;   // 2 % de tolerancia
+  const tel = String(p.telefonoTitular || '').replace(/\D/g, '').replace(/^0/, '58');
+  const filas = [
+    ['Despacho', p.despacho], ['Titular', p.titular + ' · INPRE ' + p.inpre], ['Correo', p.email],
+    ['Plan', (PLAN[p.plan] || p.plan) + (p.periodo === 'anio' ? ' anual' : ' mensual') + ' · $' + p.usd], ['Promoción', PROMO[p.promo] || ''],
+    ['Pagó', pagado + (enCop && p.tasaCop ? ' (esperado COP ' + fmtCop(p.usd * p.tasaCop) + ')' : '') + (!enDol && !enCop && p.tasa ? ' (esperado Bs ' + fmtBs(p.usd * p.tasa) + ' a tasa ' + fmtBs(p.tasa) + ')' : '')],
+    ['Método', (MET[p.metodo] || p.metodo) + (p.bancoOrigen && !enDol && !enCop ? ' desde ' + p.bancoOrigen : '')],
+    ['Teléfono de pago', p.telefonoOrigen], ['Remitente', p.remitente],
+    ['Referencia', p.referencia], ['Fecha del pago', fechaD(p.fechaPago)], ['Reportado', fechaH(p.creado)],
+    ['Resuelto', fechaH(p.resuelto)], ['Motivo', p.motivo]
+  ].filter(x => x[1]);
+  return '<div class="tarj"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>' + esc(p.despacho || p.titular) + '</h2>' +
+    (p.estado === 'pendiente' ? (p.provisional ? '<span class="est prov">Activo 24 h</span>' : '<span class="est dif">Sin activación provisional</span>') : '') + '</div>' +
+    (falta && p.estado === 'pendiente' ? '<div class="err" style="margin:0">⚠️ El monto reportado es menor al esperado.</div>' : '') +
+    '<dl class="dl">' + filas.map(f => '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' +
+    (p.estado === 'pendiente' ? '<div class="btns"><button class="btn btn-ok" onclick="resolver(\'' + p.id + '\',\'confirmar\',this)">✅ Confirmar</button><button class="btn btn-no" onclick="resolver(\'' + p.id + '\',\'rechazar\',this)">❌ Rechazar</button></div>' : '') +
+    (tel ? '<div class="btns"><a class="btn btn-l" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/' + tel + '">💬 Escribir al abogado</a></div>' : '') + '</div>';
+}
+
+async function resolver(id, accion, b) {
+  let motivo = '';
+  if (accion === 'rechazar') {
+    motivo = prompt('¿Por qué no se confirma? (lo verá el abogado)', 'No encontramos el pago con esa referencia.');
+    if (motivo === null) return;
+    if (!motivo.trim()) motivo = 'No encontramos el pago con esa referencia.';
+  } else if (!confirm('¿Confirmar este pago? El plan quedará activo por el período pagado.')) return;
+  b.disabled = true;
+  try { await llamar('diAdminResolverPago', { id, accion, motivo }); cargar(); }
+  catch (e) { alert(msg(e)); b.disabled = false; }
+}
+
+function pintarDatos() {
+  const c = datos.config || {}, pm = c.pagoMovil || {}, tr = c.transferencia || {}, z = c.zelle || {}, bi = c.binance || {}, bb = c.breb || {};
+  const opts = sel => BANCOS.map(b => '<option' + (b === sel ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
+  $('contenido').innerHTML =
+    '<div class="tarj"><h2>💱 Tasa BCV del día</h2><p class="peq">Con ella se calcula el monto en bolívares que ven los abogados. Actualícela cada día hábil.</p>' +
+    '<label for="d-tasa">Bs por dólar</label><input id="d-tasa" inputmode="decimal" placeholder="Ej.: 254,35" value="' + (c.tasa ? String(c.tasa.valor).replace('.', ',') : '') + '">' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasa\',this)">Guardar tasa de hoy</button></div><div id="m-tasa"></div></div>' +
+    '<div class="tarj"><h2>📱 Pago móvil</h2><label>Banco</label><select id="pm-banco">' + opts(pm.banco || 'Banco de Venezuela') + '</select>' +
+    '<label>Titular</label><input id="pm-titular" value="' + esc(pm.titular || '') + '"><div class="fila2"><div><label>Cédula o RIF</label><input id="pm-cedula" value="' + esc(pm.cedula || '') + '"></div><div><label>Teléfono</label><input id="pm-tel" type="tel" value="' + esc(pm.telefono || '') + '"></div></div>' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'pagoMovil\',this)">Guardar pago móvil</button></div><div id="m-pagoMovil"></div></div>' +
+    '<div class="tarj"><h2>🏦 Transferencia</h2><label>Banco</label><select id="tr-banco">' + opts(tr.banco || 'Banco de Venezuela') + '</select>' +
+    '<div class="fila2"><div><label>Tipo de cuenta</label><select id="tr-tipo"><option value="corriente"' + (tr.tipo !== 'ahorro' ? ' selected' : '') + '>Corriente</option><option value="ahorro"' + (tr.tipo === 'ahorro' ? ' selected' : '') + '>Ahorro</option></select></div><div><label>Cédula o RIF</label><input id="tr-cedula" value="' + esc(tr.cedula || '') + '"></div></div>' +
+    '<label>Número de cuenta (20 dígitos)</label><input id="tr-numero" inputmode="numeric" maxlength="24" value="' + esc(tr.numero || '') + '"><label>Titular</label><input id="tr-titular" value="' + esc(tr.titular || '') + '">' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'transferencia\',this)">Guardar transferencia</button></div><div id="m-transferencia"></div></div>' +
+    '<div class="tarj"><h2>💵 Zelle</h2><label>Correo o teléfono de Zelle</label><input id="z-cuenta" value="' + esc(z.cuenta || '') + '"><label>Titular</label><input id="z-titular" value="' + esc(z.titular || '') + '">' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'zelle\',this)">Guardar Zelle</button></div><div id="m-zelle"></div></div>' +
+    '<div class="tarj"><h2>🪙 Binance Pay</h2><label>Binance ID (UID)</label><input id="b-uid" inputmode="numeric" value="' + esc(bi.uid || '') + '"><label>Nombre de usuario (opcional)</label><input id="b-nombre" value="' + esc(bi.nombre || '') + '">' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'binance\',this)">Guardar Binance</button></div><div id="m-binance"></div></div>' +
+    '<div class="tarj"><h2>🇨🇴 Bre-B (Colombia, pesos)</h2><label>Llave Bre-B</label><input id="bb-llave" value="' + esc(bb.llave || '') + '"><label>Titular</label><input id="bb-titular" value="' + esc(bb.titular || '') + '">' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'breb\',this)">Guardar Bre-B</button></div><div id="m-breb"></div>' +
+    '<label for="d-cop">Pesos colombianos por dólar' + (c.tasaCop ? ' (actual: ' + fmtCop(c.tasaCop.valor) + ', ' + fechaD(c.tasaCop.fecha) + ')' : '') + '</label><input id="d-cop" inputmode="numeric" placeholder="Ej.: 4100" value="' + (c.tasaCop ? c.tasaCop.valor : '') + '">' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasaCop\',this)">Guardar tasa en pesos</button></div><div id="m-tasaCop"></div></div>';
+}
+async function guardar(que, b) {
+  const v = id => $(id).value.trim();
+  const d = {};
+  if (que === 'tasa') d.tasa = v('d-tasa');
+  if (que === 'pagoMovil') d.pagoMovil = { banco: v('pm-banco'), titular: v('pm-titular'), cedula: v('pm-cedula'), telefono: v('pm-tel') };
+  if (que === 'transferencia') d.transferencia = { banco: v('tr-banco'), tipo: v('tr-tipo'), numero: v('tr-numero'), titular: v('tr-titular'), cedula: v('tr-cedula') };
+  if (que === 'zelle') d.zelle = { cuenta: v('z-cuenta'), titular: v('z-titular') };
+  if (que === 'breb') d.breb = { llave: v('bb-llave'), titular: v('bb-titular') };
+  if (que === 'tasaCop') d.tasaCop = v('d-cop');
+  if (que === 'binance') d.binance = { uid: v('b-uid'), nombre: v('b-nombre') };
+  b.disabled = true;
+  try { const r = await llamar('diAdminConfig', d); datos.config = r.config; if (que === 'tasa' || que === 'tasaCop') await cargar(); $('m-' + que).innerHTML = '<div class="ok-msg">✅ Guardado</div>'; }
+  catch (e) { $('m-' + que).innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false;
+}
+</script>
+</body>
+</html>
