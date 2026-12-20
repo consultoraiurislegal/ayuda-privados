@@ -438,3 +438,60 @@ exports.guardarPagosCaso = F.https.onCall(async (data, context) => {
   await db.ref('pagos_abogados/' + cliente).set(Object.keys(pagos).length ? pagos : null);
   return { ok: true };
 });
+
+// =====================================================================
+// ---------- Recordatorios de la Agenda con anticipación ----------
+// Cada 15 minutos revisa audiencias y actividades pendientes y avisa según lo elegido en
+// "🔔 Avisarme con anticipación" al abogado responsable (o al administrador si no tiene).
+// Lo ya avisado se marca en config_iuris/avisosAgenda para no repetirlo.
+// =====================================================================
+const HORA_ACTIVIDAD = '08:00';   // si una actividad no tiene hora
+const LEADS = {                   // texto del formulario -> minutos antes
+  '1 día y 1 hora antes': [1440, 60], '1 hora antes': [60], '2 horas antes': [120],
+  '30 minutos antes': [30], '15 minutos antes': [15], '1 día antes': [1440], 'Sin aviso': []
+};
+function momentoCaracas(fecha, hora) {
+  const f = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha || ''); if (!f) return null;
+  const h = /^(\d{1,2}):(\d{2})$/.exec(hora || '') || /^(\d{1,2}):(\d{2})$/.exec(HORA_ACTIVIDAD);
+  return Date.UTC(+f[1], +f[2] - 1, +f[3], +h[1] + 4, +h[2]);   // Venezuela es UTC-4
+}
+function textoCuando(min) {
+  if (min >= 1440) return 'mañana'; if (min >= 120) return 'en ' + Math.round(min / 60) + ' horas';
+  if (min >= 60) return 'en 1 hora'; return 'en ' + min + ' minutos';
+}
+
+exports.recordatoriosAgenda = F.pubsub.schedule('every 15 minutes').timeZone(ZONA).onRun(async () => {
+  const ahora = Date.now();
+  const todos = (await db.ref('portal_independiente').once('value')).val() || {};
+  const marcas = (await db.ref('config_iuris/avisosAgenda').once('value')).val() || {};
+  const upd = {};
+
+  for (const id of Object.keys(todos)) {
+    const c = todos[id];
+    if (!c || typeof c !== 'object') continue;
+    if (id !== 'admin' && (c.rol === 'abogado' || c.rol === 'admin' || c.condicion === 'archivado')) continue;   // "admin" guarda la agenda general
+    const ex = c.extras || {}, nombre = id === 'admin' ? 'General del despacho' : (c.nombreCliente || id);
+    for (const [k, t] of [['audiencias', 'aud'], ['actividades', 'act']]) {
+      for (const [i, a] of arr(ex[k]).entries()) {
+        if (!a || !a.fecha || (a.estado || 'Pendiente') !== 'Pendiente') continue;
+        const due = momentoCaracas(a.fecha, a.hora); if (!due || due < ahora) continue;
+        const leads = LEADS[a.avisar] !== undefined ? LEADS[a.avisar] : (t === 'aud' ? [1440, 60] : [60]);
+        const listos = leads.filter(m => ahora >= due - m * 60000).sort((x, y) => x - y);
+        if (!listos.length) continue;
+        const base = [id, k, a.id || i, a.fecha, a.hora || '-'].join('|');
+        const claves = listos.map(m => limpiarClave(base + '|' + m));
+        if (claves.every(x => marcas[x])) continue;
+        const destino = a.respUsuario || 'admin';
+        const titulo = (t === 'aud' ? '⚖️ Audiencia ' : '🛠️ Actividad ') + textoCuando(listos[0]);
+        const texto = (t === 'aud' ? (a.tipo || 'Audiencia') : (a.titulo || 'Actividad')) + ' — ' + nombre +
+          (a.hora ? ' a las ' + a.hora : '') + (a.lugar ? ' · ' + a.lugar : '');
+        try { await avisarA(destino, { title: titulo, body: texto, tag: 'rec-' + (a.id || i) + '-' + listos[0], bandeja: true }); }
+        catch (e) { console.error('recordatoriosAgenda', destino, e); }
+        claves.forEach(x => { upd[x] = ahora; });
+      }
+    }
+  }
+  Object.keys(marcas).forEach(x => { if (ahora - marcas[x] > 7 * 86400000) upd[x] = null; });   // limpia marcas viejas
+  if (Object.keys(upd).length) await db.ref('config_iuris/avisosAgenda').update(upd);
+  return null;
+});
