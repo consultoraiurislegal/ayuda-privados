@@ -59,6 +59,15 @@ async function diPuedeGuardar(usuario) {
         const s = await llamar('diSesion', { did: DI.did });
         Object.assign(DI, { plan: s.plan, uso: s.uso, sobreLimite: s.sobreLimite, puedeCrear: s.puedeCrear });
         diBarra();
+        if (DI.sobreLimite && existe && document.getElementById('adm-condicion').value === 'archivado') {
+            // Con más casos que los del plan solo se permite archivar: se guarda únicamente la condición
+            await db.ref('portal_independiente/' + usuario + '/condicion').set('archivado');
+            const s2 = await llamar('diSesion', { did: DI.did });
+            Object.assign(DI, { plan: s2.plan, uso: s2.uso, sobreLimite: s2.sobreLimite, puedeCrear: s2.puedeCrear });
+            diBarra();
+            alert('Caso archivado. ' + (DI.sobreLimite ? 'Aún tiene ' + DI.uso + ' casos activos; su plan permite ' + DI.plan.casos + '.' : 'Ya puede volver a editar sus casos.'));
+            return false;
+        }
         if (DI.sobreLimite) { alert('Su despacho tiene ' + DI.uso + ' casos activos y el plan ' + DI.plan.nombre + ' permite ' + DI.plan.casos + '. Archive casos terminados o elija un plan para seguir editando.'); return false; }
         if (!existe && !DI.puedeCrear) { alert('Su plan ' + DI.plan.nombre + ' permite ' + DI.plan.casos + ' casos activos y ya los tiene. Archive un caso terminado o elija un plan para agregar más.'); return false; }
         return true;

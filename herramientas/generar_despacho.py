@@ -60,8 +60,6 @@ cambiar(".ref('documentos_clientes/_diag_' + Date.now() + '.txt')", ".ref('di/' 
 # ---------- 5. Lo exclusivo de Consultora Iuris no se usa ----------
 cambiar("            cargarRegistroVisitasAdmin();\n            iniciarPanelConsultas(usuario, datos, true);\n            iniciarModeracion();",
         "            // Despacho Iuris: sin chat de la página web, moderación de testimonios ni estadísticas de visitas")
-cambiar('<div class="seccion-form" style="background: #fff8e1; border-color: #f59e0b; text-align: center; padding: 15px;">',
-        '<div class="seccion-form" data-di-oculto style="background: #fff8e1; border-color: #f59e0b; text-align: center; padding: 15px;">')
 cambiar('<h5>1. Credenciales de Acceso</h5>', '<h5>1. Identificación del caso</h5>')
 cambiar('<label style="font-size:0.85em; font-weight:bold;">Usuario o Cédula de Acceso:</label>',
         '<label style="font-size:0.85em; font-weight:bold;">Código del caso (cédula del cliente o un nombre corto, sin puntos):</label>')
@@ -75,7 +73,6 @@ cambiar('<option value="Dr. Charles Reyes">Dr. Charles Reyes</option>', '<option
 cambiar('<option value="Dra. Asociada Iuris">Dra. Asociada Iuris</option>', '')
 cambiar('placeholder="Ej: Consultora Iuris"', 'placeholder="Ej: Pérez &amp; Asociados"')
 cambiar('placeholder="Ej: San Cristóbal, Táchira · 0424-7640846 · correo@ejemplo.com"', 'placeholder="Ej: Ciudad, Estado · 0414-0000000 · correo@ejemplo.com"')
-cambiar('Acceda al módulo interactivo de referidos y red de contactos de Consultora Iuris.', 'Módulo de referidos.')
 cambiar('</body>', '<script>\n' + PIE_DI + '\n</script>\n</body>')
 
 # ---------- 6. Nombre del despacho en lugar de "Consultora Iuris" dentro del código ----------
