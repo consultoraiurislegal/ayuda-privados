@@ -90,6 +90,46 @@ details summary{cursor:pointer;color:var(--n2)}
 .giro{width:38px;height:38px;border:4px solid #e2dccd;border-top-color:var(--o);border-radius:50%;animation:g 1s linear infinite}
 @keyframes g{to{transform:rotate(360deg)}}
 .pie{text-align:center;font-size:13px;color:var(--m);padding:24px 16px}
+/* Navegación y casos */
+.selctx{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 8px;font-size:13px;max-width:100%;margin-top:2px}
+.selctx option{color:#000}
+.tabs{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--linea);padding:0 8px;position:sticky;top:64px;z-index:4;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;font-size:15px;font-weight:600;color:var(--m);white-space:nowrap}
+.tabs button.on{color:var(--n);border-bottom-color:var(--o)}
+.vista{display:none}.vista.on{display:block}
+.herr{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.herr input{flex:1;min-width:160px}
+.chips{display:flex;gap:6px}
+.chip{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;color:var(--m)}
+.chip.on{background:var(--n);color:#fff;border-color:var(--n)}
+.caso{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.caso:active{background:#faf8f3}
+.caso .t{font-weight:700;color:var(--n);font-size:16px}
+.caso .s{font-size:14px;color:var(--m);margin-top:2px}
+.mat{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:#eef0f7;color:var(--n2);margin-right:6px}
+.mat.arch{background:#eee;color:#777}
+.vacio{text-align:center;color:var(--m);padding:30px 10px}
+.volver{background:none;border:0;color:var(--n2);font-size:15px;padding:6px 0;margin-bottom:6px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+.dl dt{color:var(--m)}.dl dd{margin:0}
+.persona{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linea)}
+.persona:last-child{border:0}
+.persona .q{flex:1;min-width:0}
+.persona .q b{display:block}
+.persona .q span{font-size:13px;color:var(--m);word-break:break-all}
+.mini{border:1px solid var(--linea);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--err)}
+.nota{border-left:3px solid var(--linea);padding:6px 0 6px 12px;margin:10px 0}
+.nota.vis{border-left-color:var(--ok)}
+.nota .cab{font-size:13px;color:var(--m)}
+.nota .tx{white-space:pre-wrap}
+.cli-fila{border:1px solid var(--linea);border-radius:12px;padding:10px;margin-bottom:8px;position:relative}
+.cli-fila .x{position:absolute;top:6px;right:6px}
+.cli-fila input{margin-bottom:6px}
+.compartir{background:#f3f7f4;border:1px solid #cfe5d7;border-radius:12px;padding:14px;margin-top:12px}
+.compartir input{font-size:13px;margin:8px 0}
+textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;font-size:16px;font-family:inherit;min-height:90px}
+.limite{background:#fdecea;border:1px solid #f3c2bd;color:#7a1f17;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.ok-msg{background:#e8f3ec;border:1px solid #bfe0cb;color:#174d33;border-radius:10px;padding:12px 14px;margin:10px 0}
 @media (max-width:480px){.hero h1{font-size:28px}.usos{grid-template-columns:1fr}}
 </style>
 </head>
@@ -131,6 +171,7 @@ details summary{cursor:pointer;color:var(--n2)}
   <div class="cont" style="max-width:560px">
     <h1 style="margin-top:10px">Complete su registro</h1>
     <p class="peq">Entró como <b id="r-email"></b>. Estos datos se usan para verificar que es abogado y activar su prueba de 30 días.</p>
+    <div class="aviso">¿Es <b>cliente</b> o familiar de un cliente? No llene este formulario: pídale a su abogado el <b>enlace de invitación</b> de su caso.</div>
     <div class="tarj">
       <label for="r-nombre">Nombre y apellido</label>
       <input id="r-nombre" autocomplete="name" maxlength="80" placeholder="Ej.: María José Pérez">
@@ -167,42 +208,140 @@ details summary{cursor:pointer;color:var(--n2)}
   </div>
 </section>
 
+<!-- Invitación -->
+<section id="s-invitacion" class="pant">
+  <div class="cont" style="max-width:560px">
+    <h1 style="margin-top:10px" id="i-tit">Invitación</h1>
+    <div class="tarj" id="i-cuerpo"></div>
+  </div>
+</section>
+
 <!-- Panel -->
 <section id="s-panel" class="pant">
   <div class="barra">
     <div class="ini" id="p-ini">A</div>
-    <div class="quien"><b id="p-nombre"></b><span id="p-despacho"></span></div>
+    <div class="quien"><b id="p-nombre"></b><select id="p-ctx" class="selctx" onchange="cambiarCtx(this.value)"></select></div>
     <button onclick="salir()">Salir</button>
   </div>
+  <nav class="tabs" id="p-tabs"></nav>
   <div class="cont">
-    <div id="p-bienvenida" class="aviso" style="display:none;background:#e8f3ec;border-color:#bfe0cb;color:#174d33">🎉 ¡Listo! Su prueba gratis de 30 días está activa.</div>
-    <div class="tarj">
-      <div class="plan-tit"><h2 style="margin:0">Su plan</h2><span class="insig" id="p-insignia"></span></div>
-      <div id="p-plan-detalle"></div>
-      <div class="usos">
-        <div class="uso"><span class="peq">Casos activos</span><b id="p-casos"></b></div>
-        <div class="uso"><span class="peq">Documentos</span><b id="p-mb"></b></div>
+    <div id="p-bienvenida" class="ok-msg" style="display:none">🎉 ¡Listo! Su prueba gratis de 30 días está activa. Empiece creando su primer caso.</div>
+    <div id="p-avisos"></div>
+
+    <!-- Casos -->
+    <div class="vista" id="v-casos">
+      <div id="c-limite"></div>
+      <div class="herr">
+        <input id="c-buscar" placeholder="🔎 Buscar por cliente, título o expediente" oninput="pintarListaCasos()">
+        <button class="btn btn-o" id="c-nuevo" onclick="abrirForm()">➕ Nuevo caso</button>
+      </div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip on" data-f="activo" onclick="filtroCasos(this)">Activos</button>
+        <button class="chip" data-f="archivado" onclick="filtroCasos(this)">Archivados</button>
+      </div>
+      <div id="c-lista"></div>
+    </div>
+
+    <!-- Formulario de caso -->
+    <div class="vista" id="v-form">
+      <button class="volver" onclick="volverDeForm()">← Volver</button>
+      <h2 id="f-tit">Nuevo caso</h2>
+      <div class="tarj">
+        <label for="f-titulo">Título del caso</label>
+        <input id="f-titulo" maxlength="120" placeholder="Ej.: Juan Pérez – Robo agravado">
+        <label for="f-materia">Materia</label>
+        <select id="f-materia"></select>
+        <label for="f-numero">N.º de expediente <span class="peq">(opcional)</span></label>
+        <input id="f-numero" maxlength="60" placeholder="Ej.: SP21-P-2026-000123">
+        <label for="f-tribunal">Tribunal u oficina <span class="peq">(opcional)</span></label>
+        <input id="f-tribunal" maxlength="120" placeholder="Ej.: Juzgado 3.º de Control">
+        <label for="f-fase">Fase o estado <span class="peq">(opcional)</span></label>
+        <input id="f-fase" maxlength="80" placeholder="Ej.: Fase preparatoria">
+        <label for="f-contraparte">Contraparte <span class="peq">(opcional)</span></label>
+        <input id="f-contraparte" maxlength="120">
+        <label for="f-desc">Descripción breve <span class="peq">(opcional)</span></label>
+        <textarea id="f-desc" maxlength="1000"></textarea>
+      </div>
+      <div class="tarj">
+        <h3>Clientes del caso</h3>
+        <p class="peq">Puede agregar varios clientes (por ejemplo, dos hermanos en la misma causa).</p>
+        <div id="f-clientes"></div>
+        <button class="btn btn-l" onclick="agregarFilaCliente()">➕ Agregar otro cliente</button>
+      </div>
+      <div class="tarj" id="f-abogados-box" style="display:none">
+        <h3>Abogados asignados</h3>
+        <p class="peq">Cada abogado ve solo los casos que tiene asignados.</p>
+        <div id="f-abogados"></div>
+      </div>
+      <div id="err-form" class="err"></div>
+      <button class="btn btn-o btn-w" id="f-guardar" onclick="guardarCaso()">Guardar caso</button>
+    </div>
+
+    <!-- Detalle del caso -->
+    <div class="vista" id="v-caso">
+      <button class="volver" onclick="irA('casos')">← Mis casos</button>
+      <div id="d-cuerpo"></div>
+    </div>
+
+    <!-- Equipo -->
+    <div class="vista" id="v-equipo">
+      <div class="tarj">
+        <h2>Su equipo</h2>
+        <p class="peq" id="e-cupo"></p>
+        <div id="e-miembros"></div>
+      </div>
+      <div class="tarj">
+        <h3>Invitar a un abogado</h3>
+        <p class="peq">El abogado recibe un enlace por WhatsApp y entra con <b>ese mismo Gmail</b>. El enlace sirve una sola vez y vence en 7 días.</p>
+        <label for="e-nombre">Nombre del abogado</label>
+        <input id="e-nombre" maxlength="80">
+        <label for="e-email">Su correo de Gmail</label>
+        <input id="e-email" type="email" inputmode="email" autocapitalize="off" placeholder="abogado@gmail.com">
+        <div id="err-equipo" class="err"></div>
+        <button class="btn btn-o btn-w" style="margin-top:14px" id="e-invitar" onclick="invitarAbogado()">Crear invitación</button>
+        <div id="e-compartir"></div>
+      </div>
+      <div class="tarj" id="e-pend-box" style="display:none">
+        <h3>Invitaciones pendientes</h3>
+        <div id="e-pendientes"></div>
       </div>
     </div>
-    <div class="tarj">
-      <h2>Lo que estamos preparando para su cuenta</h2>
-      <p class="peq">Se activan solos en su cuenta a medida que estén listos. Le avisaremos por WhatsApp.</p>
-      <ul class="lista">
-        <li>📁 <span><b>Mis casos:</b> expedientes penales, civiles, de familia, laborales y registrales.</span></li>
-        <li>📅 <span><b>Agenda:</b> audiencias, lapsos y vencimientos con aviso al teléfono.</span></li>
-        <li>👥 <span><b>Portal para sus clientes:</b> cada cliente ve su caso con la clave que usted le da.</span></li>
-        <li>📄 <span><b>Informes en PDF</b> con su logo y membrete.</span></li>
-        <li>⚖️ <span><b>Calculadora penal</b> de cómputo de pena y redenciones.</span></li>
-      </ul>
+
+    <!-- Vista del cliente -->
+    <div class="vista" id="v-cliente">
+      <h2>Mis casos</h2>
+      <div id="cl-lista"></div>
     </div>
-    <h2>Planes</h2>
-    <div class="planes" id="planes-p"></div>
-    <h2 style="margin-top:28px">Promociones</h2>
-    <div class="promos" id="promos-p"></div>
-    <div class="tarj" style="margin-top:20px">
-      <h2>¿Cómo pagar?</h2>
-      <p>Pago móvil o transferencia en bolívares, a la tasa BCV del día. Muy pronto podrá reportar su pago desde aquí y su plan se activará al instante.</p>
-      <a class="btn btn-n" id="p-wa" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a>
+
+    <!-- Mi plan -->
+    <div class="vista" id="v-plan">
+      <div class="tarj">
+        <div class="plan-tit"><h2 style="margin:0">Su plan</h2><span class="insig" id="p-insignia"></span></div>
+        <div id="p-plan-detalle"></div>
+        <div class="usos">
+          <div class="uso"><span class="peq">Casos activos</span><b id="p-casos"></b></div>
+          <div class="uso"><span class="peq">Documentos</span><b id="p-mb"></b></div>
+        </div>
+      </div>
+      <div class="tarj">
+        <h2>Lo que estamos preparando</h2>
+        <p class="peq">Se activan solos en su cuenta a medida que estén listos.</p>
+        <ul class="lista">
+          <li>📅 <span><b>Agenda:</b> audiencias, lapsos y vencimientos con aviso al teléfono.</span></li>
+          <li>📎 <span><b>Documentos</b> en cada caso.</span></li>
+          <li>📄 <span><b>Informes en PDF</b> con su logo y membrete.</span></li>
+          <li>⚖️ <span><b>Calculadora penal</b> de cómputo de pena y redenciones.</span></li>
+        </ul>
+      </div>
+      <h2>Planes</h2>
+      <div class="planes" id="planes-p"></div>
+      <h2 style="margin-top:28px">Promociones</h2>
+      <div class="promos" id="promos-p"></div>
+      <div class="tarj" style="margin-top:20px">
+        <h2>¿Cómo pagar?</h2>
+        <p>Pago móvil o transferencia en bolívares, a la tasa BCV del día. Muy pronto podrá reportar su pago desde aquí y su plan se activará al instante.</p>
+        <a class="btn btn-n" id="p-wa" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a>
+      </div>
     </div>
   </div>
   <div class="pie">Despacho Iuris · Un servicio de Consultora Iuris · San Cristóbal, Venezuela</div>
@@ -297,23 +436,53 @@ auth.getRedirectResult().catch(e => { error('err-entrada', mensajeAuth(e)); });
 
 async function salir() { try { await auth.signOut(); } catch (e) { } mostrar('s-bienvenida'); }
 
-let estado = null;
+// ===== Estado de la sesión =====
+let estado = null, ctxSel = null, casosData = null, filtro = 'activo', casoAbierto = null, formCaso = null;
+const MATERIAS = ['Penal', 'Civil', 'Familia, niños y adolescentes', 'Laboral', 'Mercantil', 'Registros y notarías', 'Administrativo', 'Tributario', 'Agrario', 'Otra'];
+const miUid = () => (auth.currentUser && auth.currentUser.uid) || '';
+const ctxActual = () => (estado && estado.contextos || []).find(c => c.did === ctxSel) || null;
+const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+const fechaCorta = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
+const waNum = t => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '58' + d.slice(1); return d.length >= 11 ? d : ''; };
+const cargando = id => { $(id).innerHTML = '<div class="vacio"><div class="giro" style="margin:0 auto 10px"></div>Cargando…</div>'; };
+const msgErr = e => (e && e.message) || 'Ocurrió un error. Intente de nuevo.';
+
+// Enlace de invitación: se guarda antes de entrar con Google
+(function () {
+  const inv = new URLSearchParams(location.search).get('inv');
+  if (inv) { try { sessionStorage.setItem('di_inv', inv); } catch (e) { } history.replaceState(null, '', location.pathname); }
+})();
+const invPendiente = () => { try { return sessionStorage.getItem('di_inv') || ''; } catch (e) { return ''; } };
+const olvidarInv = () => { try { sessionStorage.removeItem('di_inv'); } catch (e) { } };
+
 auth.onAuthStateChanged(async u => {
-  if (!u) { mostrar('s-bienvenida'); return; }
+  if (!u) {
+    mostrar('s-bienvenida');
+    let b = $('aviso-inv');
+    if (invPendiente()) {
+      if (!b) { b = document.createElement('div'); b.id = 'aviso-inv'; b.className = 'ok-msg'; document.querySelector('#s-bienvenida .cont').prepend(b); }
+      b.innerHTML = '📩 <b>Tiene una invitación.</b> Toque <b>“Entrar con Google”</b> arriba para aceptarla.';
+    } else if (b) b.remove();
+    return;
+  }
+  mostrar('s-carga');
+  if (invPendiente()) return abrirInvitacion(invPendiente());
+  cargarEstado();
+});
+
+async function cargarEstado(nuevo) {
   mostrar('s-carga');
   try {
     estado = await llamar('diEstado');
-    if (estado.registrado) pintarPanel(estado);
-    else prepararRegistro(estado, u);
-  } catch (e) {
-    mostrar('s-bienvenida');
-    error('err-entrada', (e && e.message) || 'No se pudo cargar su cuenta. Intente de nuevo.');
-  }
-});
+    if (!estado.registrado) return prepararRegistro(estado, auth.currentUser);
+    iniciarPanel(nuevo);
+  } catch (e) { mostrar('s-bienvenida'); error('err-entrada', msgErr(e)); }
+}
 
 function prepararRegistro(st, u) {
-  $('r-email').textContent = st.email || u.email || '';
-  if (!$('r-nombre').value) $('r-nombre').value = st.nombreGoogle || u.displayName || '';
+  $('r-email').textContent = st.email || (u && u.email) || '';
+  if (!$('r-nombre').value) $('r-nombre').value = st.nombreGoogle || (u && u.displayName) || '';
   mostrar('s-registro');
 }
 
@@ -324,7 +493,6 @@ async function registrar() {
     inpre: $('r-inpre').value.trim(), telefono: $('r-tel').value.trim(), estado: $('r-estado').value,
     ciudad: $('r-ciudad').value.trim(), despacho: $('r-despacho').value.trim(), acepta: $('r-acepta').checked, dispositivo: dispositivo()
   };
-  // Revisión rápida en pantalla (el servidor vuelve a revisar todo)
   if (datos.nombre.split(/\s+/).length < 2) return error('err-registro', 'Escriba su nombre y apellido completos.');
   if (!/^\d{5,9}$/.test(datos.cedula.replace(/\D/g, ''))) return error('err-registro', 'Revise la cédula: solo números.');
   if (!/^\d{2,7}$/.test(datos.inpre.replace(/\D/g, '').replace(/^0+/, ''))) return error('err-registro', 'Revise el número de INPREABOGADO: solo números.');
@@ -334,19 +502,322 @@ async function registrar() {
   if (!datos.acepta) return error('err-registro', 'Debe aceptar las condiciones de uso.');
   const b = $('btn-registrar'); b.disabled = true; b.textContent = '⏳ Activando…';
   try {
-    estado = await llamar('diRegistrar', datos);
-    pintarPanel(estado, true);
-  } catch (e) {
-    error('err-registro', (e && e.message) || 'No se pudo completar el registro.');
-  } finally { b.disabled = false; b.textContent = 'Activar mis 30 días gratis'; }
+    await llamar('diRegistrar', datos);
+    try { localStorage.setItem('di_ctx', miUid()); } catch (e) { }
+    await cargarEstado(true);
+  } catch (e) { error('err-registro', msgErr(e)); }
+  finally { b.disabled = false; b.textContent = 'Activar mis 30 días gratis'; }
 }
 
-function pintarPanel(st, nuevo) {
-  const t = st.titular || {}, p = st.plan || {};
-  $('p-ini').textContent = (t.nombre || '?').trim().charAt(0).toUpperCase();
-  $('p-nombre').textContent = t.nombre || '';
-  $('p-despacho').textContent = ((st.despacho && st.despacho.nombre) || '') + ' · INPRE ' + (t.inpre || '');
+// ===== Panel y despachos =====
+function iniciarPanel(nuevo) {
+  const ctxs = estado.contextos || [];
+  const nombre = (estado.titular && estado.titular.nombre) || (ctxs[0] && ctxs[0].miNombre) || estado.nombreGoogle || estado.email;
+  $('p-ini').textContent = (nombre || '?').trim().charAt(0).toUpperCase();
+  $('p-nombre').textContent = nombre;
+  const ops = ctxs.map(c => ({ v: c.did, t: c.nombre + (c.rol === 'director' ? ' · Director' : ' · Abogado') }));
+  if (estado.casosComoCliente) ops.push({ v: 'cliente', t: 'Mis casos como cliente' });
+  const sel = $('p-ctx');
+  sel.innerHTML = ops.map(o => '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>').join('');
+  sel.disabled = ops.length < 2;
+  let guardado = ''; try { guardado = localStorage.getItem('di_ctx') || ''; } catch (e) { }
+  const inicial = ops.some(o => o.v === guardado) ? guardado : (ops[0] && ops[0].v);
+  sel.value = inicial;
   $('p-bienvenida').style.display = nuevo ? 'block' : 'none';
+  pintarAvisos();
+  mostrar('s-panel');
+  cambiarCtx(inicial);
+}
+
+function pintarAvisos() {
+  const av = (estado && estado.avisos) || [];
+  $('p-avisos').innerHTML = av.length ? '<div class="aviso"><b>🔔 Novedades</b><ul style="margin:6px 0 8px;padding-left:18px">' +
+    av.map(a => '<li>' + esc(a.texto) + '</li>').join('') + '</ul><button class="btn btn-l" style="padding:8px 14px;font-size:14px" onclick="leerAvisos()">Entendido</button></div>' : '';
+}
+async function leerAvisos() { $('p-avisos').innerHTML = ''; estado.avisos = []; try { await llamar('diLeerAvisos'); } catch (e) { } }
+
+function cambiarCtx(v) {
+  ctxSel = v; casosData = null;
+  try { localStorage.setItem('di_ctx', v); } catch (e) { }
+  const c = ctxActual(), tabs = [];
+  if (v === 'cliente') tabs.push(['cliente', '📁 Mis casos']);
+  else if (c) {
+    tabs.push(['casos', '📁 Casos']);
+    if (c.rol === 'director') tabs.push(['equipo', '👥 Equipo']);
+    if (estado.propio && v === miUid()) tabs.push(['plan', '⭐ Mi plan']);
+  }
+  $('p-tabs').innerHTML = tabs.map(t => '<button data-v="' + t[0] + '" onclick="tab(\'' + t[0] + '\')">' + t[1] + '</button>').join('');
+  tab(tabs[0] ? tabs[0][0] : 'casos');
+}
+function irA(v) {
+  document.querySelectorAll('#s-panel .vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  const t = (v === 'caso' || v === 'form') ? 'casos' : v;
+  document.querySelectorAll('#p-tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  window.scrollTo(0, 0);
+}
+function tab(v) {
+  irA(v);
+  if (v === 'casos') cargarCasos();
+  else if (v === 'equipo') cargarEquipo();
+  else if (v === 'cliente') cargarCliente();
+  else if (v === 'plan') pintarPlan();
+}
+
+// ===== Lista de casos =====
+async function cargarCasos() {
+  cargando('c-lista'); $('c-limite').innerHTML = '';
+  try { casosData = await llamar('diCasos', { did: ctxSel }); }
+  catch (e) { $('c-lista').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; return; }
+  const d = casosData, propio = estado.propio && ctxSel === miUid();
+  const verPlanes = propio ? ' <a href="#" onclick="tab(\'plan\');return false">Ver planes</a>' : '';
+  if (d.sobreLimite) $('c-limite').innerHTML = '<div class="limite">Tiene <b>' + d.activos + ' casos activos</b> y el plan ' + esc(d.plan.nombre) + ' permite <b>' + d.plan.casos + '</b>. Sus casos quedan <b>solo para consulta</b>: archive los terminados o elija un plan para seguir trabajando.' + verPlanes + '</div>';
+  else if (!d.puedeCrear) $('c-limite').innerHTML = '<div class="aviso">Llegó al límite de <b>' + d.plan.casos + ' casos activos</b> del plan ' + esc(d.plan.nombre) + '. Archive un caso terminado para crear otro.' + verPlanes + '</div>';
+  $('c-nuevo').disabled = !d.puedeCrear;
+  pintarListaCasos();
+}
+function filtroCasos(b) { filtro = b.dataset.f; document.querySelectorAll('#v-casos .chip').forEach(x => x.classList.toggle('on', x === b)); pintarListaCasos(); }
+function pintarListaCasos() {
+  if (!casosData) return;
+  const q = normTxt($('c-buscar').value);
+  const lista = casosData.casos.filter(c => (c.estado === 'archivado') === (filtro === 'archivado'))
+    .filter(c => !q || normTxt([c.titulo, c.numero, c.tribunal, c.materia].concat(c.clientes).join(' ')).includes(q));
+  if (!lista.length) {
+    const vacioTxt = q ? 'No hay casos que coincidan con la búsqueda.' : filtro === 'archivado' ? 'No tiene casos archivados.' :
+      (casosData.rol === 'abogado' ? 'Todavía no tiene casos asignados en este despacho.' : 'Aún no tiene casos. Toque <b>➕ Nuevo caso</b> para crear el primero.');
+    $('c-lista').innerHTML = '<div class="vacio">' + vacioTxt + '</div>'; return;
+  }
+  $('c-lista').innerHTML = lista.map(c => '<div class="caso" onclick="abrirCaso(\'' + esc(c.id) + '\')">' +
+    '<div><span class="mat' + (c.estado === 'archivado' ? ' arch' : '') + '">' + esc(c.materia || 'Caso') + '</span>' + (c.estado === 'archivado' ? '<span class="mat arch">Archivado</span>' : '') + '</div>' +
+    '<div class="t" style="margin-top:6px">' + esc(c.titulo) + '</div>' +
+    '<div class="s">👤 ' + esc(c.clientes.join(', ')) + '</div>' +
+    (c.numero || c.tribunal ? '<div class="s">📂 ' + esc([c.numero, c.tribunal].filter(Boolean).join(' · ')) + '</div>' : '') +
+    '<div class="s">⚖️ ' + esc(c.abogados.join(', ')) + (c.accesos ? ' · 🔗 ' + c.accesos + ' con acceso' : '') + '</div></div>').join('');
+}
+
+// ===== Formulario de caso =====
+async function abrirForm(det) {
+  formCaso = det || null;
+  error('err-form', '');
+  $('f-tit').textContent = det ? 'Editar caso' : 'Nuevo caso';
+  $('f-materia').innerHTML = MATERIAS.map(m => '<option>' + m + '</option>').join('');
+  $('f-titulo').value = det ? det.titulo : '';
+  $('f-materia').value = det ? (det.materia || 'Otra') : 'Penal';
+  ['numero', 'tribunal', 'fase', 'contraparte'].forEach(k => { $('f-' + k).value = det ? (det[k] || '') : ''; });
+  $('f-desc').value = det ? (det.descripcion || '') : '';
+  $('f-clientes').innerHTML = '';
+  (det && det.clientes.length ? det.clientes : [{}]).forEach(agregarFilaCliente);
+  const c = ctxActual(), box = $('f-abogados-box');
+  box.style.display = 'none';
+  irA('form');
+  if (c && c.rol === 'director') {
+    let equipo = det ? det.equipo : null;
+    if (!equipo) { try { equipo = (await llamar('diEquipo', { did: ctxSel })).miembros; } catch (e) { equipo = []; } }
+    if (equipo.length > 1) {
+      const marcados = det ? det.abogados : [miUid()];
+      $('f-abogados').innerHTML = equipo.map(m => '<label class="chk" style="margin:8px 0"><input type="checkbox" value="' + esc(m.uid) + '"' + (marcados.includes(m.uid) ? ' checked' : '') + '> <span>' + esc(m.nombre) + (m.rol === 'director' ? ' (director)' : '') + '</span></label>').join('');
+      box.style.display = 'block';
+    }
+  }
+}
+function agregarFilaCliente(cl) {
+  cl = cl || {};
+  const d = document.createElement('div'); d.className = 'cli-fila'; d.dataset.id = cl.id || '';
+  d.innerHTML = '<button type="button" class="mini x" onclick="quitarFilaCliente(this)">✕</button>' +
+    '<input class="cf-nombre" maxlength="80" placeholder="Nombre y apellido del cliente" value="' + esc(cl.nombre || '') + '">' +
+    '<div class="fila"><input class="cf-cedula" maxlength="20" placeholder="Cédula (opcional)" value="' + esc(cl.cedula || '') + '" style="flex:1">' +
+    '<input class="cf-tel" type="tel" maxlength="20" placeholder="Teléfono (opcional)" value="' + esc(cl.telefono || '') + '" style="flex:1"></div>';
+  $('f-clientes').appendChild(d);
+}
+function quitarFilaCliente(b) { if ($('f-clientes').children.length > 1) b.parentNode.remove(); else b.parentNode.querySelectorAll('input').forEach(i => { i.value = ''; }); }
+function volverDeForm() { if (formCaso) irA('caso'); else irA('casos'); }
+async function guardarCaso() {
+  error('err-form', '');
+  const clientes = [...$('f-clientes').children].map(f => ({ id: f.dataset.id, nombre: f.querySelector('.cf-nombre').value.trim(), cedula: f.querySelector('.cf-cedula').value.trim(), telefono: f.querySelector('.cf-tel').value.trim() })).filter(c => c.nombre);
+  const datos = { titulo: $('f-titulo').value.trim(), materia: $('f-materia').value, numero: $('f-numero').value.trim(), tribunal: $('f-tribunal').value.trim(),
+    fase: $('f-fase').value.trim(), contraparte: $('f-contraparte').value.trim(), descripcion: $('f-desc').value.trim(), clientes };
+  if ($('f-abogados-box').style.display !== 'none') datos.abogados = [...$('f-abogados').querySelectorAll('input:checked')].map(i => i.value);
+  if (datos.titulo.length < 3) return error('err-form', 'Escriba un título para el caso.');
+  if (!clientes.length) return error('err-form', 'Escriba el nombre de al menos un cliente.');
+  if (datos.abogados && !datos.abogados.length) return error('err-form', 'Asigne al menos un abogado.');
+  const b = $('f-guardar'); b.disabled = true; b.textContent = '⏳ Guardando…';
+  try {
+    casoAbierto = await llamar('diGuardarCaso', { did: ctxSel, caso: formCaso ? formCaso.id : '', datos });
+    casosData = null; $('p-bienvenida').style.display = 'none'; irA('caso'); pintarCaso();
+  } catch (e) { error('err-form', msgErr(e)); }
+  finally { b.disabled = false; b.textContent = 'Guardar caso'; }
+}
+
+// ===== Detalle del caso =====
+async function abrirCaso(id, compartirHtml) {
+  irA('caso'); cargando('d-cuerpo');
+  try { casoAbierto = await llamar('diCaso', { did: ctxSel, caso: id }); pintarCaso(compartirHtml); }
+  catch (e) { $('d-cuerpo').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
+}
+function pintarCaso(compartirHtml) {
+  const c = casoAbierto, nom = {}; (c.equipo || []).forEach(m => { nom[m.uid] = m.nombre; });
+  const esDir = c.rol === 'director', arch = c.estado === 'archivado', ed = c.puedeEditar;
+  const dl = [['Expediente', c.numero], ['Tribunal', c.tribunal], ['Fase', c.fase], ['Contraparte', c.contraparte]].filter(x => x[1]);
+  let h = '<div class="tarj"><div><span class="mat' + (arch ? ' arch' : '') + '">' + esc(c.materia || 'Caso') + '</span>' + (arch ? '<span class="mat arch">Archivado</span>' : '') + '</div>' +
+    '<h2 style="margin-top:8px">' + esc(c.titulo) + '</h2>' +
+    (dl.length ? '<dl class="dl">' + dl.map(x => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' : '') +
+    (c.descripcion ? '<p style="white-space:pre-wrap">' + esc(c.descripcion) + '</p>' : '') +
+    '<div class="herr" style="margin:14px 0 0">' + (ed ? '<button class="btn btn-l" onclick="abrirForm(casoAbierto)">✏️ Editar</button>' : '') +
+    '<button class="btn btn-l" onclick="cambiarEstadoCaso(\'' + (arch ? 'activo' : 'archivado') + '\')">' + (arch ? '♻️ Reactivar' : '🗄️ Archivar') + '</button></div></div>';
+  if (!ed) h += '<div class="limite">Este despacho superó los casos activos de su plan: el caso está en <b>modo consulta</b>.</div>';
+  h += '<div class="tarj"><h3>Clientes</h3>' + c.clientes.map(cl => '<div class="persona"><div class="q"><b>' + esc(cl.nombre) + '</b><span>' +
+    esc([cl.cedula, cl.telefono].filter(Boolean).join(' · ') || '—') + '</span></div>' +
+    (waNum(cl.telefono) ? '<a class="mini" style="color:var(--ok);text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/' + waNum(cl.telefono) + '">WhatsApp</a>' : '') + '</div>').join('') + '</div>';
+  h += '<div class="tarj"><h3>Abogados del caso</h3><div>' + c.abogados.map(u => esc(nom[u] || 'Abogado')).join(', ') + '</div></div>';
+  // Acceso en línea
+  h += '<div class="tarj"><h3>Acceso en línea para el cliente</h3>';
+  if (!c.portalClientes) h += '<p class="peq">Con los planes <b>Profesional</b> y <b>Despacho</b>, el cliente y su familia ven el avance del caso desde su teléfono, sin llamarlo.</p>';
+  else {
+    h += '<p class="peq">Las personas con acceso ven los datos del caso y las notas marcadas como visibles. No ven notas internas ni datos de otros clientes.</p>';
+    h += c.accesos.length ? c.accesos.map(a => '<div class="persona"><div class="q"><b>' + esc(a.nombre) + ' <span class="mat">' + (a.relacion === 'familiar' ? 'Familiar' : 'Cliente') + '</span></b><span>' + esc(a.email) + '</span></div>' +
+      '<button class="mini" onclick="quitarAcceso(\'' + esc(a.uid) + '\',\'' + esc(a.nombre).replace(/'/g, '') + '\')">Quitar</button></div>').join('') : '<p class="peq">Nadie tiene acceso todavía.</p>';
+    if (c.invitaciones.length) h += '<p class="peq" style="margin-top:12px"><b>Invitaciones pendientes</b></p>' + c.invitaciones.map(i => '<div class="persona"><div class="q"><b>' + esc(i.nombre) + '</b><span>Vence el ' + fecha(i.vence) + '</span></div>' +
+      '<button class="mini" style="color:var(--n2)" onclick="mostrarCompartir(\'d-compartir\',\'' + esc(i.codigo) + '\',\'' + esc(i.nombre).replace(/'/g, '') + '\',\'cliente\')">Enlace</button> ' +
+      '<button class="mini" onclick="cancelarInv(\'' + esc(i.codigo) + '\',\'caso\')">Cancelar</button></div>').join('');
+    if (ed && !arch) h += '<details style="margin-top:12px"' + (c.accesos.length ? '' : ' open') + '><summary><b>➕ Dar acceso a una persona</b></summary>' +
+      '<label for="ic-nombre">Nombre</label><input id="ic-nombre" maxlength="80" placeholder="Ej.: Juan Pérez">' +
+      '<label for="ic-rel">Es</label><select id="ic-rel" onchange="$(\'ic-par-box\').style.display=this.value===\'familiar\'?\'block\':\'none\'"><option value="cliente">Cliente del caso</option><option value="familiar">Familiar o apoyo del cliente</option></select>' +
+      '<div id="ic-par-box" style="display:none"><label for="ic-par">Parentesco</label><input id="ic-par" maxlength="40" placeholder="Ej.: Madre, esposa, hermano"></div>' +
+      '<label for="ic-tel">Su WhatsApp <span class="peq">(para enviarle el enlace)</span></label><input id="ic-tel" type="tel" maxlength="20" placeholder="0414-1234567">' +
+      '<div id="err-ic" class="err"></div><button class="btn btn-o btn-w" style="margin-top:12px" id="ic-btn" onclick="invitarCliente()">Crear enlace de acceso</button></details>';
+    h += '<div id="d-compartir"></div>';
+  }
+  h += '</div>';
+  // Notas
+  h += '<div class="tarj"><h3>Notas y actuaciones</h3>';
+  if (ed && !arch) h += '<textarea id="n-texto" maxlength="3000" placeholder="Ej.: Se consignó escrito de promoción de pruebas."></textarea>' +
+    '<div class="fila" style="align-items:center;margin:8px 0"><input id="n-fecha" type="date" value="' + hoy() + '" style="flex:0 0 170px">' +
+    (c.portalClientes ? '<label class="chk" style="margin:0"><input type="checkbox" id="n-vis"> <span>Visible para el cliente y su familia</span></label>' : '') + '</div>' +
+    '<div id="err-nota" class="err"></div><button class="btn btn-n" id="n-btn" onclick="guardarNota()">Guardar nota</button>';
+  h += '<div id="d-notas" style="margin-top:12px"></div></div>';
+  $('d-cuerpo').innerHTML = h;
+  pintarNotas();
+  if (compartirHtml) $('d-compartir').innerHTML = compartirHtml;
+}
+function pintarNotas() {
+  const c = casoAbierto, yo = miUid();
+  $('d-notas').innerHTML = c.notas.length ? c.notas.map(n => '<div class="nota' + (n.visible ? ' vis' : '') + '"><div class="cab">' + fechaCorta(n.fecha) + ' · ' + esc(n.autor) +
+    (n.visible ? ' · <span style="color:var(--ok)">👁️ visible al cliente</span>' : ' · 🔒 interna') +
+    ((c.rol === 'director' || n.autorUid === yo) ? ' · <a href="#" onclick="borrarNota(\'' + esc(n.id) + '\');return false" style="color:var(--err)">borrar</a>' : '') + '</div>' +
+    '<div class="tx">' + esc(n.texto) + '</div></div>').join('') : '<p class="peq">Aún no hay notas.</p>';
+}
+async function guardarNota() {
+  error('err-nota', '');
+  const texto = $('n-texto').value.trim();
+  if (!texto) return error('err-nota', 'Escriba la nota.');
+  const b = $('n-btn'); b.disabled = true;
+  try {
+    const r = await llamar('diNota', { did: ctxSel, caso: casoAbierto.id, texto, fecha: $('n-fecha').value, visible: !!($('n-vis') && $('n-vis').checked) });
+    casoAbierto.notas = r.notas; $('n-texto').value = ''; if ($('n-vis')) $('n-vis').checked = false; pintarNotas();
+  } catch (e) { error('err-nota', msgErr(e)); } finally { b.disabled = false; }
+}
+async function borrarNota(id) {
+  if (!confirm('¿Borrar esta nota?')) return;
+  try { const r = await llamar('diNota', { did: ctxSel, caso: casoAbierto.id, borrar: id }); casoAbierto.notas = r.notas; pintarNotas(); } catch (e) { alert(msgErr(e)); }
+}
+async function cambiarEstadoCaso(nuevo) {
+  if (nuevo === 'archivado' && !confirm('¿Archivar este caso? Deja de contar como caso activo y lo puede reactivar cuando quiera.')) return;
+  try { await llamar('diEstadoCaso', { did: ctxSel, caso: casoAbierto.id, estado: nuevo }); casosData = null; abrirCaso(casoAbierto.id); } catch (e) { alert(msgErr(e)); }
+}
+async function invitarCliente() {
+  error('err-ic', '');
+  const nombre = $('ic-nombre').value.trim(), relacion = $('ic-rel').value, tel = $('ic-tel').value.trim();
+  if (nombre.length < 3) return error('err-ic', 'Escriba el nombre de la persona.');
+  const b = $('ic-btn'); b.disabled = true;
+  try {
+    const r = await llamar('diInvitarCliente', { did: ctxSel, caso: casoAbierto.id, nombre, relacion, parentesco: $('ic-par').value.trim() });
+    await abrirCaso(casoAbierto.id, htmlCompartir(r.codigo, nombre, 'cliente', tel));
+    $('d-compartir').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) { error('err-ic', msgErr(e)); b.disabled = false; }
+}
+async function quitarAcceso(uid, nombre) {
+  if (!confirm('¿Quitar el acceso de ' + nombre + ' a este caso?')) return;
+  try { await llamar('diQuitarAcceso', { did: ctxSel, caso: casoAbierto.id, uid }); abrirCaso(casoAbierto.id); } catch (e) { alert(msgErr(e)); }
+}
+async function cancelarInv(codigo, origen) {
+  if (!confirm('¿Cancelar esta invitación? El enlace dejará de funcionar.')) return;
+  try { await llamar('diCancelarInvitacion', { codigo }); origen === 'caso' ? abrirCaso(casoAbierto.id) : cargarEquipo(); } catch (e) { alert(msgErr(e)); }
+}
+
+// ===== Compartir enlaces de invitación =====
+function htmlCompartir(codigo, nombre, tipo, tel) {
+  const enlace = location.origin + location.pathname + '?inv=' + codigo;
+  const desp = (ctxActual() && ctxActual().nombre) || 'nuestro despacho';
+  const txt = tipo === 'abogado'
+    ? 'Hola ' + nombre + ', le invito a unirse al equipo de ' + desp + ' en Despacho Iuris. Abra este enlace y entre con su Gmail: ' + enlace
+    : 'Hola ' + nombre + ', desde ' + desp + ' le damos acceso en línea a su caso. Abra este enlace y entre con su cuenta de Gmail: ' + enlace;
+  const n = waNum(tel);
+  return '<div class="compartir"><b>✅ Enlace listo para ' + esc(nombre) + '</b><div class="peq">Sirve una sola vez y vence en 7 días.</div>' +
+    '<input readonly value="' + esc(enlace) + '" onclick="this.select()">' +
+    '<div class="herr" style="margin:0"><a class="btn btn-o" target="_blank" rel="noopener" href="https://wa.me/' + n + '?text=' + encodeURIComponent(txt) + '">💬 Enviar por WhatsApp</a>' +
+    '<button class="btn btn-l" onclick="copiar(this,\'' + esc(enlace) + '\')">📋 Copiar</button></div></div>';
+}
+function mostrarCompartir(dest, codigo, nombre, tipo) { $(dest).innerHTML = htmlCompartir(codigo, nombre, tipo, ''); $(dest).scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function copiar(b, t) {
+  const ok = () => { b.textContent = '✅ Copiado'; setTimeout(() => { b.textContent = '📋 Copiar'; }, 2000); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok).catch(() => prompt('Copie el enlace:', t)); else prompt('Copie el enlace:', t);
+}
+
+// ===== Equipo =====
+async function cargarEquipo() {
+  cargando('e-miembros'); $('e-compartir').innerHTML = '';
+  try { pintarEquipo(await llamar('diEquipo', { did: ctxSel })); } catch (e) { $('e-miembros').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
+}
+function pintarEquipo(eq) {
+  const usados = eq.miembros.length + eq.pendientes.length;
+  $('e-cupo').innerHTML = 'Plan ' + esc(eq.planNombre) + ': hasta <b>' + eq.cupo + (eq.cupo === 1 ? ' abogado' : ' abogados') + '</b> (incluido usted). En uso: ' + usados + '.' +
+    (eq.cupo === 1 ? ' Para trabajar en equipo elija el plan <b>Despacho</b>.' : '');
+  $('e-miembros').innerHTML = eq.miembros.map(m => '<div class="persona"><div class="q"><b>' + esc(m.nombre) + ' <span class="mat">' + (m.rol === 'director' ? 'Director' : 'Abogado') + '</span></b><span>' +
+    esc(m.email || '') + (m.inpre ? ' · INPRE ' + esc(m.inpre) : '') + '</span></div>' +
+    (m.rol !== 'director' ? '<button class="mini" onclick="quitarMiembro(\'' + esc(m.uid) + '\',\'' + esc(m.nombre).replace(/'/g, '') + '\')">Quitar</button>' : '') + '</div>').join('');
+  $('e-pend-box').style.display = eq.pendientes.length ? 'block' : 'none';
+  $('e-pendientes').innerHTML = eq.pendientes.map(p => '<div class="persona"><div class="q"><b>' + esc(p.nombre) + '</b><span>' + esc(p.email) + ' · vence el ' + fecha(p.vence) + '</span></div>' +
+    '<button class="mini" style="color:var(--n2)" onclick="mostrarCompartir(\'e-compartir\',\'' + esc(p.codigo) + '\',\'' + esc(p.nombre).replace(/'/g, '') + '\',\'abogado\')">Enlace</button> ' +
+    '<button class="mini" onclick="cancelarInv(\'' + esc(p.codigo) + '\',\'equipo\')">Cancelar</button></div>').join('');
+  $('e-invitar').disabled = usados >= eq.cupo;
+}
+async function invitarAbogado() {
+  error('err-equipo', '');
+  const nombre = $('e-nombre').value.trim(), email = $('e-email').value.trim();
+  if (nombre.length < 3) return error('err-equipo', 'Escriba el nombre del abogado.');
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return error('err-equipo', 'Escriba un correo válido.');
+  const b = $('e-invitar'); b.disabled = true;
+  try {
+    const r = await llamar('diInvitarAbogado', { did: ctxSel, nombre, email });
+    pintarEquipo(r); $('e-nombre').value = ''; $('e-email').value = '';
+    $('e-compartir').innerHTML = htmlCompartir(r.codigo, nombre, 'abogado', '');
+  } catch (e) { error('err-equipo', msgErr(e)); b.disabled = false; }
+}
+async function quitarMiembro(uid, nombre) {
+  if (!confirm('¿Quitar a ' + nombre + ' del equipo? Perderá el acceso de inmediato. Los casos se quedan en el despacho.')) return;
+  try { pintarEquipo(await llamar('diQuitarMiembro', { did: ctxSel, uid })); } catch (e) { alert(msgErr(e)); }
+}
+
+// ===== Vista del cliente =====
+async function cargarCliente() {
+  cargando('cl-lista');
+  let r; try { r = await llamar('diClienteCasos'); } catch (e) { $('cl-lista').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; return; }
+  if (!r.casos.length) { $('cl-lista').innerHTML = '<div class="vacio">Todavía no tiene casos vinculados. Pídale a su abogado el enlace de acceso.</div>'; return; }
+  $('cl-lista').innerHTML = r.casos.map(c => {
+    const wa = waNum(c.telefono) ? '<a class="btn btn-n" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/' + waNum(c.telefono) + '?text=' + encodeURIComponent('Hola, le escribo por el caso "' + c.titulo + '".') + '">💬 Escribir al despacho</a>' : '';
+    if (c.suspendido) return '<div class="tarj"><div class="peq">' + esc(c.despacho) + '</div><h3>' + esc(c.titulo) + '</h3><div class="aviso">El acceso en línea a este caso está pausado por el despacho. Consulte con su abogado.</div>' + wa + '</div>';
+    const dl = [['Expediente', c.numero], ['Tribunal', c.tribunal], ['Fase', c.fase], ['Abogados', c.abogados.join(', ')], ['Clientes', c.clientes.join(', ')]].filter(x => x[1]);
+    return '<div class="tarj"><div class="peq">' + esc(c.despacho) + (c.relacion === 'familiar' ? ' · usted ve este caso como familiar o apoyo' : '') + '</div>' +
+      '<div style="margin-top:6px"><span class="mat">' + esc(c.materia || 'Caso') + '</span>' + (c.estado === 'archivado' ? '<span class="mat arch">Cerrado</span>' : '') + '</div>' +
+      '<h2 style="margin-top:8px">' + esc(c.titulo) + '</h2><dl class="dl">' + dl.map(x => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' +
+      '<h3 style="margin-top:16px">Actualizaciones</h3>' + (c.notas.length ? c.notas.map(n => '<div class="nota vis"><div class="cab">' + fechaCorta(n.fecha) + ' · ' + esc(n.autor) + '</div><div class="tx">' + esc(n.texto) + '</div></div>').join('') : '<p class="peq">Su abogado aún no ha publicado actualizaciones.</p>') +
+      wa + '</div>';
+  }).join('');
+}
+
+// ===== Mi plan =====
+async function pintarPlan() {
+  try { estado = Object.assign(estado, await llamar('diEstado')); } catch (e) { }
+  const st = estado, t = st.titular || {}, p = st.plan || {};
   const ins = $('p-insignia');
   ins.className = 'insig ' + (p.tipo === 'prueba' ? 'prueba' : p.tipo === 'gratis' ? 'gratis' : 'pago');
   ins.textContent = p.nombre || '';
@@ -356,11 +827,8 @@ function pintarPanel(st, nuevo) {
     det = '<div class="dias">' + p.diasRestantes + ' <span style="font-size:18px">' + (p.diasRestantes === 1 ? 'día' : 'días') + ' de prueba</span></div>' +
       '<div class="prog"><i style="width:' + pct + '%"></i></div>' +
       '<div class="peq">Todo incluido hasta el ' + fecha(p.vence) + '. Después pasa al plan Gratis, salvo que elija un plan.</div>';
-  } else if (p.tipo === 'gratis') {
-    det = '<p>Su cuenta está en el plan <b>Gratis</b>: 3 casos activos y 100 MB de documentos. Sus demás casos se conservan para consulta.</p>';
-  } else {
-    det = '<p>Plan <b>' + esc(p.nombre) + '</b> activo hasta el <b>' + fecha(p.vence) + '</b> (' + p.diasRestantes + ' días).</p>';
-  }
+  } else if (p.tipo === 'gratis') det = '<p>Su cuenta está en el plan <b>Gratis</b>: 3 casos activos y 100 MB de documentos. Sus demás casos se conservan para consulta.</p>';
+  else det = '<p>Plan <b>' + esc(p.nombre) + '</b> activo hasta el <b>' + fecha(p.vence) + '</b> (' + p.diasRestantes + ' días).</p>';
   $('p-plan-detalle').innerHTML = det;
   const u = st.uso || {};
   $('p-casos').textContent = (u.casos || 0) + ' / ' + (p.casos == null ? 'ilimitados' : p.casos);
@@ -368,8 +836,57 @@ function pintarPanel(st, nuevo) {
   $('p-mb').textContent = (mb < 1024 ? mb + ' MB' : (mb / 1024).toFixed(1) + ' GB') + ' / ' + (tope >= 1024 ? (tope / 1024) + ' GB' : tope + ' MB');
   pintarPlanes('planes-p', p.tipo); pintarPromos('promos-p');
   $('p-wa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola, soy ' + (t.nombre || '') + ' (INPRE ' + (t.inpre || '') + '). Quiero información para activar un plan de Despacho Iuris.');
-  mostrar('s-panel');
 }
+
+// ===== Invitaciones recibidas =====
+async function abrirInvitacion(codigo) {
+  mostrar('s-invitacion');
+  cargando('i-cuerpo');
+  let iv;
+  try { iv = await llamar('diVerInvitacion', { codigo }); }
+  catch (e) {
+    $('i-tit').textContent = 'Invitación no disponible';
+    $('i-cuerpo').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div><button class="btn btn-n btn-w" onclick="olvidarInv();cargarEstado()">Continuar</button>';
+    return;
+  }
+  const yo = (auth.currentUser && auth.currentUser.email) || '';
+  if (iv.tipo === 'abogado') {
+    $('i-tit').textContent = 'Invitación a un despacho';
+    if (!iv.emailCoincide) {
+      $('i-cuerpo').innerHTML = '<p><b>' + esc(iv.despacho) + '</b> le invita a su equipo, pero la invitación es para <b>' + esc(iv.emailInvitado) + '</b> y usted entró como <b>' + esc(yo) + '</b>.</p>' +
+        '<button class="btn btn-o btn-w" onclick="salir()">Entrar con la otra cuenta de Google</button>' +
+        '<button class="btn btn-l btn-w" style="margin-top:10px" onclick="olvidarInv();cargarEstado()">Ignorar invitación</button>';
+      return;
+    }
+    $('i-cuerpo').innerHTML = '<p><b>' + esc(iv.despacho) + '</b> le invita a unirse a su equipo como <b>abogado</b>. Verá los casos que el director le asigne. Puede seguir teniendo su propio despacho.</p>' +
+      '<label for="ia-nombre">Nombre y apellido</label><input id="ia-nombre" maxlength="80" value="' + esc(iv.nombre) + '">' +
+      '<label for="ia-cedula">Cédula</label><div class="fila"><select id="ia-cedtipo"><option>V</option><option>E</option></select><input id="ia-cedula" inputmode="numeric" maxlength="12"></div>' +
+      '<label for="ia-inpre">N.º de INPREABOGADO</label><input id="ia-inpre" inputmode="numeric" maxlength="9">' +
+      '<label for="ia-tel">Teléfono (WhatsApp)</label><input id="ia-tel" type="tel" maxlength="16" placeholder="0414-1234567">' +
+      '<div id="err-inv" class="err"></div><button class="btn btn-o btn-w" style="margin-top:16px" id="ia-btn" onclick="aceptarInvitacion(\'' + esc(codigo) + '\',\'abogado\')">Aceptar y unirme</button>' +
+      '<button class="btn btn-l btn-w" style="margin-top:10px" onclick="olvidarInv();cargarEstado()">Ahora no</button>';
+  } else {
+    $('i-tit').textContent = 'Acceso a su caso';
+    $('i-cuerpo').innerHTML = '<p><b>' + esc(iv.despacho) + '</b> le da acceso en línea al caso <b>' + esc(iv.caso) + '</b>' + (iv.relacion === 'familiar' ? ' como <b>familiar o apoyo</b> del cliente' : '') + '.</p>' +
+      '<p class="peq">Podrá ver el avance del caso desde su teléfono. Entró como <b>' + esc(yo) + '</b>.</p>' +
+      '<label for="ia-nombre">Su nombre</label><input id="ia-nombre" maxlength="80" value="' + esc(iv.nombre) + '">' +
+      '<label for="ia-tel">Su teléfono <span class="peq">(opcional)</span></label><input id="ia-tel" type="tel" maxlength="16">' +
+      '<div id="err-inv" class="err"></div><button class="btn btn-o btn-w" style="margin-top:16px" id="ia-btn" onclick="aceptarInvitacion(\'' + esc(codigo) + '\',\'cliente\')">Aceptar y ver mi caso</button>';
+  }
+}
+async function aceptarInvitacion(codigo, tipo) {
+  error('err-inv', '');
+  const d = { codigo, nombre: $('ia-nombre').value.trim(), telefono: $('ia-tel').value.trim() };
+  if (tipo === 'abogado') { d.cedulaTipo = $('ia-cedtipo').value; d.cedula = $('ia-cedula').value.trim(); d.inpre = $('ia-inpre').value.trim(); }
+  const b = $('ia-btn'); b.disabled = true; b.textContent = '⏳ Un momento…';
+  try {
+    const r = await llamar('diAceptarInvitacion', d);
+    olvidarInv();
+    try { localStorage.setItem('di_ctx', r.tipo === 'abogado' ? r.did : 'cliente'); } catch (e) { }
+    await cargarEstado();
+  } catch (e) { error('err-inv', msgErr(e)); b.disabled = false; b.textContent = tipo === 'abogado' ? 'Aceptar y unirme' : 'Aceptar y ver mi caso'; }
+}
+
 </script>
 </body>
 </html>
