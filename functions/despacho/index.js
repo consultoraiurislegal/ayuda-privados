@@ -136,7 +136,7 @@ exports.diRegistrar = F.https.onCall(async (data, context) => {
     if (otros.length) { repetido = true; await db.ref('di/alertas').push({ tipo: 'mismo-dispositivo', uid: g.uid, otros, email: g.email, ts: ahora }); }
   }
   await avisarAdmin('🆕 Nuevo registro en Despacho Iuris',
-    nombre + ' · INPRE ' + inpre + ' · ' + ciudad + ', ' + estado + (repetido ? ' ⚠️ mismo teléfono que otra cuenta' : ''));
+    nombre + ' · INPRE ' + inpre + ' · ' + ciudad + ', ' + estado + (repetido ? ' ⚠️ mismo teléfono que otra cuenta' : ''), './despacho-admin.html', 'di-registro-' + g.uid);
   return Object.assign(vistaDespacho(d, ahora), { planes: PLANES, nuevo: true });
 });
 
