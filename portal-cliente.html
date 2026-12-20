@@ -265,6 +265,22 @@ details.acordeon>.acordeon-body{padding:0 14px 14px}
 /* ===================== AGENDA DEL DESPACHO ===================== */
 #btn-tab-agenda{display:none;background:#e8f5e9;color:#1b5e20}
 #btn-tab-miscasos{display:none;background:#e3f2fd;color:#0d47a1}
+/* Abogados del caso y su pago (formulario del administrador) */
+.eqc{background:#f1f8e9;border:1px solid #c5e1a5;border-radius:10px;padding:10px;margin:0 0 12px}
+.eqc h6{margin:0 0 4px;color:#33691e;font-size:.9em}
+.eqc-ayuda{font-size:.78em;color:#558b2f;margin:0 0 8px}
+.eqc-fila{background:#fff;border:1px solid #dcedc8;border-radius:8px;padding:8px;margin:6px 0}
+.eqc-fila>label{display:flex;align-items:center;gap:8px;font-weight:700;color:#1b5e20;cursor:pointer}
+.eqc-fila>label input{width:20px;height:20px}
+.eqc-pago{display:grid;grid-template-columns:1fr 1fr 80px;gap:6px;margin-top:8px}
+.eqc-pago label{font-size:.72em;color:#607d8b;display:block}
+.eqc-pago input,.eqc-pago select{width:100%;box-sizing:border-box;padding:7px;border:1px solid #c5e1a5;border-radius:6px;font:inherit}
+.eqc-pago .eqc-nota{grid-column:1/-1}
+/* Mis casos: pago, notas, documentos y avisos del abogado */
+.mc-pago{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 12px;margin:8px 0;color:#1b5e20}
+.mc-pago b{font-size:1.15em}
+.mc-nota{border-left:3px solid #7986cb;background:#f5f6ff;border-radius:6px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.mc-nota small{display:block;color:#78909c;margin-bottom:3px;white-space:normal}
 #btn-tab-miscasos.active{background:var(--primary);color:#fff}
 .mc-card{background:#fff;border:1px solid #cfd8dc;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .mc-card h5{margin:0 0 6px;color:var(--primary)}
@@ -1044,12 +1060,13 @@ function leerFecha(t) {
                 <label style="font-size:0.85em; font-weight:bold;">Fecha de Recepción del Caso (Contratación):</label>
                 <input type="date" id="adm-fecha-recepcion" class="input-field">
 
-                <label style="font-size:0.85em; font-weight:bold;">Abogado Asignado:</label>
+                <label style="font-size:0.85em; font-weight:bold;">Abogado principal (el que ve el cliente):</label>
                 <select id="adm-abogado" class="input-field">
                     <option value="Dr. Charles Reyes">Dr. Charles Reyes</option>
                     <option value="Dra. Asociada Iuris">Dra. Asociada Iuris</option>
                     <option value="Dr. Equipo Penal">Dr. Equipo Penal</option>
                 </select>
+                <div id="adm-equipo-caso" class="eqc"></div>
 
                 <label style="font-size:0.85em; font-weight:bold;">Nombre del Cliente:</label>
                 <input type="text" id="adm-nombre-cliente" class="input-field" placeholder="Nombre completo">
@@ -1688,6 +1705,7 @@ function agregarOtraFechaDetencion(btn) {
         contenedorExpedientes.innerHTML = "";
         agregarCampoExpediente(); // Agregar un bloque vacío por defecto
         ['adm-ab-nombre', 'adm-ab-tel', 'adm-ab-tg'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
+        eqcCargar('', {});
         alternarRolAdmin();
         renderizarMonitoreoPruebasTab3({}, true, '');
         
@@ -1726,6 +1744,7 @@ function agregarOtraFechaDetencion(btn) {
             // 2. Datos generales y del cliente
             document.getElementById('adm-fecha-recepcion').value = d.fechaRecepcion || "";
             admSetAbogado(d.abogadoAsignado || "Dr. Charles Reyes");
+            eqcCargar(usuarioSel, d);
             document.getElementById('adm-nombre-cliente').value = d.nombreCliente || "";
             document.getElementById('adm-cedula-cliente').value = d.cedulaCliente || "";
             document.getElementById('adm-dir-cliente').value = d.dirCliente || "";
@@ -2098,6 +2117,7 @@ function agregarOtraFechaDetencion(btn) {
             rol: rol,
             fechaRecepcion: document.getElementById('adm-fecha-recepcion').value,
             abogadoAsignado: document.getElementById('adm-abogado').value,
+            abogados: eqcLeerAsignados(),
             nombreCliente: document.getElementById('adm-nombre-cliente').value.trim(),
             cedulaCliente: document.getElementById('adm-cedula-cliente').value.trim(),
             dirCliente: document.getElementById('adm-dir-cliente').value.trim(),
@@ -2112,6 +2132,10 @@ function agregarOtraFechaDetencion(btn) {
         db.ref("portal_independiente/" + usuario).update(payload).then(() =>
             // La condición y el seguimiento del prospecto se guardan aparte: si Firebase los rechazara, el resto de los datos queda guardado igual
             db.ref("portal_independiente/" + usuario).update({ condicion: condPro.condicion, prospecto: condPro.prospecto }).then(() => '', e => (e && e.message) || 'error desconocido')
+        ).then(falloCond =>
+            // Pago a los abogados del caso: lo guarda el servidor, en un lugar que no ve el cliente
+            llamar('guardarPagosCaso', { cliente: usuario, pagos: eqcLeerPagos() }).then(() => falloCond,
+                e => { alert('El expediente se guardó, pero no el pago a los abogados: ' + ((e && e.message) || e)); return falloCond; })
         ).then(falloCond => {
             tribGuardarCatalogo();
             alert(falloCond
@@ -2172,8 +2196,11 @@ function agregarOtraFechaDetencion(btn) {
         document.getElementById('titulo-usuario').innerText = 'Panel de Abogado';
         document.getElementById('subtitulo-rol').innerText = (datos.nombreCliente || usuario);
         ['btn-tab-info', 'btn-tab-computos', 'btn-tab-monitoreo', 'btn-tab-admin', 'btn-tab-moderacion'].forEach(i => document.getElementById(i).style.display = 'none');
-        mostrarBarraAdmin(false);
         window._esAbogado = true; window._miUsuario = usuario; window._miNombre = datos.nombreCliente || usuario;
+        mostrarBarraAdmin(true);   // el buscador muestra solo sus casos
+        try { document.querySelector('#barra-admin-cliente .bac-nuevo').style.display = 'none'; } catch (e) { }
+        try { document.getElementById('buscador-cliente').placeholder = '🔎 Buscar en mis casos (3 letras) o toque 📋 Todos…'; } catch (e) { }
+        setTimeout(() => mcCargar(true), 300);
         document.getElementById('btn-tab-agenda').style.display = 'block';
         document.getElementById('btn-tab-miscasos').style.display = 'block';
         try { pushPanel(usuario, false); } catch (e) { }
@@ -3508,7 +3535,7 @@ function normTxt(s) { return String(s || '').toLowerCase().normalize('NFD').repl
 
 function actualizarTotalClientes() {
     const e = document.getElementById('bus-total');
-    if (e) e.textContent = clientesIndice.length + ' clientes registrados';
+    if (e) e.textContent = clientesIndice.length + (window._esAbogado ? ' caso' + (clientesIndice.length === 1 ? '' : 's') + ' asignado' + (clientesIndice.length === 1 ? '' : 's') : ' clientes registrados');
 }
 
 let busModoLista = false;   // true = lista completa desplegada (botón 📋 Todos)
@@ -3581,6 +3608,7 @@ function seleccionarClienteBuscador(id) {
     inp.value = inp.dataset.elegido = c ? (c.nombre || id) : id;
     document.getElementById('select-cargar-cliente').value = id;
     alternarListaClientes(false);
+    if (window._esAbogado) { mcAbrirCaso(id); return; }
     cargarClienteEnFormulario();
 }
 
@@ -5814,6 +5842,7 @@ function agChange(ev) {
 function agEsMiCaso(c) {
     if (!c) return false;
     const mn = normTxt(window._miNombre || '').trim();
+    if (c.abogados && c.abogados[window._miUsuario]) return true;
     return (!!c.abogadoUsuario && c.abogadoUsuario === window._miUsuario) || (!!mn && normTxt(c.abogadoAsignado || '').trim() === mn);
 }
 function agFiltrarMios(cuentas) {
@@ -5886,6 +5915,12 @@ function mcLeerForm(cont) {
 }
 function mcArr(v) { return agArr(v).filter(Boolean); }
 
+function mcAbrirCaso(id) {
+    const b = document.getElementById('btn-tab-miscasos');
+    if (b) cambiarPestaña({ currentTarget: b }, 'tab-miscasos');
+    const abrir = () => { mcSel = id; mcEdit = null; mcPintar(); marcarClienteActivo((mcCasos[id] || {}).nombreCliente || id); window.scrollTo(0, 0); };
+    if (mcListo) abrir(); else mcCargar().then(abrir);
+}
 async function mcCargar(forzar) {
     const cont = document.getElementById('mc-contenido'); if (!cont) return;
     if (mcListo && !forzar) { mcPintar(); return; }
@@ -5895,6 +5930,8 @@ async function mcCargar(forzar) {
         mcCasos = (r && r.casos) || {};
         mcEquipo = (r && r.equipo) || [{ usuario: window._miUsuario, nombre: window._miNombre }];
         mcListo = true; mcPintar();
+        clientesIndice = Object.keys(mcCasos).map(id => ({ id: id, nombre: mcCasos[id].nombreCliente || id, cedula: mcCasos[id].cedulaCliente || '', rol: '', condicion: mcCasos[id].condicion || 'activo' }));
+        actualizarTotalClientes();
     } catch (e) { cont.innerHTML = '<div class="mc-vacio">⚠️ No se pudieron cargar sus casos: ' + esc((e && e.message) || e) + '</div>'; }
 }
 
@@ -5903,7 +5940,7 @@ function mcPintar() {
     const ids = Object.keys(mcCasos);
     if (mcSel && !mcCasos[mcSel]) mcSel = '';
     if (!mcSel) {
-        if (!ids.length) { cont.innerHTML = '<div class="mc-vacio">Todavía no tiene casos asignados. El despacho los asigna en el campo “Abogado asignado” de cada cliente.</div><button type="button" class="mc-btn" data-mc="recargar">🔄 Actualizar</button>'; return; }
+        if (!ids.length) { cont.innerHTML = '<div class="mc-vacio">Todavía no tiene casos asignados. El despacho se los asigna desde la ficha de cada cliente.</div><button type="button" class="mc-btn" data-mc="recargar">🔄 Actualizar</button>'; return; }
         ids.sort((a, b) => String(mcCasos[a].nombreCliente || a).localeCompare(String(mcCasos[b].nombreCliente || b)));
         cont.innerHTML = '<button type="button" class="mc-btn" data-mc="recargar">🔄 Actualizar</button>' + ids.map(id => {
             const c = mcCasos[id], ex = c.extras || {}, hoy = isoHoy();
@@ -5918,6 +5955,10 @@ function mcPintar() {
     }
     const c = mcCasos[mcSel], ex = c.extras || {};
     let h = '<button type="button" class="mc-btn" data-mc="volver">← Mis casos</button><h4 class="mc-tit">👤 ' + esc(c.nombreCliente || mcSel) + '</h4>';
+    h += mcPagoHtml(c.pago);
+    const ctc = [c.cedulaCliente ? '🪪 ' + esc(c.cedulaCliente) : '', c.telCliente ? '📞 ' + esc(c.telCliente) : '', c.famNombre ? '👪 ' + esc(c.famNombre) + (c.famTel ? ' · ' + esc(c.famTel) : '') : ''].filter(Boolean).join(' · ');
+    if (ctc) h += '<div class="mc-fila">' + ctc + '</div>';
+    if ((c.equipo || []).length > 1) h += '<div class="mc-fila">👥 Equipo del caso: ' + c.equipo.map(esc).join(', ') + '</div>';
     h += '<h5 class="mc-tit">📁 Datos y estatus del expediente</h5>';
     const exps = mcArr(c.expedientes);
     if (!exps.length) h += '<div class="mc-vacio">Este cliente no tiene expedientes cargados.</div>';
@@ -5933,6 +5974,7 @@ function mcPintar() {
     });
     h += mcSeccionHtml('audiencias', '⚖️ Audiencias', 'Agregar audiencia', MC_AUD, ex.audiencias);
     h += mcSeccionHtml('actividades', '🛠️ Actividades del expediente', 'Agregar actividad', MC_ACT, ex.actividades);
+    h += mcNotasHtml(c.notas) + mcDocsHtml(ex.documentos) + mcAvisoHtml();
     cont.innerHTML = h;
 }
 
@@ -5974,6 +6016,67 @@ function mcFormItemHtml(sec, campos, a) {
         '<div class="mc-acc"><button type="button" class="ok" data-mc="guardar-item">💾 Guardar</button><button type="button" data-mc="cancelar">Cancelar</button></div></div>';
 }
 
+function mcMonto(n, m) { return (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ' + (m || 'USD'); }
+// Solo lo que el despacho le paga a ESTE abogado (nunca los honorarios del cliente)
+function mcPagoHtml(p) {
+    if (!p || !(p.acordado || p.pagado)) return '<div class="mc-pago">💵 Su pago por este caso: <i>el despacho aún no lo ha indicado.</i></div>';
+    const pend = Math.max(0, (+p.acordado || 0) - (+p.pagado || 0));
+    return '<div class="mc-pago">💵 Su pago por este caso: <b>' + mcMonto(p.acordado, p.moneda) + '</b><br>✅ Recibido: ' + mcMonto(p.pagado, p.moneda) + ' · ⏳ Pendiente: ' + mcMonto(pend, p.moneda) +
+        (p.nota ? '<br><small>' + esc(p.nota) + '</small>' : '') + '</div>';
+}
+function mcNotasHtml(notas) {
+    let h = '<h5 class="mc-tit">📝 Notas de seguimiento</h5><article class="mc-card mc-form"><label>Nueva nota (la ve el cliente en su seguimiento)</label><textarea id="mc-nota-txt" placeholder="Ej: Se consignó escrito de promoción de pruebas."></textarea>' +
+        '<div class="mc-acc"><button type="button" class="ok" data-mc="nota">💾 Guardar nota</button></div></article>';
+    const l = notas || [];
+    if (!l.length) h += '<div class="mc-vacio">Todavía no hay notas.</div>';
+    l.slice(0, 15).forEach(n => {
+        const partes = String(n.texto || '').split('\n'), url = partes.length > 1 && /^https:\/\//.test(partes[partes.length - 1]) ? partes.pop() : '';
+        h += '<div class="mc-nota"><small>📅 ' + esc(n.fecha || '') + ' · 👤 ' + esc(n.abogado || 'Despacho') + '</small>' + esc(partes.join('\n')) + (url ? ' ' + btnArchivo(url, '📎 Archivo') : '') + '</div>';
+    });
+    if (l.length > 15) h += '<div class="mc-vacio">Mostrando las 15 más recientes de ' + l.length + '.</div>';
+    return h;
+}
+function mcDocsHtml(docs) {
+    const l = mcArr(docs).slice().sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+    let h = '<h5 class="mc-tit">📄 Documentos del expediente</h5>';
+    l.forEach(d => { h += '<div class="mc-nota"><small>' + esc(d.tipo || 'Documento') + (d.fecha ? ' · 📅 ' + esc(fmtFechaPr(d.fecha)) : '') + (d.subidoPor ? ' · 👤 ' + esc(d.subidoPor) : '') + '</small><b>' + esc(d.titulo || 'Documento') + '</b> ' + btnArchivo(d.url, '📎 Abrir') + '</div>'; });
+    if (!l.length) h += '<div class="mc-vacio">No hay documentos.</div>';
+    h += '<article class="mc-card mc-form"><label>Subir documento (PDF o imagen)</label><input type="file" id="mc-doc-file" accept="application/pdf,image/*,.doc,.docx">' +
+        '<label>Título</label><input type="text" id="mc-doc-tit" placeholder="Ej: Acta de audiencia preliminar">' +
+        '<label>Tipo</label><select id="mc-doc-tipo">' + ['Acta', 'Auto', 'Sentencia', 'Escrito', 'Informe', 'Otro'].map(t => '<option>' + t + '</option>').join('') + '</select>' +
+        '<label>Fecha del documento</label><input type="date" id="mc-doc-fecha" value="' + isoHoy() + '">' +
+        '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="mc-doc-vis" checked style="width:auto"> El cliente puede verlo</label>' +
+        '<div class="mc-acc"><button type="button" class="ok" data-mc="doc">⬆️ Subir documento</button></div></article>';
+    return h;
+}
+function mcAvisoHtml() {
+    return '<h5 class="mc-tit">🔔 Enviar aviso al cliente</h5><article class="mc-card mc-form"><label>Título</label><input type="text" id="mc-av-tit" maxlength="60" placeholder="Ej: Audiencia confirmada">' +
+        '<label>Mensaje</label><textarea id="mc-av-txt" maxlength="180" placeholder="Le llega al teléfono y queda en su bandeja de avisos."></textarea>' +
+        '<div class="mc-acc"><button type="button" class="ok" data-mc="aviso">📣 Enviar aviso</button></div></article>';
+}
+async function mcSubirDoc(b) {
+    const f = document.getElementById('mc-doc-file').files[0], tit = document.getElementById('mc-doc-tit').value.trim();
+    if (!f) { alert('Elija el archivo.'); return; }
+    if (!tit) { alert('Escriba el título del documento.'); return; }
+    const txt0 = b.textContent; b.disabled = true;
+    try {
+        const r = await subirArchivoStorage(f, nombreSeguroArchivo(mcSel), pc => { b.textContent = '⏳ Subiendo… ' + pc + '%'; });
+        b.textContent = txt0; b.disabled = false;
+        await mcEnviar({ op: 'documento', doc: { titulo: tit, tipo: document.getElementById('mc-doc-tipo').value, fecha: document.getElementById('mc-doc-fecha').value, url: r.url, visible: document.getElementById('mc-doc-vis').checked } }, b);
+    } catch (e) { alert('No se pudo subir: ' + ((e && e.message) || e)); b.textContent = txt0; b.disabled = false; }
+}
+async function mcEnviarAviso(b) {
+    const tit = document.getElementById('mc-av-tit').value.trim(), txt = document.getElementById('mc-av-txt').value.trim();
+    if (!txt) { alert('Escriba el mensaje.'); return; }
+    if (!confirm('¿Enviar este aviso a ' + ((mcCasos[mcSel] || {}).nombreCliente || 'el cliente') + '?')) return;
+    b.disabled = true;
+    try {
+        const r = await llamar('avisoAbogado', { cliente: mcSel, titulo: tit, texto: txt });
+        avisoRapido(r && r.enviados ? '✅ Aviso enviado al teléfono del cliente' : '✅ Aviso guardado en la bandeja del cliente (no tiene avisos activados en su teléfono)');
+        document.getElementById('mc-av-tit').value = ''; document.getElementById('mc-av-txt').value = '';
+    } catch (e) { alert('No se pudo enviar: ' + ((e && e.message) || e)); }
+    b.disabled = false;
+}
 async function mcEnviar(datos, boton) {
     if (boton) boton.disabled = true;
     try {
@@ -5989,8 +6092,14 @@ function mcClick(ev) {
     const b = ev.target.closest('button[data-mc]'); if (!b) return;
     const a = b.dataset.mc, caso = mcCasos[mcSel] || {}, ex = caso.extras || {};
     if (a === 'recargar') { mcCargar(true); return; }
+    if (a === 'nota') {
+        const t = document.getElementById('mc-nota-txt').value.trim(); if (!t) { alert('Escriba la nota.'); return; }
+        mcEnviar({ op: 'nota', texto: t }, b); return;
+    }
+    if (a === 'doc') { mcSubirDoc(b); return; }
+    if (a === 'aviso') { mcEnviarAviso(b); return; }
     if (a === 'abrir') { mcSel = b.dataset.id; mcEdit = null; mcPintar(); window.scrollTo(0, 0); return; }
-    if (a === 'volver') { mcSel = ''; mcEdit = null; mcPintar(); return; }
+    if (a === 'volver') { mcSel = ''; mcEdit = null; mcPintar(); marcarClienteActivo(''); return; }
     if (a === 'cancelar') { mcEdit = null; mcPintar(); return; }
     if (a === 'nuevo') { mcEdit = { s: b.dataset.s, id: '' }; mcPintar(); return; }
     if (a === 'editar') { mcEdit = { s: b.dataset.s, id: b.dataset.iid }; mcPintar(); return; }
@@ -6021,6 +6130,57 @@ function mcClick(ev) {
 }
 (function () { const t = document.getElementById('tab-miscasos'); if (t) t.addEventListener('click', mcClick); })();
 
+/* ---------- Admin: abogados que trabajan el caso (uno o varios) y lo que se le paga a cada uno ---------- */
+let eqcAbogados = [], eqcAsig = {}, eqcPagos = {}, eqcCliente = '';
+async function eqcCargar(cliente, d) {
+    eqcCliente = cliente || ''; eqcPagos = {};
+    eqcAsig = Object.assign({}, (d && d.abogados) || {});
+    // Casos viejos: el "Abogado principal" del portal queda marcado
+    if (d && !d.abogados && d.abogadoAsignado) eqcAbogados.forEach(a => { if (normTxt(a.nombre) === normTxt(d.abogadoAsignado)) eqcAsig[a.usuario] = a.nombre; });
+    eqcPintar();
+    if (!cliente) return;
+    try { const r = await llamar('pagosCaso', { cliente: cliente }); if (eqcCliente === cliente) { eqcPagos = (r && r.pagos) || {}; eqcPintar(); } }
+    catch (e) { console.warn('pagos del caso', e); }
+}
+function eqcPintar() {
+    const box = document.getElementById('adm-equipo-caso'); if (!box) return;
+    const vistos = {}, filas = eqcAbogados.slice();
+    Object.keys(eqcAsig).forEach(u => { if (!filas.some(a => a.usuario === u)) filas.push({ usuario: u, nombre: eqcAsig[u] + ' (cuenta no encontrada)' }); });
+    let h = '<h6>👥 Abogados que trabajan este caso</h6><p class="eqc-ayuda">Marque uno o varios. Cada uno verá este caso en su portal y solo su propio pago; nunca lo que se le cobra al cliente.</p>';
+    if (!filas.length) h += '<p class="eqc-ayuda">Todavía no hay abogados con cuenta. Créelos en <b>Credenciales de Acceso → Rol: Abogado</b>.</p>';
+    filas.forEach(a => {
+        if (vistos[a.usuario]) return; vistos[a.usuario] = 1;
+        const on = !!eqcAsig[a.usuario], p = eqcPagos[a.usuario] || {};
+        h += '<div class="eqc-fila" data-u="' + esc(a.usuario) + '" data-n="' + esc(a.nombre) + '"><label><input type="checkbox" class="eqc-on"' + (on ? ' checked' : '') + '> 🧑‍⚖️ ' + esc(a.nombre) + '</label>' +
+            '<div class="eqc-pago"' + (on ? '' : ' hidden') + '>' +
+            '<div><label>Pago acordado al abogado</label><input type="number" min="0" step="0.01" class="eqc-acordado" value="' + (p.acordado || '') + '" placeholder="0"></div>' +
+            '<div><label>Ya pagado</label><input type="number" min="0" step="0.01" class="eqc-pagado" value="' + (p.pagado || '') + '" placeholder="0"></div>' +
+            '<div><label>Moneda</label><select class="eqc-moneda">' + ['USD', 'COP', 'Bs'].map(m => '<option' + ((p.moneda || 'USD') === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
+            '<div class="eqc-nota"><label>Nota para el abogado (opcional)</label><input type="text" class="eqc-nota-in" maxlength="200" value="' + esc(p.nota || '') + '" placeholder="Ej: se paga al cerrar la audiencia preliminar"></div>' +
+            '</div></div>';
+    });
+    box.innerHTML = h;
+}
+document.addEventListener('change', e => {
+    if (!e.target.classList.contains('eqc-on')) return;
+    const f = e.target.closest('.eqc-fila'), u = f.dataset.u;
+    if (e.target.checked) eqcAsig[u] = f.dataset.n.replace(/ \(cuenta no encontrada\)$/, ''); else delete eqcAsig[u];
+    f.querySelector('.eqc-pago').hidden = !e.target.checked;
+});
+function eqcLeerAsignados() {
+    const o = {};
+    document.querySelectorAll('#adm-equipo-caso .eqc-fila').forEach(f => { if (f.querySelector('.eqc-on').checked) o[f.dataset.u] = f.dataset.n.replace(/ \(cuenta no encontrada\)$/, ''); });
+    return Object.keys(o).length ? o : null;
+}
+function eqcLeerPagos() {
+    const o = {};
+    document.querySelectorAll('#adm-equipo-caso .eqc-fila').forEach(f => {
+        if (!f.querySelector('.eqc-on').checked) return;
+        o[f.dataset.u] = { acordado: f.querySelector('.eqc-acordado').value, pagado: f.querySelector('.eqc-pagado').value, moneda: f.querySelector('.eqc-moneda').value, nota: f.querySelector('.eqc-nota-in').value.trim() };
+    });
+    return o;
+}
+
 /* ---------- Admin: el "Abogado asignado" sale del equipo (cuentas con rol Abogado) ---------- */
 function admSetAbogado(nombre) {
     const sel = document.getElementById('adm-abogado'); if (!sel) return;
@@ -6031,6 +6191,9 @@ function admPoblarAbogados() {
     const sel = document.getElementById('adm-abogado'); if (!sel) return;
     db.ref('portal_independiente').orderByChild('rol').equalTo('abogado').once('value').then(s => {
         const v = s.val() || {};
+        eqcAbogados = Object.keys(v).filter(k => v[k] && v[k].condicion !== 'archivado').map(k => ({ usuario: k, nombre: (v[k].nombreCliente || k) }))
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+        eqcPintar();
         Object.keys(v).forEach(k => {
             const n = (v[k] && v[k].nombreCliente) || ''; if (!n) return;
             if (![...sel.options].some(o => o.value === n)) { const o = document.createElement('option'); o.value = n; o.textContent = n + ' (abogado del portal)'; sel.appendChild(o); }
