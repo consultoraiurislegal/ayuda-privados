@@ -152,7 +152,8 @@ textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;fon
     <div class="marca">Despacho Iuris</div>
     <h1>Sus casos en orden, en su teléfono.</h1>
     <p>Expedientes, audiencias, lapsos, cómputos y clientes en un solo lugar. Hecho por abogados venezolanos para abogados venezolanos.</p>
-    <button class="btn btn-g" id="btn-google" onclick="entrarGoogle()">
+    <div id="g-btn" style="display:flex;justify-content:center;min-height:48px;margin:4px 0"></div>
+    <button class="btn btn-g" id="btn-google" style="display:none" onclick="entrarGoogle()">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
       Entrar con Google
     </button>
@@ -374,9 +375,7 @@ textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;fon
 // ===== Configuración =====
 const firebaseConfig = {
   apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
-  // El inicio de sesión con Google se hace en el MISMO sitio (consultoraiuris.web.app/__/auth/…):
-  // así funciona también con la app instalada, donde Chrome bloquea la sesión hecha en otro dominio.
-  authDomain: /\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? location.hostname : "privadosayuda-f01f1.firebaseapp.com",
+  authDomain: "privadosayuda-f01f1.firebaseapp.com",
   databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
   projectId: "privadosayuda-f01f1",
   storageBucket: "privadosayuda-f01f1.firebasestorage.app",
@@ -452,8 +451,6 @@ async function entrarGoogle() {
   prov.setCustomParameters({ prompt: 'select_account' });
   const b = $('btn-google'); b.disabled = true;
   try {
-    // Ventana emergente también con la app instalada: la redirección pierde los datos al volver
-    // (Android abre Google en una pestaña aparte). La redirección queda solo si el navegador bloquea la ventana.
     await auth.signInWithPopup(prov);
   } catch (e) {
     if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
@@ -464,7 +461,31 @@ async function entrarGoogle() {
 }
 auth.getRedirectResult().catch(e => { error('err-entrada', mensajeAuth(e)); });
 
-async function salir() { try { await auth.signOut(); } catch (e) { } mostrar('s-bienvenida'); }
+async function salir() { try { await auth.signOut(); } catch (e) { } try { google.accounts.id.disableAutoSelect(); } catch (e) { } mostrar('s-bienvenida'); }
+
+// ===== Botón oficial "Acceder con Google" (Google Identity Services) =====
+// Abre la lista de cuentas ENCIMA de la app, sin salir a otra página: funciona igual con la app instalada,
+// donde la redirección y la ventana emergente terminan abiertas en otra app (p. ej., el Portal instalado).
+const GOOGLE_CLIENT_ID = '137166482903-jgvtlml0bb9g4jkq99iuqj60s2dpal54.apps.googleusercontent.com';
+let gisListo = false;
+function respaldoGoogle() { if (!gisListo) { $('g-btn').style.display = 'none'; $('btn-google').style.display = ''; } }
+function iniciarGIS() {
+  try {
+    if (!window.google || !google.accounts || !google.accounts.id) return respaldoGoogle();
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID, callback: credencialGoogle, auto_select: false, cancel_on_tap_outside: true,
+      use_fedcm_for_prompt: true, use_fedcm_for_button: true, itp_support: true, context: 'signin', ux_mode: 'popup'
+    });
+    google.accounts.id.renderButton($('g-btn'), { type: 'standard', theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es', logo_alignment: 'left', width: Math.min(320, Math.max(220, window.innerWidth - 60)) });
+    gisListo = true;
+  } catch (e) { console.warn('GIS', e); respaldoGoogle(); }
+}
+async function credencialGoogle(r) {
+  error('err-entrada', '');
+  try { await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)); }
+  catch (e) { error('err-entrada', mensajeAuth(e)); }
+}
+setTimeout(respaldoGoogle, 8000);   // si el botón de Google no cargó, queda el botón de siempre
 
 // ===== Estado de la sesión =====
 let estado = null, ctxSel = null, casosData = null, filtro = 'activo', casoAbierto = null, formCaso = null;
@@ -1045,5 +1066,6 @@ async function instalarApp() {
   document.querySelectorAll('.instalar-app').forEach(b => b.style.display = 'none');
 }
 </script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
 </body>
 </html>
