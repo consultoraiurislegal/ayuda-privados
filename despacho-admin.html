@@ -95,7 +95,7 @@ async function cargar() {
   try { datos = await llamar('diAdminPagos', { estado: vista === 'datos' ? 'pendiente' : vista }); }
   catch (e) { $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
   const t = datos.config.tasa;
-  $('resumen').textContent = 'Tasa BCV: ' + (t ? 'Bs ' + fmtBs(t.valor) + ' (' + fechaD(t.fecha) + (t.fecha === datos.hoy ? ', hoy' : ' — actualícela') + ')' : 'sin cargar') + ' · Fundadores: ' + datos.fundadores + ' de ' + datos.maxFundadores;
+  $('resumen').textContent = 'Tasa BCV: ' + (t ? 'Bs ' + fmtBs(t.valor) + ' (' + fechaD(t.fecha) + (t.fecha === datos.hoy ? ', hoy' : ' — actualícela') + ')' : 'sin cargar') + (datos.config.tasaCop ? ' · TRM: ' + fmtBs(datos.config.tasaCop.valor) : '') + ' · Fundadores: ' + datos.fundadores + ' de ' + datos.maxFundadores;
   if (vista === 'datos') return pintarDatos();
   const l = datos.pagos;
   if (!l.length) { $('contenido').innerHTML = '<div class="vacio">' + (vista === 'pendiente' ? 'No hay pagos por confirmar. 🎉' : 'Nada por aquí todavía.') + '</div>'; return; }
@@ -160,7 +160,7 @@ function pintarDatos() {
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'binance\',this)">Guardar Binance</button></div><div id="m-binance"></div></div>' +
     '<div class="tarj"><h2>🇨🇴 Bre-B (Colombia, pesos)</h2><label>Llave Bre-B</label><input id="bb-llave" value="' + esc(bb.llave || '') + '"><label>Titular</label><input id="bb-titular" value="' + esc(bb.titular || '') + '">' +
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'breb\',this)">Guardar Bre-B</button></div><div id="m-breb"></div>' +
-    '<label for="d-cop">Pesos colombianos por dólar' + (c.tasaCop ? ' (actual: ' + fmtCop(c.tasaCop.valor) + ', ' + fechaD(c.tasaCop.fecha) + ')' : '') + '</label><input id="d-cop" inputmode="numeric" placeholder="Ej.: 4100" value="' + (c.tasaCop ? c.tasaCop.valor : '') + '">' +
+    '<label for="d-cop">Pesos colombianos por dólar' + (c.tasaCop ? ' (actual: ' + fmtBs(c.tasaCop.valor) + ', ' + fechaD(c.tasaCop.fecha) + ')' : '') + '</label><input id="d-cop" inputmode="decimal" placeholder="Ej.: 3445,69" value="' + (c.tasaCop ? String(c.tasaCop.valor).replace('.', ',') : '') + '">' +
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasaCop\',this)">Guardar tasa en pesos</button></div><div id="m-tasaCop"></div></div>';
 }
 async function buscarTasas(b) {

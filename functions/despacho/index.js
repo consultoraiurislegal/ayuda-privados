@@ -1524,7 +1524,7 @@ exports.diAdminConfig = F.https.onCall(async (data, context) => {
     up['di/config/pago/breb'] = { llave, titular };
   }
   if (data.tasaCop != null) {
-    const v = Math.round(parseFloat(String(data.tasaCop).replace(/\./g, '').replace(',', '.')) || 0);
+    const v = redondear(parseFloat(String(data.tasaCop).replace(/\./g, '').replace(',', '.')) || 0);
     if (!(v >= 100 && v < 1e6)) throw err('invalid-argument', 'Escriba cuántos pesos colombianos vale un dólar. Ejemplo: 4100');
     up['di/config/pago/tasaCop'] = { valor: v, fecha: fechaHoyVE(), ts: Date.now(), fuente: 'Manual' };
   }
@@ -1570,7 +1570,7 @@ async function tasaTRM() {
   try {
     const l = JSON.parse(await traer('https://www.datos.gov.co/resource/32sa-8pi3.json?$limit=1&$order=vigenciadesde%20DESC'));
     const v = l && l[0] && parseFloat(l[0].valor);
-    if (v > 0) return { valor: Math.round(v), fuente: 'Superfinanciera (datos.gov.co)' };
+    if (v > 0) return { valor: redondear(v), fuente: 'Superfinanciera (datos.gov.co)' };
   } catch (e) { console.warn('TRM', e.message); }
   return null;
 }

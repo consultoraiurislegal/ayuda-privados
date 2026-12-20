@@ -938,7 +938,7 @@ function pintarPago() {
   if (met === 'binance') datos = d.binance ? filaDato('Binance ID (Pay)', d.binance.uid) + (d.binance.nombre ? '<div><span class="peq">Usuario</span><b>' + esc(d.binance.nombre) + '</b></div>' : '') : '';
   const cop = copDe(pr.usd);
   if (met === 'breb') datos = d.breb ? filaDato('Llave Bre-B', d.breb.llave) + '<div><span class="peq">Titular</span><b>' + esc(d.breb.titular) + '</b></div>' : '';
-  const montoTxt = met === 'breb' ? '<div class="monto">' + (cop ? 'COP ' + fmtCop(cop) : '$' + pr.usd) + '</div><div class="peq">' + (cop ? '$' + pr.usd + ' a ' + fmtCop(d.tasaCop.valor) + ' pesos por dólar. ' : 'En pesos colombianos. ') + 'Envíe desde su banco o billetera en Colombia a la llave Bre-B de abajo.</div>'
+  const montoTxt = met === 'breb' ? '<div class="monto">' + (cop ? 'COP ' + fmtCop(cop) : '$' + pr.usd) + '</div><div class="peq">' + (cop ? '$' + pr.usd + ' a ' + d.tasaCop.valor.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + ' pesos por dólar. ' : 'En pesos colombianos. ') + 'Envíe desde su banco o billetera en Colombia a la llave Bre-B de abajo.</div>'
     : met === 'zelle' ? '<div class="monto">$' + pr.usd + '</div><div class="peq">Envíe por Zelle a los datos de abajo.</div>'
     : met === 'binance' ? '<div class="monto">' + pr.usd + ' USDT</div><div class="peq">Envíe por Binance Pay al ID de abajo.</div>'
     : '<div class="monto">' + (bs ? 'Bs ' + fmtBs(bs) : '$' + pr.usd) + '</div><div class="peq">' + (bs ? '$' + pr.usd + ' a la tasa BCV del ' + fecha(Date.parse(d.tasa.fecha + 'T12:00:00')) + ' (Bs ' + fmtBs(tasa) + ')' + (d.tasaDeHoy ? '' : '. Si la tasa de hoy es otra, pague con la tasa BCV de hoy.') : 'En bolívares a la tasa BCV del día de su pago.') + '</div>';
