@@ -236,6 +236,13 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
     '#di-ayuda .c{background:#fff;width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;color:#1d2433}' +
     '#di-ayuda h3{margin:0 0 4px;font-size:19px}#di-ayuda .sub{color:#666;font-size:14px;margin:0 0 12px}#di-ayuda ol,#di-ayuda ul{padding-left:20px;margin:6px 0 12px}#di-ayuda li{margin:6px 0;font-size:15px;line-height:1.45}' +
     '#di-ayuda .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px}#di-ayuda .tabs button{flex:none;border:1px solid #ddd;background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:600}#di-ayuda .tabs button.on{background:#1a237e;color:#fff;border-color:#1a237e}' +
+    '#di-ayuda .modo{display:flex;background:#eef0f7;border-radius:12px;padding:4px;margin:0 0 14px}#di-ayuda .modo button{flex:1;border:0;background:none;border-radius:9px;padding:10px 6px;font-weight:700;font-size:14px;color:#445}#di-ayuda .modo button.on{background:#fff;color:#1a237e;box-shadow:0 1px 4px rgba(0,0,0,.12)}' +
+    '#di-ayuda .gu{border:1px solid #e3e6ef;border-radius:12px;margin:0 0 8px;overflow:hidden}#di-ayuda .gu>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;font-weight:700;font-size:15px}#di-ayuda .gu>summary::-webkit-details-marker{display:none}' +
+    '#di-ayuda .gu .ic{font-size:22px;flex:none}#di-ayuda .gu .tx{flex:1}#di-ayuda .gu .tx small{display:block;font-weight:400;color:#667;font-size:13px;margin-top:2px}#di-ayuda .gu .vb{flex:none;background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:700;border-radius:20px;padding:3px 8px}' +
+    '#di-ayuda .gu[open]>summary{background:#f6f7fb;border-bottom:1px solid #e3e6ef}#di-ayuda .gu .cu{padding:4px 14px 14px}#di-ayuda .gu .ver{width:100%;border:0;border-radius:10px;padding:12px;margin:10px 0 4px;background:#2e7d32;color:#fff;font-weight:700;font-size:15px}' +
+    '#di-ayuda .tip{background:#fff8e1;border-left:4px solid #d9b877;border-radius:8px;padding:9px 11px;font-size:14px;line-height:1.4;margin:8px 0 0}#di-ayuda .grp{font-size:12px;font-weight:800;letter-spacing:.5px;color:#8a8fa3;text-transform:uppercase;margin:14px 2px 8px}' +
+    '#di-video{position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;font-family:system-ui,sans-serif}#di-video video{max-width:100%;max-height:calc(100vh - 110px);border-radius:12px;background:#000}' +
+    '#di-video .t{color:#fff;font-weight:700;margin:0 0 10px;text-align:center;font-size:15px}#di-video .x{margin-top:12px;border:0;border-radius:10px;padding:12px 22px;font-weight:700;font-size:15px;background:#fff;color:#1a237e}' +
     '#di-ayuda .pie{display:flex;gap:8px;margin-top:8px}#di-ayuda .pie button{flex:1;border:0;border-radius:10px;padding:12px;font-weight:700;font-size:15px}#di-ayuda .ok{background:#1a237e;color:#fff}#di-ayuda .rec{background:#fff4d6;color:#7a5a1c}' +
     '</style>');
 
@@ -330,7 +337,7 @@ function diExpPreparar(card, abierto) {
 const DI_MANUAL = {
     'tab-admin': ['🛠️ Admin: crear y editar casos', 'Aquí carga todo lo del caso. Cada sección se abre tocando su título.', [
         'Para un caso nuevo toque <b>➕ Nuevo</b> arriba. Para editar uno, búsquelo con <b>🔎</b> o toque <b>📋 Todos</b>.',
-        '<b>1. Credenciales</b>: el usuario o cédula identifica el caso (no se puede repetir).',
+        '<b>1. Identificación del caso</b>: un código único del caso, por ejemplo la cédula del cliente (no se puede repetir).',
         '<b>2. Datos del cliente</b>: condición (activo, prospecto o archivado), abogado responsable, nombre, cédula, teléfono.',
         '<b>3. Apoyo familiar</b>: el familiar de contacto.',
         '<b>4. Expedientes</b>: toque <b>➕ Agregar otro expediente</b>, elija la materia y llene los datos. Toque la barra azul de cada expediente para abrirlo o cerrarlo.',
@@ -339,6 +346,8 @@ const DI_MANUAL = {
         '<b>🏷️ Membrete</b> (arriba): su logo y datos salen en todos los PDF.']],
     'tab-info': ['📁 Información', 'Es el resumen del caso, tal como lo ve el cliente.', [
         'Muestra los datos del cliente, sus expedientes, la etapa del caso y la próxima audiencia.',
+        'En <b>📅 Todas las audiencias</b> toque <b>➕ Agregar audiencia</b> para cargar una audiencia con fecha, hora y aviso.',
+        'En <b>🛠️ Actividades pendientes</b> toque <b>➕ Agregar actividad pendiente</b> para tareas como retirar copias o visitar al cliente. Todo eso pasa solo a la Agenda.',
         'Toque <b>🖨️ Generar PDF</b> para descargar un informe con su membrete y elegir qué incluir.']],
     'tab-computos': ['⚖️ Cómputos', 'Cálculos penales automáticos.', [
         'Con las fechas de detención y la condena cargadas en Admin, calcula pena cumplida, redenciones y fechas de beneficios.',
@@ -351,7 +360,9 @@ const DI_MANUAL = {
         'Aquí ve los avisos enviados y recibidos.',
         'Active las notificaciones para recibir recordatorios de audiencias y vencimientos.']],
     'tab-agenda': ['🗓️ Agenda', 'Audiencias, citas y vencimientos de todos sus casos.', [
-        'Se llena sola con las fechas cargadas en los expedientes.',
+        'Se llena sola con las audiencias, actividades y plazos que cargue en cada caso (pestaña Información).',
+        'Use las flechas ◀ ▶ o el calendario para ver otro día; <b>Hoy</b> lo regresa al día actual.',
+        'Cuando termine una actividad toque <b>✔ Cumplida</b>. Si no tiene fecha o se venció, sigue apareciendo como <b>arrastrada</b> hasta cumplirla.',
         'Puede asignar cada actividad a un abogado del equipo; le llega un recordatorio el día antes y una hora antes.']],
     'tab-miscasos': ['📂 Mis casos', 'Los casos que el director le asignó.', [
         'Toque un caso para ver sus datos, agregar notas o documentos y enviar avisos al cliente.']]
@@ -364,7 +375,7 @@ const DI_TOUR = {
         ['#btn-tab-info', 'Información', 'El resumen del caso, tal como lo ve el cliente. Desde aquí saca el PDF.'],
         ['#btn-tab-monitoreo', 'Seguimiento', 'Aquí escribe las notas del avance del caso. El cliente las ve en su teléfono.'],
         ['#btn-tab-agenda', 'Agenda', 'Todas las audiencias y vencimientos en un solo lugar, con recordatorios.'],
-        ['#di-barra .di-acc button:last-child', '¿Dudas?', 'Toque <b>❓ Ayuda</b> en cualquier momento: le explica la pestaña donde esté.']
+        ['#di-barra .di-acc button:last-child', '¿Dudas?', 'Toque <b>❓ Ayuda</b> en cualquier momento: tiene guías paso a paso con <b>videos de ejemplo</b> (registrar un caso, agendar audiencias, etc.).']
     ],
     abogado: [
         ['#di-barra', '¡Bienvenido!', 'Está trabajando en el despacho que lo invitó.'],
@@ -407,18 +418,131 @@ function diTourPaso() {
     }, 250);
 }
 function diTourFin() { ['di-tour-hueco', 'di-tour-globo'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); }); }
-function diAyudaAbrir(tabId) {
+// Guías paso a paso (con video de ejemplo; los datos de los videos son ficticios)
+const DI_GUIAS = [
+    { r: 'director', g: 'Casos', ic: '📁', t: 'Registrar un caso nuevo', d: 'Crear la ficha de un cliente', v: 'caso-nuevo', p: [
+        'Arriba, junto al buscador, toque <b>➕ Nuevo</b>. Se abre la pestaña <b>🛠️ Admin</b> vacía.',
+        'En <b>1. Identificación del caso</b> escriba un código único. Recomendado: la cédula del cliente (ej. V-18765432).',
+        'En <b>2. Datos del cliente</b> elija la condición (Activo), el abogado responsable y escriba nombre, cédula y teléfono.',
+        'En <b>3. Apoyo familiar</b> (opcional) anote al familiar de contacto y su teléfono.',
+        'Baje hasta el final y toque <b>💾 GUARDAR</b>. Sin ese paso no se guarda nada.'],
+      tip: 'Para buscarlo después, escriba 3 letras de su nombre en 🔎 o toque 📋 Todos.' },
+    { r: 'director', g: 'Casos', ic: '⚖️', t: 'Agregar un expediente', d: 'Penal, civil, laboral, familia, registral…', v: 'expediente', p: [
+        'Busque al cliente con <b>🔎</b> (3 letras) y tóquelo.',
+        'Vaya a <b>🛠️ Admin</b> y baje a <b>4. Información Judicial y Expedientes</b>.',
+        'Toque <b>➕ Agregar otro expediente</b>. Aparece una tarjeta nueva abierta.',
+        'Elija la <b>materia</b> y llene número de expediente, tribunal, circuito y los demás datos que pida.',
+        'Toque la <b>barra azul</b> de cada expediente para cerrarlo o abrirlo.',
+        'Toque <b>💾 GUARDAR</b> al final.'],
+      tip: 'Un mismo cliente puede tener varios expedientes de distintas materias.' },
+    { r: 'director', g: 'Agenda', ic: '📅', t: 'Agendar una audiencia', d: 'Con recordatorio al teléfono', v: 'audiencia', p: [
+        'Busque al cliente y tóquelo.',
+        'En <b>📁 Información</b> abra <b>📅 Todas las audiencias</b>.',
+        'Toque <b>➕ Agregar audiencia</b>.',
+        'Elija el <b>tipo</b>, la <b>fecha</b> y la <b>hora</b>.',
+        'En <b>Avisar</b> elija cuándo quiere el recordatorio (ej. 1 día y 1 hora antes). Escriba el lugar y elija el abogado responsable.',
+        'Toque <b>💾 Guardar</b>. La audiencia aparece en la <b>🗓️ Agenda</b> de ese día.'],
+      tip: 'Para recibir los avisos, active las notificaciones cuando el teléfono lo pida.' },
+    { r: 'director', g: 'Agenda', ic: '🛠️', t: 'Agregar una actividad a la agenda', d: 'Retirar copias, consignar, visitar…', v: 'actividad', p: [
+        'Busque al cliente y tóquelo.',
+        'En <b>📁 Información</b> abra <b>🛠️ Actividades pendientes</b>.',
+        'Toque <b>➕ Agregar actividad pendiente</b>.',
+        'Escriba <b>qué hay que hacer</b> y dónde.',
+        'Elija el <b>abogado responsable</b>: a él le llega el recordatorio.',
+        'Ponga la fecha y la prioridad, y toque <b>💾 Guardar</b>.',
+        'En la <b>🗓️ Agenda</b>, cuando la termine, toque <b>✔ Cumplida</b>.'],
+      tip: 'Si la deja sin fecha, aparece todos los días como “arrastrada” hasta marcarla cumplida.' },
+    { r: 'director', g: 'Seguimiento', ic: '📝', t: 'Escribir una nota de seguimiento', d: 'El cliente la ve en su teléfono', v: 'nota', p: [
+        'Busque al cliente y tóquelo.',
+        'Vaya a <b>📊 Seguimiento</b>.',
+        'En <b>📝 Agregar nota o documento</b> escriba lo que pasó. Si quiere, adjunte una foto o PDF.',
+        'Toque <b>💾 Guardar nota</b>. Queda con la fecha y el nombre del abogado.'],
+      tip: 'Escriba en palabras sencillas: el cliente y su familia leen estas notas.' },
+    { r: 'director', g: 'Clientes y equipo', ic: '🔑', t: 'Darle acceso al cliente o su familia', d: 'Para que vean su caso con su Gmail', v: 'acceso-cliente', p: [
+        'Busque al cliente y tóquelo.',
+        'En <b>🛠️ Admin</b> abra <b>🔑 Acceso del cliente y su familia</b>.',
+        'Revise el nombre y elija si es el <b>cliente</b> o un <b>familiar</b>.',
+        'Toque <b>🔗 Crear enlace de invitación</b>.',
+        'Toque <b>💬 WhatsApp</b> y envíeselo. La persona lo abre y entra con su Gmail.'],
+      tip: 'Solo puede ver su propio caso, nunca modificarlo. Puede quitarle el acceso cuando quiera desde el mismo lugar.' },
+    { r: 'director', g: 'Clientes y equipo', ic: '👥', t: 'Invitar a un abogado a su equipo', d: 'Planes Profesional y Despacho', v: 'invitar-abogado', p: [
+        'Arriba toque <b>👥 Agregar abogados</b> (o en la pantalla de Despacho Iuris, la pestaña <b>👥 Equipo</b>).',
+        'Escriba el nombre y el <b>Gmail</b> del abogado.',
+        'Toque <b>Crear invitación</b> y envíele el enlace por WhatsApp.',
+        'El abogado entra con ese mismo Gmail. Luego, en cada caso, elíjalo como <b>abogado responsable</b> para que lo vea en “Mis casos”.'],
+      tip: 'El abogado solo ve los casos que usted le asigne.' },
+    { r: 'director', g: 'Documentos', ic: '🖨️', t: 'Sacar el PDF del caso', d: 'Con su logo y membrete', v: 'pdf', p: [
+        'Busque al cliente y tóquelo.',
+        'En <b>📁 Información</b> toque <b>🖨️ Generar PDF del caso</b>.',
+        'Marque las partes que quiere incluir y toque el botón para descargarlo o compartirlo.'],
+      tip: 'Configure su logo y los datos del despacho una sola vez en 🏷️ Membrete y logo, arriba.' },
+    { r: 'director', g: 'Mi cuenta', ic: '⭐', t: 'Mejorar mi plan o pagar', d: 'Pago móvil, transferencia, Zelle, Binance, Bre-B', p: [
+        'Arriba toque <b>⭐ Mejorar mi plan</b>.',
+        'Elija el plan y si paga por mes o por año (el año le regala 2 meses).',
+        'Elija cómo pagar: se muestran los datos y el monto exacto en bolívares, dólares o pesos.',
+        'Haga el pago desde su banco y escriba la <b>referencia</b>. Toque <b>Reportar pago</b>.',
+        'El plan se activa de inmediato por 24 horas mientras confirmamos el pago.'] },
+    { r: 'director', g: 'Mi cuenta', ic: '🏷️', t: 'Poner mi logo y membrete', d: 'Sale en todos los PDF', p: [
+        'Arriba toque <b>🏷️ Membrete y logo</b>.',
+        'Suba su logo (foto o imagen) y escriba el nombre del despacho, dirección, teléfono y correo.',
+        'Toque guardar. Desde ese momento todos los PDF salen con su membrete.'] },
+    { r: 'abogado', g: 'Mi trabajo', ic: '📂', t: 'Ver mis casos', d: 'Los que le asignó el director', p: [
+        'Toque la pestaña <b>📂 Mis casos</b>.',
+        'Toque un caso para ver sus expedientes y datos.',
+        'Si no ve un caso, pídale al director que lo elija a usted como abogado responsable.'] },
+    { r: 'abogado', g: 'Mi trabajo', ic: '📅', t: 'Agendar audiencias y actividades', d: 'Con recordatorio al teléfono', v: 'audiencia', p: [
+        'Busque el caso con <b>🔎</b> y tóquelo.',
+        'En <b>📁 Información</b> abra <b>📅 Todas las audiencias</b> o <b>🛠️ Actividades pendientes</b>.',
+        'Toque <b>➕ Agregar</b>, llene fecha, hora y aviso, y toque <b>💾 Guardar</b>.',
+        'Todo aparece en su <b>🗓️ Agenda</b>.'] },
+    { r: 'abogado', g: 'Mi trabajo', ic: '🗓️', t: 'Usar la agenda', d: 'Lo que le toca cada día', p: [
+        'Toque <b>🗓️ Agenda</b>. Ve las audiencias, actividades y plazos del día.',
+        'Use ◀ ▶ para cambiar de día o <b>Hoy</b> para volver.',
+        'Al terminar una actividad toque <b>✔ Cumplida</b>.'] },
+    { r: 'cliente', g: 'Mi caso', ic: '📁', t: 'Ver mi caso', d: 'Datos, expedientes y próxima audiencia', p: [
+        'Toque <b>📁 Información</b>: ahí están los datos de su caso y la próxima audiencia.',
+        'En <b>📊 Seguimiento</b> lee las notas y documentos que su abogado va agregando.'] },
+    { r: 'cliente', g: 'Mi caso', ic: '🔔', t: 'Recibir avisos en el teléfono', d: 'Para no perderse nada', p: [
+        'Cuando el teléfono pregunte si permite notificaciones, toque <b>Permitir</b>.',
+        'En <b>🔔 Avisos</b> verá los mensajes de su abogado.',
+        'Consejo: instale la app en su pantalla de inicio desde el menú del navegador (“Agregar a pantalla de inicio”).'] }
+];
+let diAyudaModo = 'guias';
+function diGuiasHtml() {
+    const rol = diRolAyuda(); let h = '', g0 = '';
+    DI_GUIAS.forEach((x, i) => {
+        if (x.r !== rol) return;
+        if (x.g !== g0) { h += '<div class="grp">' + x.g + '</div>'; g0 = x.g; }
+        h += '<details class="gu" data-i="' + i + '"><summary><span class="ic">' + x.ic + '</span><span class="tx">' + x.t + '<small>' + x.d + '</small></span>' + (x.v ? '<span class="vb">▶ video</span>' : '') + '</summary><div class="cu">' +
+            (x.v ? '<button class="ver" onclick="diVerVideo(' + i + ')">▶ Ver video de ejemplo</button>' : '') +
+            '<ol>' + x.p.map(y => '<li>' + y + '</li>').join('') + '</ol>' + (x.tip ? '<div class="tip">💡 ' + x.tip + '</div>' : '') + '</div></details>';
+    });
+    return h || '<p class="sub">No hay guías para este perfil.</p>';
+}
+function diVerVideo(i) {
+    const x = DI_GUIAS[i]; if (!x || !x.v) return;
+    let c = document.getElementById('di-video');
+    if (!c) { c = document.createElement('div'); c.id = 'di-video'; document.body.appendChild(c); }
+    c.innerHTML = '<div class="t">' + x.ic + ' ' + x.t + '</div><video src="ayuda/' + x.v + '.mp4" controls autoplay playsinline preload="auto"></video>' +
+        '<div class="t" style="font-weight:400;font-size:12px;opacity:.75;margin:8px 0 0">Ejemplo con datos ficticios</div><button class="x" onclick="diCerrarVideo()">✕ Cerrar video</button>';
+}
+function diCerrarVideo() { const c = document.getElementById('di-video'); if (c) { const v = c.querySelector('video'); if (v) v.pause(); c.remove(); } }
+function diAyudaAbrir(tabId, modo) {
     diTourFin();
+    if (modo) diAyudaModo = modo; else if (tabId) diAyudaModo = 'tab';
     const act = document.querySelector('.tab-content.active');
-    const rol = diRolAyuda();
     const disp = Object.keys(DI_MANUAL).filter(k => diVisible(document.getElementById('btn-' + k)));
     tabId = tabId || (act && DI_MANUAL[act.id] ? act.id : disp[0]);
     const m = DI_MANUAL[tabId] || ['Ayuda', '', []];
     let c = document.getElementById('di-ayuda');
     if (!c) { c = document.createElement('div'); c.id = 'di-ayuda'; c.onclick = e => { if (e.target === c) c.remove(); }; document.body.appendChild(c); }
-    c.innerHTML = '<div class="c"><div class="tabs">' + disp.map(k => '<button class="' + (k === tabId ? 'on' : '') + '" onclick="diAyudaAbrir(\'' + k + '\')">' + DI_MANUAL[k][0].split(':')[0] + '</button>').join('') + '</div>' +
-        '<h3>' + m[0] + '</h3><p class="sub">' + m[1] + '</p><ol>' + m[2].map(x => '<li>' + x + '</li>').join('') + '</ol>' +
-        '<div class="pie"><button class="rec" onclick="document.getElementById(\'di-ayuda\').remove();diTourIniciar(true)">🦉 Ver recorrido</button><button class="ok" onclick="document.getElementById(\'di-ayuda\').remove()">Entendido</button></div></div>';
+    let h = '<div class="c"><h3>❓ Ayuda</h3><p class="sub">Elija qué quiere hacer y siga los pasos. Las guías con <b>▶ video</b> le muestran cómo se hace.</p>' +
+        '<div class="modo"><button class="' + (diAyudaModo === 'guias' ? 'on' : '') + '" onclick="diAyudaAbrir(null,\'guias\')">📘 ¿Cómo hago…?</button><button class="' + (diAyudaModo === 'tab' ? 'on' : '') + '" onclick="diAyudaAbrir(null,\'tab\')">📑 Cada pestaña</button></div>';
+    if (diAyudaModo === 'guias') h += diGuiasHtml();
+    else h += '<div class="tabs">' + disp.map(k => '<button class="' + (k === tabId ? 'on' : '') + '" onclick="diAyudaAbrir(\'' + k + '\')">' + DI_MANUAL[k][0].split(':')[0] + '</button>').join('') + '</div>' +
+        '<h3>' + m[0] + '</h3><p class="sub">' + m[1] + '</p><ol>' + m[2].map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    h += '<div class="pie"><button class="rec" onclick="document.getElementById(\'di-ayuda\').remove();diTourIniciar(true)">🦉 Ver recorrido</button><button class="ok" onclick="document.getElementById(\'di-ayuda\').remove()">Cerrar</button></div></div>';
+    c.innerHTML = h;
 }
 // Se llama cuando el despacho ya está abierto
 function diDespuesDeEntrar() {
