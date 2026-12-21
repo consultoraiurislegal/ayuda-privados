@@ -605,7 +605,7 @@ exports.diClienteCasos = F.https.onCall(async (data, context) => {
 // Cada despacho trabaja en su propia copia de datos: di/t/{did}/...
 // (misma estructura del portal de Consultora Iuris: portal_independiente, config_iuris, ...)
 // =====================================================================
-const casoCuenta = (id, v) => !!v && id !== 'admin' && v.rol !== 'abogado' && v.rol !== 'admin' && v.condicion !== 'archivado';
+const casoCuenta = (id, v) => !!v && id !== 'admin' && !v.ejemplo && v.rol !== 'abogado' && v.rol !== 'admin' && v.condicion !== 'archivado';
 
 // Cuenta los casos activos del portal de un despacho (se usa una vez; luego el contador se lleva solo)
 async function recontarPortal(did) {
@@ -653,6 +653,59 @@ async function reflejarEquipo(did) {
 }
 
 // Abre la sesión del portal de un despacho: verifica la membresía y devuelve plan y límites
+// ---------- Caso de ejemplo (datos ficticios) para que el despacho nuevo vea la app llena ----------
+const ID_EJEMPLO = 'EJEMPLO', CLAVE_EJEMPLO = 'EJEMPLO';
+async function crearEjemplo(did, d, crear) {
+  const up = { ['di/despachos/' + did + '/ejemploCreado']: Date.now() };
+  if (crear && !(await val(T(did, 'portal_independiente/' + ID_EJEMPLO)))) {
+    const f = n => fechaCaracasL(n), resp = (d.titular && d.titular.nombre) || 'Director';
+    up[T(did, 'portal_independiente/' + ID_EJEMPLO)] = {
+      ejemplo: true, usuario: ID_EJEMPLO, rol: 'cliente', condicion: 'activo',
+      nombreCliente: 'Carlos Mendoza (caso de ejemplo)', cedulaCliente: 'EJEMPLO', telCliente: '0414-0000000', dirCliente: 'Dirección ficticia',
+      famNombre: 'María Mendoza (madre)', famTel: '0424-0000000', fechaRecepcion: f(-60), abogadoAsignado: resp,
+      expedientes: [
+        { materia: 'Penal', numExpediente: 'EJ-2026-0001', tipoTribunal: 'Tribunal 3° de Juicio', circuito: 'Circuito Judicial Penal (ejemplo)', delito: 'Robo agravado',
+          fase: 'Juicio', enLibertad: 'no', centroReclusion: 'Centro de reclusión (ejemplo)', fechasDetencion: [{ inicio: f(-700), fin: '' }], fJuicio: f(7),
+          pruebasJuicio: [
+            { organo: 'Acta de aprehensión', tipo: 'Documental', estatus: 'Incorporada', fecha: f(-20), cuadro: '', pdfUrl: '' },
+            { organo: 'Testigo José Ramírez', tipo: 'Testimonial', estatus: 'Evacuada', fecha: f(-10), cuadro: 'Declaró que no vio al acusado en el lugar.', pdfUrl: '' },
+            { organo: 'Experticia de reconocimiento', tipo: 'Experticia', estatus: 'Por incorporar', fecha: '', cuadro: '', pdfUrl: '' }] },
+        { materia: 'Civil', numExpediente: 'EJ-2026-0002', tipoJuicio: 'Ordinario', tipoTribunal: 'Juzgado 2° de Primera Instancia Civil (ejemplo)', rolCliente: 'Demandante',
+          demandante: 'Carlos Mendoza', demandado: 'Inversiones Ejemplo C.A.', objeto: 'Cobro de bolívares', cuantia: 5000, cuantiaMoneda: 'USD', faseCivil: 'Lapso probatorio', fDemanda: f(-120), fAdmision: f(-110) }],
+      extras: {
+        audiencias: [{ id: 'ej-a1', tipo: 'Juicio oral', fecha: f(7), hora: '09:00', avisar: 'Sin aviso', lugar: 'Tribunal 3° de Juicio', responsable: resp, respUsuario: 'admin', modalidad: 'Presencial', estado: 'Pendiente' }],
+        actividades: [{ id: 'ej-t1', titulo: 'Retirar copias certificadas', lugar: 'Archivo del circuito', responsable: resp, respUsuario: 'admin', fecha: f(2), hora: '', avisar: 'Sin aviso', prioridad: 'Alta', estado: 'Pendiente', creada: f(0) }]
+      }
+    };
+    up[T(did, 'seguimiento_casos/' + CLAVE_EJEMPLO + '/notas_historial')] = {
+      ej1: { texto: 'Se consignó escrito de promoción de pruebas. (Nota de ejemplo: así ve el cliente el avance de su caso.)', fecha: f(-15).split('-').reverse().join('/') + ', 10:00 a. m.', abogado: resp },
+      ej2: { texto: 'El testigo José Ramírez fue evacuado. Próxima audiencia de juicio en una semana.', fecha: f(-10).split('-').reverse().join('/') + ', 03:30 p. m.', abogado: resp } };
+  }
+  await db.ref().update(up);
+}
+
+// Primeros pasos del director: qué ya hizo (solo sí/no)
+exports.diPasos = F.https.onCall(async (data, context) => {
+  const ctx = await ctxEquipo(context, String((data || {}).did || ''), true), did = ctx.did;
+  const [casos, notas, accesos, tokens, mbr] = await Promise.all([val(T(did, 'portal_independiente')), val(T(did, 'seguimiento_casos')),
+    val('di/accesos/' + did), val('di/tokens/' + did), val(T(did, 'config_iuris/membrete'))]);
+  let caso = false, agenda = false;
+  Object.entries(casos || {}).forEach(([id, c]) => {
+    if (!c || typeof c !== 'object' || c.ejemplo) return;
+    const ex = c.extras || {};
+    if (casoCuenta(id, c)) caso = true;
+    if (arrL(ex.audiencias).some(Boolean) || arrL(ex.actividades).some(Boolean)) agenda = true;
+  });
+  return {
+    ejemplo: !!(casos && casos[ID_EJEMPLO]), caso, agenda,
+    nota: Object.entries(notas || {}).some(([k, n]) => k !== CLAVE_EJEMPLO && n && n.notas_historial),
+    acceso: !!accesos && Object.keys(accesos).length > 0,
+    avisos: !!tokens && Object.keys(tokens).length > 0,
+    membrete: !!(mbr && (mbr.logo || (mbr.nombre && mbr.nombre !== 'Consultora Iuris'))),
+    portalClientes: !!ctx.plan.portalClientes, push: !!ctx.plan.push
+  };
+});
+
 exports.diSesion = F.https.onCall(async (data, context) => {
   data = data || {};
   let did = String(data.did || '');
@@ -663,6 +716,7 @@ exports.diSesion = F.https.onCall(async (data, context) => {
   let uso = (await val('di/despachos/' + did + '/uso/casosPortal'));
   if (ctx.rol === 'director') {
     if (uso == null) uso = await recontarPortal(did);
+    if (!ctx.d.ejemploCreado) await crearEjemplo(did, ctx.d, !uso);
     if ((await val('di/despachos/' + did + '/uso/bytes')) == null) await recontarBytes(did);
     await db.ref('di/despachos/' + did + '/limites').set({ casos: limite == null ? null : limite });
     await reflejarEquipo(did);
@@ -1229,7 +1283,7 @@ async function recordatoriosDespacho(did, ahora) {
   for (const id of Object.keys(todos)) {
     const c = todos[id];
     if (!c || typeof c !== 'object') continue;
-    if (id !== 'admin' && (c.rol === 'abogado' || c.rol === 'admin' || c.condicion === 'archivado' || c.condicion === 'prospecto')) continue;
+    if (id !== 'admin' && (c.ejemplo || c.rol === 'abogado' || c.rol === 'admin' || c.condicion === 'archivado' || c.condicion === 'prospecto')) continue;
     const ex = c.extras || {}, nombre = id === 'admin' ? 'General del despacho' : (c.nombreCliente || id);
     for (const [k, t] of [['audiencias', 'aud'], ['actividades', 'act']]) {
       for (const [i, a] of arrL(ex[k]).entries()) {
@@ -1274,7 +1328,7 @@ async function diarioDespacho(did, manana) {
   let n = 0;
   for (const caso of Object.keys(casos)) {
     const c = await val(T(did, 'portal_independiente/' + caso));
-    if (!c || (c.condicion || 'activo') !== 'activo') continue;
+    if (!c || c.ejemplo || (c.condicion || 'activo') !== 'activo') continue;
     const ex = c.extras || {}, avisos = [];
     const auds = arrL(ex.audiencias).filter(a => a && a.fecha === manana && (a.estado || 'Pendiente') === 'Pendiente' && a.visible !== false);
     auds.forEach(a => avisos.push({ title: '📅 Audiencia mañana', body: (a.tipo || 'Audiencia') + (a.hora ? ' a las ' + a.hora : '') + (a.lugar ? ' · ' + a.lugar : '') + '. Ingrese al portal para ver los detalles.' }));
@@ -1654,14 +1708,14 @@ async function usoDespacho(did, d, ahora) {
     val('di/miembros/' + did), val('di/accesos/' + did), val('di/tokens/' + did), val('di/actividad/' + did)]);
   const u = { audiencias: 0, actividades: 0, pruebas: 0, documentos: 0, notas: 0 };
   Object.entries(casos || {}).forEach(([id, c]) => {
-    if (!c || typeof c !== 'object' || c.rol === 'abogado' || c.rol === 'admin') return;
+    if (!c || typeof c !== 'object' || c.ejemplo || c.rol === 'abogado' || c.rol === 'admin') return;
     const ex = c.extras || {};
     u.audiencias += arrL(ex.audiencias).filter(Boolean).length;
     u.actividades += arrL(ex.actividades).filter(Boolean).length;
     u.documentos += arrL(ex.documentos).filter(Boolean).length;
     arrL(c.expedientes).forEach(e => { if (e) u.pruebas += arrL(e.pruebasJuicio).filter(Boolean).length; });
   });
-  Object.values(notas || {}).forEach(n => { u.notas += Object.keys((n && n.notas_historial) || {}).length; });
+  Object.entries(notas || {}).forEach(([k, n]) => { if (k !== CLAVE_EJEMPLO) u.notas += Object.keys((n && n.notas_historial) || {}).length; });
   const personas = new Set();
   Object.values(accesos || {}).forEach(c => Object.keys(c || {}).forEach(k => personas.add(k)));
   const a = act || {}, desde = new Date(ahora - 30 * DIA - 4 * 3600000).toISOString().slice(0, 10);

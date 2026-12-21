@@ -7704,6 +7704,13 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
     '#di-ayuda .c{background:#fff;width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;color:#1d2433}' +
     '#di-ayuda h3{margin:0 0 4px;font-size:19px}#di-ayuda .sub{color:#666;font-size:14px;margin:0 0 12px}#di-ayuda ol,#di-ayuda ul{padding-left:20px;margin:6px 0 12px}#di-ayuda li{margin:6px 0;font-size:15px;line-height:1.45}' +
     '#di-ayuda .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px}#di-ayuda .tabs button{flex:none;border:1px solid #ddd;background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:600}#di-ayuda .tabs button.on{background:#1a237e;color:#fff;border-color:#1a237e}' +
+    '#di-pasos{background:#fff;border:2px solid #d9b877;border-radius:14px;padding:12px 14px;margin:0 0 12px;font-family:system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.06)}#di-pasos .dp-cab{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:16px;color:#1a237e}#di-pasos .dp-cab span{font-weight:700;color:#7a5a1c;font-size:14px}' +
+    '#di-pasos .dp-pista{height:8px;background:#eef0f7;border-radius:9px;margin:8px 0 6px;overflow:hidden}#di-pasos .dp-pista div{height:100%;background:linear-gradient(90deg,#d9b877,#2e7d32);border-radius:9px;transition:width .4s}' +
+    '#di-pasos .dp-paso{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #f0f1f6}#di-pasos .dp-paso.ok .dp-tx b{color:#888;text-decoration:line-through}#di-pasos .dp-paso.sig{background:#fffaf0;margin:0 -8px;padding:9px 8px;border-radius:10px}' +
+    '#di-pasos .dp-ic{font-size:20px;flex:none;width:26px;text-align:center}#di-pasos .dp-tx{flex:1;min-width:0}#di-pasos .dp-tx b{display:block;font-size:14px;color:#1d2433}#di-pasos .dp-tx small{color:#667;font-size:12px;line-height:1.3}' +
+    '#di-pasos .dp-paso button{flex:none;border:0;background:#1a237e;color:#fff;border-radius:9px;padding:8px 10px;font-weight:700;font-size:12px}#di-pasos .dp-paso.sig button{background:#2e7d32}' +
+    '#di-pasos .dp-pie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}#di-pasos .dp-pie button{border:1px solid #ddd;background:#fff;border-radius:9px;padding:6px 10px;font-size:12px}#di-pasos .dp-pie small{color:#888;font-size:11px}#di-pasos .dp-sig{font-size:13px;color:#555;margin-top:2px}' +
+    '#di-ej-aviso{background:#fff8e1;border:1px solid #f0d58c;border-left:5px solid #d9b877;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:14px/1.4 system-ui,sans-serif;color:#5b4515}#di-ej-aviso button{display:block;margin-top:8px;border:1px solid #e0c46e;background:#fff;color:#8a5a00;border-radius:9px;padding:7px 10px;font-weight:700;font-size:13px}' +
     '#di-ayuda .modo{display:flex;background:#eef0f7;border-radius:12px;padding:4px;margin:0 0 14px}#di-ayuda .modo button{flex:1;border:0;background:none;border-radius:9px;padding:10px 6px;font-weight:700;font-size:14px;color:#445}#di-ayuda .modo button.on{background:#fff;color:#1a237e;box-shadow:0 1px 4px rgba(0,0,0,.12)}' +
     '#di-ayuda .gu{border:1px solid #e3e6ef;border-radius:12px;margin:0 0 8px;overflow:hidden}#di-ayuda .gu>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;font-weight:700;font-size:15px}#di-ayuda .gu>summary::-webkit-details-marker{display:none}' +
     '#di-ayuda .gu .ic{font-size:22px;flex:none}#di-ayuda .gu .tx{flex:1}#di-ayuda .gu .tx small{display:block;font-weight:400;color:#667;font-size:13px;margin-top:2px}#di-ayuda .gu .vb{flex:none;background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:700;border-radius:20px;padding:3px 8px}' +
@@ -8022,14 +8029,106 @@ function diAyudaAbrir(tabId, modo) {
     if (diAyudaModo === 'guias') h += diGuiasHtml();
     else h += '<div class="tabs">' + disp.map(k => '<button class="' + (k === tabId ? 'on' : '') + '" onclick="diAyudaAbrir(\'' + k + '\')">' + DI_MANUAL[k][0].split(':')[0] + '</button>').join('') + '</div>' +
         '<h3>' + m[0] + '</h3><p class="sub">' + m[1] + '</p><ol>' + m[2].map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    if (DI && DI.rol === 'director') h += '<button class="ver" style="background:#1a237e" onclick="diPasosMostrar()">🚀 Ver mis primeros pasos</button>';
     h += '<div class="pie"><button class="rec" onclick="document.getElementById(\'di-ayuda\').remove();diTourIniciar(true)">🦉 Ver recorrido</button><button class="ok" onclick="document.getElementById(\'di-ayuda\').remove()">Cerrar</button></div></div>';
     c.innerHTML = h;
 }
+
+// =====================================================================
+// Primeros pasos (director) y caso de ejemplo
+// =====================================================================
+const DI_PASOS = [
+    ['ejemplo', '🧪', 'Explore el caso de ejemplo', 'Carlos Mendoza: expedientes, pruebas, notas y agenda ya cargados con datos ficticios.', 'Abrir el ejemplo', () => diAbrirEjemplo()],
+    ['caso', '📁', 'Registre su primer caso real', 'Con la cédula del cliente como código.', '▶ Ver cómo', () => diVideoDe('caso-nuevo')],
+    ['agenda', '📅', 'Agende una audiencia o actividad', 'Le llega el recordatorio al teléfono.', '▶ Ver cómo', () => diVideoDe('audiencia')],
+    ['nota', '📝', 'Escriba una nota de seguimiento', 'El cliente la ve en su teléfono.', '▶ Ver cómo', () => diVideoDe('nota')],
+    ['acceso', '🔑', 'Déle acceso a un cliente', 'Para que vea su caso con su Gmail.', '▶ Ver cómo', () => diVideoDe('acceso-cliente'), 'portalClientes'],
+    ['avisos', '🔔', 'Active los avisos en su teléfono', 'Para no perder audiencias ni plazos.', 'Activar', () => diActivarAvisos(), 'push'],
+    ['membrete', '🏷️', 'Ponga su logo y membrete', 'Saldrán en todos los PDF.', 'Ir', () => diIrMembrete()]
+];
+let diPasosDatos = null, diPasosT = 0;
+const diClave = k => 'di_' + k + '_' + (DI && DI.did);
+function diVideoDe(v) { const i = DI_GUIAS.findIndex(g => g.v === v && g.r === 'director'); if (i >= 0) diVerVideo(i); }
+function diActivarAvisos() {
+    if (typeof pushActivarClick === 'function' && document.getElementById('push-box') && window.Notification && Notification.permission === 'default') { pushActivarClick().then(() => diPasosCargar()); return; }
+    alert(window.Notification && Notification.permission === 'denied' ? 'Los avisos están bloqueados en este navegador. Actívelos en los permisos del sitio (candado junto a la dirección) y vuelva a entrar.' : 'Toque el botón “🔔 Activar avisos” que aparece arriba, debajo de su nombre, y luego “Permitir”.');
+}
+function diAbrirEjemplo() {
+    try { localStorage.setItem(diClave('ej_visto'), '1'); } catch (e) { }
+    const dp = document.getElementById('di-pasos'); if (dp) dp.dataset.abierto = '0';   // se pliega para ver el caso
+    if (typeof seleccionarClienteBuscador === 'function') seleccionarClienteBuscador('EJEMPLO');
+    setTimeout(() => { const b = document.getElementById('btn-tab-info'); if (b) b.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); diPasosPintar(); }, 700);
+}
+async function diPasosCargar() {
+    if (!DI || DI.rol !== 'director') return;
+    try { diPasosDatos = await llamar('diPasos', { did: DI.did }); } catch (e) { console.warn('pasos', e); return; }
+    diPasosPintar();
+}
+function diPasosPintar() {
+    const p = diPasosDatos; if (!p) return;
+    let visto = false, oculto = false; try { visto = !!localStorage.getItem(diClave('ej_visto')); oculto = !!localStorage.getItem(diClave('pasos_oculto')); } catch (e) { }
+    const hecho = { ejemplo: visto || p.caso || !p.ejemplo, caso: p.caso, agenda: p.agenda, nota: p.nota, acceso: p.acceso, avisos: p.avisos || (window.Notification && Notification.permission === 'granted'), membrete: p.membrete };
+    const pasos = DI_PASOS.filter(x => !x[6] || p[x[6]]);
+    const n = pasos.filter(x => hecho[x[0]]).length, total = pasos.length;
+    let c = document.getElementById('di-pasos');
+    if (oculto || n === total) { if (c) c.remove(); if (n === total && !oculto) { try { localStorage.setItem(diClave('pasos_oculto'), '1'); } catch (e) { } avisoRapido && avisoRapido('🎉 ¡Completó los primeros pasos! Ya domina lo esencial de Despacho Iuris.'); } return; }
+    if (!c) {
+        c = document.createElement('div'); c.id = 'di-pasos';
+        const ancla = document.getElementById('barra-admin-cliente');
+        if (!ancla || !ancla.parentNode) return;
+        ancla.parentNode.insertBefore(c, ancla);
+    }
+    const abierto = c.dataset.abierto !== '0';
+    const sig = pasos.find(x => !hecho[x[0]]);
+    c.innerHTML = '<div class="dp-cab" onclick="const c=document.getElementById(\'di-pasos\');c.dataset.abierto=c.dataset.abierto===\'0\'?\'1\':\'0\';diPasosPintar()">' +
+        '<b>🚀 Primeros pasos</b><span>' + n + ' de ' + total + ' ' + (abierto ? '▴' : '▾') + '</span></div>' +
+        '<div class="dp-pista"><div style="width:' + Math.round(n / total * 100) + '%"></div></div>' +
+        (abierto ? pasos.map((x, i) => '<div class="dp-paso' + (hecho[x[0]] ? ' ok' : '') + (sig && sig[0] === x[0] ? ' sig' : '') + '"><span class="dp-ic">' + (hecho[x[0]] ? '✅' : x[1]) + '</span><div class="dp-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></div>' +
+            (hecho[x[0]] ? '' : '<button type="button" onclick="DI_PASOS[' + DI_PASOS.indexOf(x) + '][5]()">' + x[4] + '</button>') + '</div>').join('') +
+            '<div class="dp-pie"><button type="button" onclick="try{localStorage.setItem(diClave(\'pasos_oculto\'),\'1\')}catch(e){};diPasosPintar()">Ocultar esta lista</button><small>La puede volver a ver en ❓ Ayuda.</small></div>'
+            : (sig ? '<div class="dp-sig">Siguiente: ' + sig[1] + ' ' + sig[2] + '</div>' : ''));
+}
+function diPasosMostrar() { try { localStorage.removeItem(diClave('pasos_oculto')); } catch (e) { } const c = document.getElementById('di-ayuda'); if (c) c.remove(); diPasosCargar().then(() => { const p = document.getElementById('di-pasos'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }
+// Se actualiza solo después de guardar algo
+document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !DI || DI.rol !== 'director') return;
+    if (/guardar|crear enlace|activar/i.test(b.textContent || '')) { clearTimeout(diPasosT); diPasosT = setTimeout(diPasosCargar, 3500); }
+}, true);
+// Aviso dentro del caso de ejemplo
+function diEjemploAviso() {
+    const sel = document.getElementById('select-cargar-cliente');
+    const es = !!(sel && sel.value === 'EJEMPLO');
+    let a = document.getElementById('di-ej-aviso');
+    if (!es) { if (a) a.remove(); return; }
+    try { localStorage.setItem(diClave('ej_visto'), '1'); } catch (e) { }
+    if (!a) {
+        const ancla = document.getElementById('barra-admin-cliente'); if (!ancla) return;
+        a = document.createElement('div'); a.id = 'di-ej-aviso';
+        a.innerHTML = '<b>🧪 Este es un caso de ejemplo</b> con datos ficticios. Recorra las pestañas: Información, Cómputos, Seguimiento y Agenda. Puede modificarlo con libertad.' +
+            '<button type="button" onclick="diBorrarEjemplo()">🗑 Borrar el ejemplo</button>';
+        ancla.parentNode.insertBefore(a, ancla.nextSibling);
+    }
+    diPasosPintar();
+}
+async function diBorrarEjemplo() {
+    if (!confirm('¿Borrar el caso de ejemplo? Sus casos reales no se tocan.')) return;
+    try {
+        await db.ref('portal_independiente/EJEMPLO').remove();
+        await db.ref('seguimiento_casos/EJEMPLO').remove();
+        location.reload();
+    } catch (e) { alert('No se pudo borrar: ' + ((e && e.message) || e)); }
+}
+if (typeof cargarClienteEnFormulario === 'function') {
+    const _cargarCli = cargarClienteEnFormulario;
+    window.cargarClienteEnFormulario = cargarClienteEnFormulario = function () { const r = _cargarCli.apply(this, arguments); setTimeout(diEjemploAviso, 300); return r; };
+}
+
 // Se llama cuando el despacho ya está abierto
 function diDespuesDeEntrar() {
     try { diAccionesBarra(); } catch (e) { console.warn(e); }
     if (DI && DI.rol === 'director') { try { diAjustarAdmin(); } catch (e) { console.warn('ajustes', e); } }
     setTimeout(() => diTourIniciar(false), 900);
+    if (DI && DI.rol === 'director') setTimeout(diPasosCargar, 1200);
 }
 
 </script>
