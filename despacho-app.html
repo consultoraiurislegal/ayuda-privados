@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Despacho Iuris</title>
-    <link rel="manifest" href="manifest-portal.json">
+    <link rel="manifest" href="manifest-despacho.json">
     <meta name="theme-color" content="#1a237e">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -776,7 +776,7 @@ function leerFecha(t) {
 
         <!-- Instalar aplicación -->
         <div id="instalar-app" class="instalar-app js-inst-box">
-            <button type="button" id="btn-instalar-app" class="js-inst-btn" onclick="instalarApp()">📲 Instalar el portal en mi teléfono</button>
+            <button type="button" id="btn-instalar-app" class="js-inst-btn" onclick="instalarApp()">📲 Instalar Despacho Iuris en mi teléfono</button>
             <small id="instalar-nota" class="js-inst-nota">Queda como una app en su pantalla de inicio, sin descargar nada de la tienda.</small>
             <div id="instalar-ios" class="instalar-ios js-inst-ios">
                 <strong>📲 Para instalar en iPhone:</strong><br>
@@ -865,7 +865,7 @@ function leerFecha(t) {
         <!-- Avisos push (cliente) e instalar app (después de ingresar) -->
         <div id="push-box" class="instalar-app"></div>
         <div id="instalar-app2" class="instalar-app js-inst-box">
-            <button type="button" class="js-inst-btn" onclick="instalarApp()">📲 Instalar el portal en mi teléfono</button>
+            <button type="button" class="js-inst-btn" onclick="instalarApp()">📲 Instalar Despacho Iuris en mi teléfono</button>
             <small class="js-inst-nota">Queda como una app en su pantalla de inicio, sin descargar nada de la tienda.</small>
             <div class="instalar-ios js-inst-ios">
                 <strong>📲 Para instalar en iPhone:</strong><br>
@@ -7374,7 +7374,7 @@ function pushPanel(usuario, esAdmin) {
     box.classList.add('visible');
     if (!pushSoportado()) {
         box.innerHTML = (esIOS && !instalada)
-            ? '<small>🔔 Para recibir avisos en iPhone, primero instale el portal (Compartir → Añadir a pantalla de inicio), ábralo desde ese ícono y active los avisos.</small>'
+            ? '<small>🔔 Para recibir avisos en iPhone, primero instale la app (Compartir → Añadir a pantalla de inicio), ábralo desde ese ícono y active los avisos.</small>'
             : '<small>Este navegador no admite avisos en el teléfono.</small>';
         box.classList.toggle('discreto', !(esIOS && !instalada));
         return;

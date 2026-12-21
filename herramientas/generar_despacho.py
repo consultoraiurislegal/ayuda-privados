@@ -87,6 +87,10 @@ cambiar('<option value="Dr. Charles Reyes">Dr. Charles Reyes</option>', '<option
 cambiar('<option value="Dra. Asociada Iuris">Dra. Asociada Iuris</option>', '')
 cambiar('placeholder="Ej: Consultora Iuris"', 'placeholder="Ej: Pérez &amp; Asociados"')
 cambiar('placeholder="Ej: San Cristóbal, Táchira · 0424-7640846 · correo@ejemplo.com"', 'placeholder="Ej: Ciudad, Estado · 0414-0000000 · correo@ejemplo.com"')
+# ---------- Instalar la app: se instala Despacho Iuris (no el Portal de la Consultora) ----------
+cambiar('<link rel="manifest" href="manifest-portal.json">', '<link rel="manifest" href="manifest-despacho.json">')
+cambiar('📲 Instalar el portal en mi teléfono', '📲 Instalar Despacho Iuris en mi teléfono', 2)
+cambiar('primero instale el portal (Compartir', 'primero instale la app (Compartir')
 cambiar('</body>', '<script>\n' + PIE_DI + '\n</script>\n</body>')
 
 # ---------- 6. Nombre del despacho en lugar de "Consultora Iuris" dentro del código ----------
