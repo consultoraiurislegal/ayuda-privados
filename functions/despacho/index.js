@@ -58,13 +58,15 @@ function cuentaGoogle(context) {
   return { uid: context.auth.uid, email: String(t.email).toLowerCase(), nombreGoogle: t.name || '', foto: t.picture || '' };
 }
 
+// Casos activos: los del portal del despacho (despacho-app.html); si nunca lo abrió, el contador antiguo
+const casosDe = d => { const u = (d && d.uso) || {}; return u.casosPortal != null ? (u.casosPortal || 0) : (u.casos || 0); };
 // Datos que ve el propio abogado (nada interno de control)
 function vistaDespacho(d, ahora) {
   return {
     registrado: true,
     titular: d.titular, despacho: d.despacho || {},
     plan: resumenPlan(d.plan, ahora),
-    uso: { casos: (d.uso && d.uso.casos) || 0, mb: Math.round(((d.uso && d.uso.bytes) || 0) / 1048576 * 10) / 10 },
+    uso: { casos: casosDe(d), mb: Math.round(((d.uso && d.uso.bytes) || 0) / 1048576 * 10) / 10 },
     creado: d.creado
   };
 }
@@ -1643,7 +1645,7 @@ exports.diAdminDespachos = F.https.onCall(async (data, context) => {
       did, despacho: (d.despacho && d.despacho.nombre) || '', nombre: t.nombre || '', email: t.email || '', inpre: t.inpre || '',
       telefono: t.telefono || '', estado: t.estado || '', ciudad: t.ciudad || '', creado: d.creado || 0, ultimoIngreso: d.ultimoIngreso || 0,
       plan: pl.tipo, planNombre: pl.nombre, vence: pl.vence, dias: pl.diasRestantes, provisional: !!(d.plan && d.plan.provisional && d.plan.vence > ahora),
-      casos: (d.uso && d.uso.casos) || 0, fundador: !!fund[did]
+      casos: casosDe(d), fundador: !!fund[did]
     };
   }).sort((a, b) => b.creado - a.creado);
   const cuenta = t => lista.filter(x => x.plan === t).length;
