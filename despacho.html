@@ -353,7 +353,6 @@ textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;fon
           <li>📅 <span><b>Agenda:</b> audiencias, lapsos y vencimientos con aviso al teléfono.</span></li>
           <li>📎 <span><b>Documentos</b> en cada caso.</span></li>
           <li>📄 <span><b>Informes en PDF</b> con su logo y membrete.</span></li>
-          <li>⚖️ <span><b>Calculadora penal</b> de cómputo de pena y redenciones.</span></li>
         </ul>
       </div>
       <h2>Planes</h2>
@@ -398,9 +397,9 @@ const ESTADOS = ['Amazonas', 'Anzoátegui', 'Apure', 'Aragua', 'Barinas', 'Bolí
 // ===== Planes y promociones que se muestran (el servidor aplica los límites) =====
 const PLANES_UI = [
   { id: 'gratis', nombre: 'Gratis', precio: 0, anual: null, items: ['3 casos activos', '100 MB de documentos', 'Agenda dentro de la app', 'PDF con la marca Despacho Iuris'] },
-  { id: 'esencial', nombre: 'Esencial', precio: 5, anual: 50, items: ['Hasta 25 casos activos', '2 GB de documentos', 'Avisos al teléfono', 'PDF con su logo', 'Calculadora penal completa'] },
-  { id: 'profesional', nombre: 'Profesional', precio: 10, anual: 100, dest: 'Más elegido', items: ['Casos ilimitados', '5 GB de documentos', 'Portal para sus clientes', 'Todo lo del plan Esencial'] },
-  { id: 'despacho', nombre: 'Despacho', precio: 20, anual: 200, items: ['Hasta 5 abogados', '15 GB de documentos', 'Cada abogado ve solo sus casos', 'Pagos por abogado', 'Todo lo del plan Profesional'] }
+  { id: 'esencial', nombre: 'Esencial', precio: 5, anual: 50, items: ['Hasta 25 casos activos', '2 GB de documentos', 'Hasta 3 abogados', 'Avisos al teléfono', 'PDF con su logo'] },
+  { id: 'profesional', nombre: 'Profesional', precio: 10, anual: 100, dest: 'Más elegido', items: ['Casos ilimitados', 'Hasta 6 abogados', '5 GB de documentos', 'Portal para sus clientes', 'Todo lo del plan Esencial'] },
+  { id: 'despacho', nombre: 'Despacho', precio: 20, anual: 200, items: ['Hasta 20 abogados', '15 GB de documentos', 'Cada abogado ve solo sus casos', 'Pagos por abogado', 'Todo lo del plan Profesional'] }
 ];
 const PROMOS = [
   { t: '🏅 Precio fundador', d: 'Los primeros 30 despachos pagan el plan Profesional a <b>$6 al mes de por vida</b>, mientras mantengan la suscripción.' },
@@ -632,7 +631,7 @@ function pintarMiDespacho() {
   $('m-abrir').textContent = dir ? 'Abrir mi despacho' : 'Abrir mis casos en este despacho';
   $('m-abrir').style.display = sinEquipo ? 'none' : '';
   $('m-pronto').style.display = sinEquipo ? 'block' : 'none';
-  $('m-pronto').innerHTML = 'El plan <b>' + esc(c.plan.nombre) + '</b> de este despacho no incluye equipo de abogados. Cuando el director active el plan Despacho podrá volver a trabajar aquí; sus casos y notas siguen guardados.';
+  $('m-pronto').innerHTML = 'El plan <b>' + esc(c.plan.nombre) + '</b> de este despacho no incluye equipo de abogados. Cuando el director mejore el plan podrá volver a trabajar aquí; sus casos y notas siguen guardados.';
 }
 
 // ===== Lista de casos =====
@@ -842,7 +841,7 @@ async function cargarEquipo() {
 function pintarEquipo(eq) {
   const usados = eq.miembros.length + eq.pendientes.length;
   $('e-cupo').innerHTML = 'Plan ' + esc(eq.planNombre) + ': hasta <b>' + eq.cupo + (eq.cupo === 1 ? ' abogado' : ' abogados') + '</b> (incluido usted). En uso: ' + usados + '.' +
-    (eq.cupo === 1 ? ' Para trabajar en equipo elija el plan <b>Despacho</b>.' : '');
+    (eq.cupo === 1 ? ' Para trabajar en equipo elija un plan pagado: <b>Esencial</b> (3), <b>Profesional</b> (6) o <b>Despacho</b> (20).' : '');
   $('e-miembros').innerHTML = eq.miembros.map(m => '<div class="persona"><div class="q"><b>' + esc(m.nombre) + ' <span class="mat">' + (m.rol === 'director' ? 'Director' : 'Abogado') + '</span></b><span>' +
     esc(m.email || '') + (m.inpre ? ' · INPRE ' + esc(m.inpre) : '') + '</span></div>' +
     (m.rol !== 'director' ? '<button class="mini" onclick="quitarMiembro(\'' + esc(m.uid) + '\',\'' + esc(m.nombre).replace(/'/g, '') + '\')">Quitar</button>' : '') + '</div>').join('');

@@ -11,11 +11,11 @@ const DIA = 86400000;
 
 // ---------- Planes (precios en USD; se pagan en Bs. a tasa BCV) ----------
 const PLANES = {
-  gratis:      { nombre: 'Gratis',      precio: 0,  casos: 3,    mb: 100,   abogados: 1, portalClientes: false, push: false, logoPdf: false, calculadora: 'basica' },
-  prueba:      { nombre: 'Prueba gratis (30 días)', precio: 0, casos: null, mb: 5120, abogados: 5, portalClientes: true, push: true, logoPdf: true, calculadora: 'completa' },
-  esencial:    { nombre: 'Esencial',    precio: 5,  casos: 25,   mb: 2048,  abogados: 1, portalClientes: false, push: true, logoPdf: true, calculadora: 'completa' },
-  profesional: { nombre: 'Profesional', precio: 10, casos: null, mb: 5120,  abogados: 1, portalClientes: true,  push: true, logoPdf: true, calculadora: 'completa' },
-  despacho:    { nombre: 'Despacho',    precio: 20, casos: null, mb: 15360, abogados: 5, portalClientes: true,  push: true, logoPdf: true, calculadora: 'completa' }
+  gratis:      { nombre: 'Gratis',      precio: 0,  casos: 3,    mb: 100,   abogados: 1, portalClientes: false, push: false, logoPdf: false },
+  prueba:      { nombre: 'Prueba gratis (30 días)', precio: 0, casos: null, mb: 5120, abogados: 20, portalClientes: true, push: true, logoPdf: true },
+  esencial:    { nombre: 'Esencial',    precio: 5,  casos: 25,   mb: 2048,  abogados: 3, portalClientes: false, push: true, logoPdf: true },
+  profesional: { nombre: 'Profesional', precio: 10, casos: null, mb: 5120,  abogados: 6, portalClientes: true,  push: true, logoPdf: true },
+  despacho:    { nombre: 'Despacho',    precio: 20, casos: null, mb: 15360, abogados: 20, portalClientes: true,  push: true, logoPdf: true }
 };
 const DIAS_PRUEBA = 30;
 
@@ -421,7 +421,7 @@ exports.diInvitarAbogado = F.https.onCall(async (data, context) => {
   if (eq.miembros.some(m => (m.email || '').toLowerCase() === email)) throw err('already-exists', 'Ese abogado ya está en su equipo.');
   if (eq.pendientes.some(p => p.email === email)) throw err('already-exists', 'Ya hay una invitación pendiente para ese correo.');
   if (eq.miembros.length + eq.pendientes.length >= ctx.plan.abogados)
-    throw err('resource-exhausted', 'Su plan (' + ctx.plan.nombre + ') permite ' + ctx.plan.abogados + (ctx.plan.abogados === 1 ? ' abogado' : ' abogados') + ' en total.' + (ctx.plan.tipo === 'despacho' || ctx.plan.tipo === 'prueba' ? '' : ' Con el plan Despacho puede tener hasta 5.'));
+    throw err('resource-exhausted', 'Su plan (' + ctx.plan.nombre + ') permite ' + ctx.plan.abogados + (ctx.plan.abogados === 1 ? ' abogado' : ' abogados') + ' en total, contándolo a usted.' + ({ gratis: ' Con el plan Esencial puede tener hasta 3, con el Profesional hasta 6 y con el Despacho hasta 20.', esencial: ' Con el plan Profesional puede tener hasta 6 y con el Despacho hasta 20.', profesional: ' Con el plan Despacho puede tener hasta 20.' }[ctx.plan.tipo] || ''));
   const codigo = await crearInvitacion({ tipo: 'abogado', did: ctx.did, email, nombre, creadoPor: ctx.uid });
   await db.ref('di/invPorDespacho/' + ctx.did + '/' + codigo).set(true);
   return Object.assign(await vistaEquipo(ctx), { codigo });
@@ -702,12 +702,12 @@ function esAbogadoDelCasoL(c, usuario, nombre) {
   return !!nombre && normTxtL(c.abogadoAsignado) === normTxtL(nombre);
 }
 
-// Equipo con permiso: el plan debe incluir abogados (el plan Gratis y el Esencial son de un solo abogado)
+// Equipo con permiso: el plan debe incluir abogados (el plan Gratis es de un solo abogado)
 async function equipoDI(context, did, soloAbogado) {
   const ctx = await ctxEquipo(context, String(did || ''));
   if (soloAbogado && ctx.rol !== 'abogado') throw err('permission-denied', 'Esta sección es para los abogados del equipo.');
   if (ctx.rol === 'abogado' && (ctx.plan.abogados || 1) <= 1)
-    throw err('failed-precondition', 'El plan ' + ctx.plan.nombre + ' del despacho no incluye equipo de abogados. El director puede activar el plan Despacho para que usted siga trabajando aquí.');
+    throw err('failed-precondition', 'El plan ' + ctx.plan.nombre + ' del despacho no incluye equipo de abogados. El director puede mejorar el plan para que usted siga trabajando aquí.');
   ctx.usuario = ctx.rol === 'director' ? 'admin' : ctx.uid;
   ctx.nombre = ctx.m.nombre || (ctx.rol === 'director' ? 'Director' : 'Abogado');
   return ctx;

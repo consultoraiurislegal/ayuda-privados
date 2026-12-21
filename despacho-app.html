@@ -7499,7 +7499,7 @@ async function diEntrar(user) {
     try { localStorage.setItem('di_nombre', NOMBRE_DESP); localStorage.setItem('di_titular', NOMBRE_TITULAR); localStorage.setItem('di_tel', TEL_TITULAR); localStorage.setItem('di_ctx', s.did); } catch (e) { }
     if (s.rol !== 'director') {
         if ((s.plan.abogados || 1) <= 1) {
-            diPantalla('<div style="font-size:40px">👥</div><div style="max-width:380px">El plan <b>' + diEsc(s.plan.nombre) + '</b> de <b>' + diEsc(s.nombre) + '</b> no incluye equipo de abogados. Cuando el director active el plan Despacho podrá volver a trabajar aquí. Sus casos y notas siguen guardados.</div><a href="despacho.html">Volver</a>');
+            diPantalla('<div style="font-size:40px">👥</div><div style="max-width:380px">El plan <b>' + diEsc(s.plan.nombre) + '</b> de <b>' + diEsc(s.nombre) + '</b> no incluye equipo de abogados. Cuando el director mejore el plan podrá volver a trabajar aquí. Sus casos y notas siguen guardados.</div><a href="despacho.html">Volver</a>');
             return;
         }
         // Abogado del equipo: el mismo panel de abogado del portal, solo con los casos que el director le asignó
@@ -7939,7 +7939,7 @@ const DI_GUIAS = [
         'Toque <b>🔗 Crear enlace de invitación</b>.',
         'Toque <b>💬 WhatsApp</b> y envíeselo. La persona lo abre y entra con su Gmail.'],
       tip: 'Solo puede ver su propio caso, nunca modificarlo. Puede quitarle el acceso cuando quiera desde el mismo lugar.' },
-    { r: 'director', g: 'Clientes y equipo', ic: '👥', t: 'Invitar a un abogado a su equipo', d: 'Planes Profesional y Despacho', v: 'invitar-abogado', p: [
+    { r: 'director', g: 'Clientes y equipo', ic: '👥', t: 'Invitar a un abogado a su equipo', d: 'Esencial: 3 · Profesional: 6 · Despacho: 20', v: 'invitar-abogado', p: [
         'Arriba toque <b>👥 Agregar abogados</b> (o en la pantalla de Despacho Iuris, la pestaña <b>👥 Equipo</b>).',
         'Escriba el nombre y el <b>Gmail</b> del abogado.',
         'Toque <b>Crear invitación</b> y envíele el enlace por WhatsApp.',
