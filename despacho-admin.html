@@ -143,7 +143,8 @@ async function resolver(id, accion, b) {
 const SENAL = { verde: ['🟢 La usa', '#e3f3e8', '#1e6b3a'], amarillo: ['🟡 Solo mira', '#fff4d6', '#7a5a1c'], rojo: ['🔴 Abandonó', '#fde8e8', '#a12a2a'] };
 function haceCuanto(ms) {
   if (!ms) return 'nunca';
-  const d = Math.floor((Date.now() - ms) / 864e5);
+  const dia = t => { const x = new Date(t); return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()); };   // días de calendario, no horas
+  const d = Math.round((dia(Date.now()) - dia(ms)) / 864e5);
   return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
 }
 function usoHtml(u) {
