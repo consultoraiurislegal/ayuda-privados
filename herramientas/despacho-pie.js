@@ -20,7 +20,7 @@ async function diEntrar(user) {
     } catch (e) { }
     if (casoCli) return diEntrarCliente(user, pedido, casoCli);
     let s;
-    try { s = await llamar('diSesion', { did: pedido === 'cliente' ? '' : pedido }); }
+    try { s = await llamar('diSesion', { did: pedido === 'cliente' ? '' : pedido, instalada: diInstalada() }); }
     catch (e) {
         diPantalla('<div style="font-size:40px">🔒</div><div>' + diEsc((e && e.message) || 'No se pudo abrir el despacho.') + '</div><a href="despacho.html">Volver a Despacho Iuris</a>');
         return;
@@ -391,6 +391,7 @@ const DI_TOUR = {
     ]
 };
 const diRolAyuda = () => !DI ? 'cliente' : (DI.rol === 'director' ? 'director' : DI.rol === 'abogado' ? 'abogado' : 'cliente');
+function diInstalada() { try { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) { return false; } }
 const diVisible = el => !!(el && el.offsetParent !== null && el.getBoundingClientRect().width > 0);
 let diTourPasos = [], diTourI = 0;
 function diTourIniciar(forzar) {

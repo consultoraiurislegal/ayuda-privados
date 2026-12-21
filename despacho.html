@@ -524,7 +524,7 @@ auth.onAuthStateChanged(async u => {
 async function cargarEstado(nuevo) {
   mostrar('s-carga');
   try {
-    estado = await llamar('diEstado');
+    estado = await llamar('diEstado', { instalada: (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true });
     if (!estado.registrado) return prepararRegistro(estado, auth.currentUser);
     iniciarPanel(nuevo);
   } catch (e) { mostrar('s-bienvenida'); error('err-entrada', msgErr(e)); }

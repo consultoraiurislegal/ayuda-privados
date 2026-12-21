@@ -212,6 +212,15 @@ function exigirEscritura(ctx, activos) {
 }
 const nombresDe = o => Object.values(o || {}).map(x => (x && (x.nombre || x)) || '').filter(Boolean);
 
+// ---------- Uso de la app (para el panel de administración: solo fechas y si la instaló, nada del contenido) ----------
+function marcarUso(did, quien, instalada) {
+  if (!idSeguro(did)) return;
+  const ahora = Date.now(), dia = new Date(ahora - 4 * 3600000).toISOString().slice(0, 10);
+  const up = { ['di/actividad/' + did + '/ultimo']: ahora, ['di/actividad/' + did + '/dias/' + dia]: true, ['di/actividad/' + did + '/ultimoPor']: quien };
+  if (instalada === true) up['di/actividad/' + did + '/instalada'] = true;
+  db.ref().update(up).catch(() => { });
+}
+
 // ---------- Estado de la cuenta (todos los despachos y casos de la persona) ----------
 exports.diEstado = F.https.onCall(async (data, context) => {
   const g = cuentaGoogle(context);
@@ -236,7 +245,7 @@ exports.diEstado = F.https.onCall(async (data, context) => {
   const avisos = objLista(u && u.avisos).sort((a, b) => b.ts - a.ts).slice(0, 10);
   const base = d ? vistaDespacho(d, ahora) : { registrado: contextos.length > 0 || nCliente > 0 };
   if (!d) db.ref('di/usuarios/' + g.uid + '/ultimoIngreso').set(ahora).catch(() => { });
-  else db.ref('di/despachos/' + g.uid + '/ultimoIngreso').set(ahora).catch(() => { });
+  else { db.ref('di/despachos/' + g.uid + '/ultimoIngreso').set(ahora).catch(() => { }); marcarUso(g.uid, 'director', (data || {}).instalada); }
   return Object.assign(base, { propio: !!d, email: g.email, nombreGoogle: g.nombreGoogle, contextos, casosComoCliente: nCliente, avisos, planes: PLANES, ahora });
 });
 
@@ -660,6 +669,8 @@ exports.diSesion = F.https.onCall(async (data, context) => {
   }
   const claimsCambiados = await ponerCredenciales(g.uid, context.auth.token);
   const t = ctx.d.titular || {};
+  if (ctx.rol === 'director') db.ref('di/despachos/' + did + '/ultimoIngreso').set(Date.now()).catch(() => { });
+  marcarUso(did, ctx.rol, data.instalada);
   return {
     did, rol: ctx.rol, miNombre: ctx.m.nombre,
     nombre: (ctx.d.despacho && ctx.d.despacho.nombre) || t.nombre,
@@ -676,6 +687,7 @@ exports.diContarCasos = F.database.ref('/di/t/{did}/portal_independiente/{caso}'
   const { did, caso } = ctx.params;
   const antes = casoCuenta(caso, cambio.before.val()), despues = casoCuenta(caso, cambio.after.val());
   if (antes === despues) return null;
+  if (!(await val('di/despachos/' + did + '/creado'))) return null;   // despacho borrado o inexistente: no se crea nada
   const ref = db.ref('di/despachos/' + did + '/uso/casosPortal');
   if ((await ref.once('value')).val() == null) return recontarPortal(did);
   return ref.transaction(n => Math.max(0, (n || 0) + (despues ? 1 : -1)));
@@ -1636,12 +1648,43 @@ exports.diAdminActualizarTasas = F.https.onCall(async (data, context) => {
 });
 
 // ---------- Administrador: despachos registrados ----------
+// Cuántas cosas hay en el despacho (solo números: nunca nombres ni textos de los casos)
+async function usoDespacho(did, d, ahora) {
+  const [casos, notas, miembros, accesos, tokens, act] = await Promise.all([val(T(did, 'portal_independiente')), val(T(did, 'seguimiento_casos')),
+    val('di/miembros/' + did), val('di/accesos/' + did), val('di/tokens/' + did), val('di/actividad/' + did)]);
+  const u = { audiencias: 0, actividades: 0, pruebas: 0, documentos: 0, notas: 0 };
+  Object.entries(casos || {}).forEach(([id, c]) => {
+    if (!c || typeof c !== 'object' || c.rol === 'abogado' || c.rol === 'admin') return;
+    const ex = c.extras || {};
+    u.audiencias += arrL(ex.audiencias).filter(Boolean).length;
+    u.actividades += arrL(ex.actividades).filter(Boolean).length;
+    u.documentos += arrL(ex.documentos).filter(Boolean).length;
+    arrL(c.expedientes).forEach(e => { if (e) u.pruebas += arrL(e.pruebasJuicio).filter(Boolean).length; });
+  });
+  Object.values(notas || {}).forEach(n => { u.notas += Object.keys((n && n.notas_historial) || {}).length; });
+  const personas = new Set();
+  Object.values(accesos || {}).forEach(c => Object.keys(c || {}).forEach(k => personas.add(k)));
+  const a = act || {}, desde = new Date(ahora - 30 * DIA - 4 * 3600000).toISOString().slice(0, 10);
+  const ultimo = Math.max(a.ultimo || 0, d.ultimoIngreso || 0);
+  const nCasos = casosDe(d), dias30 = Object.keys(a.dias || {}).filter(x => x >= desde).length;
+  const senal = ahora - ultimo > 14 * DIA ? 'rojo' : (nCasos > 0 && ahora - ultimo <= 7 * DIA ? 'verde' : 'amarillo');
+  return Object.assign(u, {
+    abogados: Object.entries(miembros || {}).filter(([k, m]) => m && m.activo !== false && k !== did).length,
+    clientesAcceso: personas.size, avisos: !!tokens && Object.keys(tokens).length > 0, instalada: !!a.instalada,
+    mb: Math.round(((d.uso && d.uso.bytes) || 0) / 1048576 * 10) / 10, dias30, ultimo, senal
+  });
+}
+
 exports.diAdminDespachos = F.https.onCall(async (data, context) => {
   soloAdminDI(context);
   const todos = (await val('di/despachos')) || {}, fund = (await val('di/fundadores')) || {}, ahora = Date.now();
+  Object.keys(todos).forEach(k => { if (!todos[k] || !todos[k].titular) delete todos[k]; });   // registros incompletos
+  const usos = {};
+  await Promise.all(Object.entries(todos).map(async ([did, d]) => { try { usos[did] = await usoDespacho(did, d || {}, ahora); } catch (e) { console.error('uso', did, e); } }));
   const lista = Object.entries(todos).map(([did, d]) => {
     const t = d.titular || {}, pl = resumenPlan(d.plan, ahora);
     return {
+      uso: usos[did] || null,
       did, despacho: (d.despacho && d.despacho.nombre) || '', nombre: t.nombre || '', email: t.email || '', inpre: t.inpre || '',
       telefono: t.telefono || '', estado: t.estado || '', ciudad: t.ciudad || '', creado: d.creado || 0, ultimoIngreso: d.ultimoIngreso || 0,
       plan: pl.tipo, planNombre: pl.nombre, vence: pl.vence, dias: pl.diasRestantes, provisional: !!(d.plan && d.plan.provisional && d.plan.vence > ahora),
@@ -1649,5 +1692,6 @@ exports.diAdminDespachos = F.https.onCall(async (data, context) => {
     };
   }).sort((a, b) => b.creado - a.creado);
   const cuenta = t => lista.filter(x => x.plan === t).length;
-  return { total: lista.length, prueba: cuenta('prueba'), gratis: cuenta('gratis'), pago: lista.filter(x => !['prueba', 'gratis'].includes(x.plan)).length, lista };
+  const senal = c => lista.filter(x => x.uso && x.uso.senal === c).length;
+  return { verde: senal('verde'), amarillo: senal('amarillo'), rojo: senal('rojo'), total: lista.length, prueba: cuenta('prueba'), gratis: cuenta('gratis'), pago: lista.filter(x => !['prueba', 'gratis'].includes(x.plan)).length, lista };
 });

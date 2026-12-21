@@ -140,12 +140,32 @@ async function resolver(id, accion, b) {
   catch (e) { alert(msg(e)); b.disabled = false; }
 }
 
+const SENAL = { verde: ['🟢 La usa', '#e3f3e8', '#1e6b3a'], amarillo: ['🟡 Solo mira', '#fff4d6', '#7a5a1c'], rojo: ['🔴 Abandonó', '#fde8e8', '#a12a2a'] };
+function haceCuanto(ms) {
+  if (!ms) return 'nunca';
+  const d = Math.floor((Date.now() - ms) / 864e5);
+  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
+}
+function usoHtml(u) {
+  if (!u) return '';
+  const s = SENAL[u.senal] || SENAL.amarillo;
+  const n = (v, t) => '<div style="background:#f6f7fb;border-radius:10px;padding:8px 4px;text-align:center"><div style="font-weight:800;font-size:18px;color:var(--n)">' + v + '</div><div class="peq" style="font-size:11px;line-height:1.2">' + t + '</div></div>';
+  return '<div style="margin:10px 0 4px;border-top:1px solid var(--linea);padding-top:10px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>📈 Uso</b><span style="background:' + s[1] + ';color:' + s[2] + ';font-weight:700;font-size:13px;border-radius:20px;padding:4px 10px">' + s[0] + '</span></div>' +
+    '<p class="peq" style="margin:0 0 8px">Última actividad: <b>' + haceCuanto(u.ultimo) + '</b> · Entró <b>' + u.dias30 + '</b> ' + (u.dias30 === 1 ? 'día' : 'días distintos') + ' en el último mes</p>' +
+    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">' +
+    n(u.notas, 'notas') + n(u.audiencias, 'audiencias') + n(u.actividades, 'actividades') + n(u.pruebas, 'pruebas') +
+    n(u.documentos, 'documentos') + n(u.abogados, 'abogados invitados') + n(u.clientesAcceso, 'clientes con acceso') + n(u.mb + ' MB', 'espacio') + '</div>' +
+    '<p class="peq" style="margin:8px 0 0">' + (u.avisos ? '🔔 Avisos activados' : '🔕 Sin avisos en el teléfono') + ' · ' + (u.instalada ? '📲 App instalada' : '🌐 Usa el navegador') + '</p></div>';
+}
 async function pintarRegistrados() {
   let r; try { r = await llamar('diAdminDespachos', {}); }
   catch (e) { $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
   const chip = (n, t) => '<div style="flex:1;min-width:70px;background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 4px;text-align:center"><div style="font-size:24px;font-weight:800;color:var(--n)">' + n + '</div><div class="peq">' + t + '</div></div>';
   const ESTILO = { prueba: 'prov', gratis: 'dif' };
-  let h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + chip(r.total, 'Registrados') + chip(r.prueba, 'En prueba') + chip(r.pago, 'Pagando') + chip(r.gratis, 'Gratis') + '</div>';
+  let h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' + chip(r.total, 'Registrados') + chip(r.prueba, 'En prueba') + chip(r.pago, 'Pagando') + chip(r.gratis, 'Gratis') + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">' + chip('🟢 ' + (r.verde || 0), 'La usan') + chip('🟡 ' + (r.amarillo || 0), 'Solo miran') + chip('🔴 ' + (r.rojo || 0), 'Abandonaron') + '</div>' +
+    '<p class="peq" style="margin:0 0 12px">🟢 tiene casos y entró en los últimos 7 días · 🟡 entró hace poco pero sin casos, o tiene casos y no entra hace más de 7 días · 🔴 no entra hace más de 14 días. Solo se cuentan números, nunca el contenido de los casos.</p>';
   if (!r.lista.length) h += '<div class="vacio">Todavía nadie se ha registrado.</div>';
   h += '<div class="tarj"><h2>📧 Correos registrados</h2><p class="peq" style="word-break:break-all">' + (r.lista.map(x => esc(x.email)).join(', ') || '—') + '</p>' +
     (r.lista.length ? '<div class="btns"><button class="btn btn-l" onclick="navigator.clipboard.writeText(\'' + r.lista.map(x => x.email).join(', ').replace(/'/g, '') + '\').then(()=>this.textContent=\'✅ Copiados\')">📋 Copiar todos los correos</button></div>' : '') + '</div>';
@@ -154,7 +174,7 @@ async function pintarRegistrados() {
     const plan = x.planNombre + (x.plan === 'prueba' && x.dias != null ? ' · quedan ' + x.dias + ' días' : x.vence && x.plan !== 'gratis' ? ' · hasta ' + fechaH(x.vence) : '') + (x.provisional ? ' (provisional)' : '') + (x.fundador ? ' · 🏅 Fundador' : '');
     const filas = [['Titular', x.nombre], ['Correo', x.email], ['INPRE', x.inpre], ['Teléfono', x.telefono], ['Lugar', [x.ciudad, x.estado].filter(Boolean).join(', ')], ['Plan', plan], ['Casos activos', String(x.casos)], ['Registrado', fechaH(x.creado)], ['Último ingreso', fechaH(x.ultimoIngreso)]].filter(f => f[1]);
     return '<div class="tarj"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>' + esc(x.despacho || x.nombre) + '</h2><span class="est ' + (ESTILO[x.plan] || '') + '" style="' + (ESTILO[x.plan] ? '' : 'background:#e3f3e8;color:#1e6b3a') + '">' + esc(x.planNombre) + '</span></div>' +
-      '<dl class="dl">' + filas.map(f => '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' +
+      '<dl class="dl">' + filas.map(f => '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' + usoHtml(x.uso) +
       '<div class="btns">' + (tel ? '<a class="btn btn-l" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/' + tel + '">💬 WhatsApp</a>' : '') + '<a class="btn btn-l" style="flex:1" href="mailto:' + esc(x.email) + '">✉️ Correo</a></div></div>';
   }).join('');
   $('contenido').innerHTML = h;
