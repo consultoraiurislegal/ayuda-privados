@@ -435,7 +435,7 @@ const DI_GUIAS = [
         'Toque la <b>barra azul</b> de cada expediente para cerrarlo o abrirlo.',
         'Toque <b>💾 GUARDAR</b> al final.'],
       tip: 'Un mismo cliente puede tener varios expedientes de distintas materias.' },
-    { r: 'director', g: 'Casos', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', p: [
+    { r: 'director', g: 'Casos', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', v: 'pruebas', p: [
         'Busque al cliente y tóquelo.',
         'Vaya a <b>📊 Seguimiento</b>. Arriba están las <b>barras de progreso</b> de cada expediente: general, testimoniales y documentales.',
         'Toque <b>➕ Agregar prueba</b>: escriba el testigo o documento, el tipo y el estatus. Puede adjuntar un PDF.',
@@ -496,7 +496,7 @@ const DI_GUIAS = [
         'Toque la pestaña <b>📂 Mis casos</b>.',
         'Toque un caso para ver sus expedientes y datos.',
         'Si no ve un caso, pídale al director que lo elija a usted como abogado responsable.'] },
-    { r: 'abogado', g: 'Mi trabajo', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', p: [
+    { r: 'abogado', g: 'Mi trabajo', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', v: 'pruebas-abogado', p: [
         'En <b>📂 Mis casos</b> toque <b>📂 Abrir caso</b>.',
         'Baje a <b>🔎 Pruebas</b>: ve las barras de progreso del expediente (general, testimoniales y documentales).',
         'Toque <b>➕ Agregar prueba</b>, llene los datos y toque <b>💾 Guardar prueba</b>.',
