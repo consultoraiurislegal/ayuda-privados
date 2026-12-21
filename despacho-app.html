@@ -6253,10 +6253,64 @@ function mcPintar() {
             campos.map(f => mcCampoHtml(f, e[f[0]])).join('') +
             '<div class="mc-acc"><button type="button" class="ok" data-mc="guardar-exp" data-i="' + i + '">💾 Guardar expediente</button></div></div></details>';
     });
+    h += mcPruebasHtml(c);
     h += mcSeccionHtml('audiencias', '⚖️ Audiencias', 'Agregar audiencia', MC_AUD, ex.audiencias);
     h += mcSeccionHtml('actividades', '🛠️ Actividades del expediente', 'Agregar actividad', MC_ACT, ex.actividades);
     h += mcNotasHtml(c.notas) + mcDocsHtml(ex.documentos) + mcAvisoHtml();
     cont.innerHTML = h;
+}
+
+// Pruebas del expediente para el abogado: barras de progreso y carga de pruebas
+let mcPr = null;
+function mcPruebasHtml(c) {
+    let h = '';
+    agArr(c.expedientes).forEach((e, ei) => {
+        if (!e || esReg(e)) return;
+        const arr = Array.isArray(e.pruebasJuicio) ? e.pruebasJuicio : agArr(e.pruebasJuicio);
+        const r = resumenPruebas(arr.filter(Boolean)), ests = estatusPara(e), puede = true;
+        h += '<h5 class="mc-tit">🔎 Pruebas · ' + esc(e.numExpediente || 'Expediente ' + (ei + 1)) + '</h5><article class="mc-card">' +
+            barraPrueba('Progreso general', r.all, 'g') + barraPrueba('Testimoniales', r.test, 't') + barraPrueba('Documentales y demás', r.doc, 'd') +
+            (r.des ? '<div class="mc-fila">ℹ️ ' + r.des + ' desistida(s): no cuentan en el progreso.</div>' : '') + '</article>';
+        if (puede && mcPr && mcPr.e === ei && mcPr.p === -1) h += mcFormPruebaHtml(ei, -1, {}, ests);
+        arr.forEach((p, pi) => {
+            if (!p) return;
+            if (puede && mcPr && mcPr.e === ei && mcPr.p === pi) { h += mcFormPruebaHtml(ei, pi, p, ests); return; }
+            const t = TIPOS_PRUEBA.find(x => x.v === p.tipo) || { ic: '📄', et: p.tipo || 'Documental' }, ok = pruebaCumplida(p);
+            h += '<article class="pr-card ' + (p.estatus === 'Desistida' ? 'des' : (ok ? 'ok' : 'pend')) + '"><div class="pr-top"><span class="pr-ic">' + t.ic + '</span><div class="pr-tt"><b>' + esc(p.organo || 'Sin descripción') + '</b><small>' + esc(t.et) + (p.fecha ? ' · ' + esc(fmtFechaPr(p.fecha)) : '') + '</small></div>' +
+                '<span class="pr-est ' + slugEst(p.estatus) + '">' + esc(p.estatus || ests[0]) + '</span></div>' +
+                (p.cuadro ? '<p class="pr-cuadro">' + esc(p.cuadro) + '</p>' : '') +
+                (p.pdfUrl && /^https?:\/\//.test(p.pdfUrl) ? btnArchivo(p.pdfUrl, '📎 Ver anexo PDF') : '');
+            if (puede) h += '<div class="pr-estados">' + ests.map(x => '<button type="button" data-mc="pr-est" data-e="' + ei + '" data-p="' + pi + '" data-v="' + x + '" class="' + (p.estatus === x ? 'on' : '') + '">' + x + '</button>').join('') + '</div>' +
+                '<div class="mc-acc"><button type="button" data-mc="pr-editar" data-e="' + ei + '" data-p="' + pi + '">✏️ Editar</button><button type="button" data-mc="pr-borrar" data-e="' + ei + '" data-p="' + pi + '">🗑 Quitar</button></div>';
+            h += '</article>';
+        });
+        if (!arr.filter(Boolean).length && !(mcPr && mcPr.e === ei)) h += '<div class="mc-vacio">Aún no hay pruebas en este expediente.</div>';
+        if (puede && !(mcPr && mcPr.e === ei)) h += '<div class="mc-acc"><button type="button" class="ok" data-mc="pr-nueva" data-e="' + ei + '">➕ Agregar prueba</button></div>';
+    });
+    return h;
+}
+function mcFormPruebaHtml(ei, pi, p, ests) {
+    return '<article class="mc-card mc-form mc-prf" data-e="' + ei + '" data-p="' + pi + '">' +
+        '<label>Órgano de prueba (testigo, documento, experto…)</label><input type="text" class="pf-organo" maxlength="160" value="' + esc(p.organo || '') + '" placeholder="Ej: Testigo Juan Pérez / Acta de aprehensión">' +
+        '<label>Tipo de prueba</label><select class="pf-tipo">' + TIPOS_PRUEBA.map(t => '<option value="' + t.v + '"' + (p.tipo === t.v ? ' selected' : '') + '>' + t.et + '</option>').join('') + '</select>' +
+        '<label>Estatus</label><select class="pf-estatus">' + ests.map(x => '<option' + ((p.estatus || ests[0]) === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>' +
+        '<label>Fecha de evacuación o incorporación (opcional)</label><input type="date" class="pf-fecha" value="' + esc(p.fecha || '') + '">' +
+        '<label>Detalle o resultado</label><textarea class="pf-cuadro" placeholder="Qué se evacuó, qué declaró, qué resultó…">' + esc(p.cuadro || '') + '</textarea>' +
+        '<label>Anexo en PDF (opcional)</label><input type="file" class="pf-pdf" accept="application/pdf">' + (p.pdfUrl ? '<small>Ya tiene un PDF; si sube otro, lo reemplaza.</small>' : '') +
+        '<div class="mc-acc"><button type="button" class="ok" data-mc="pr-guardar">💾 Guardar prueba</button><button type="button" data-mc="pr-cancelar">Cancelar</button></div></article>';
+}
+async function mcGuardarPrueba(b) {
+    const f = b.closest('.mc-prf'), ei = +f.dataset.e, pi = +f.dataset.p;
+    const p = { organo: f.querySelector('.pf-organo').value.trim(), tipo: f.querySelector('.pf-tipo').value, estatus: f.querySelector('.pf-estatus').value, fecha: f.querySelector('.pf-fecha').value || '', cuadro: f.querySelector('.pf-cuadro').value.trim() };
+    if (!p.organo) { alert('Escriba el nombre o la descripción de la prueba.'); return; }
+    const file = f.querySelector('.pf-pdf').files[0], txt0 = b.textContent;
+    if (file) {
+        b.disabled = true;
+        try { const r = await subirArchivoStorage(file, nombreSeguroArchivo(mcSel), pc => { b.textContent = '⏳ Subiendo… ' + pc + '%'; }); p.pdfUrl = r.url; }
+        catch (e) { alert('No se pudo subir el PDF: ' + ((e && e.message) || e)); b.disabled = false; b.textContent = txt0; return; }
+        b.textContent = txt0; b.disabled = false;
+    }
+    mcEnviar({ op: 'prueba', idx: ei, pi: pi, prueba: p }, b);
 }
 
 function mcSeccionHtml(sec, titulo, textoAdd, campos, lista) {
@@ -6363,7 +6417,7 @@ async function mcEnviar(datos, boton) {
     try {
         const r = await llamar('guardarCasoAbogado', Object.assign({ cliente: mcSel }, datos));
         if (r && r.caso) mcCasos[mcSel] = r.caso;
-        mcEdit = null; mcPintar();
+        mcEdit = null; mcPr = null; mcPintar();
         avisoRapido('✅ Guardado');
         try { if (document.getElementById('tab-agenda')) agCargarEquipo(); } catch (e) { }
     } catch (e) { alert('No se pudo guardar: ' + ((e && e.message) || e)); if (boton) boton.disabled = false; }
@@ -6379,9 +6433,19 @@ function mcClick(ev) {
     }
     if (a === 'doc') { mcSubirDoc(b); return; }
     if (a === 'aviso') { mcEnviarAviso(b); return; }
-    if (a === 'abrir') { mcSel = b.dataset.id; mcEdit = null; mcPintar(); window.scrollTo(0, 0); return; }
+    if (a === 'abrir') { mcSel = b.dataset.id; mcEdit = null; mcPr = null; mcPintar(); window.scrollTo(0, 0); return; }
     if (a === 'volver') { mcSel = ''; mcEdit = null; mcPintar(); marcarClienteActivo(''); return; }
     if (a === 'cancelar') { mcEdit = null; mcPintar(); return; }
+    if (a === 'pr-nueva') { mcPr = { e: +b.dataset.e, p: -1 }; mcPintar(); return; }
+    if (a === 'pr-editar') { mcPr = { e: +b.dataset.e, p: +b.dataset.p }; mcPintar(); return; }
+    if (a === 'pr-cancelar') { mcPr = null; mcPintar(); return; }
+    if (a === 'pr-guardar') { mcGuardarPrueba(b); return; }
+    if (a === 'pr-est' || a === 'pr-borrar') {
+        const ei = +b.dataset.e, pi = +b.dataset.p, e = agArr(caso.expedientes)[ei] || {}, p = (Array.isArray(e.pruebasJuicio) ? e.pruebasJuicio : agArr(e.pruebasJuicio))[pi];
+        if (!p) { alert('No se encontró la prueba. Actualice la lista.'); return; }
+        if (a === 'pr-borrar') { if (confirm('¿Quitar la prueba “' + (p.organo || '') + '”?')) mcEnviar({ op: 'prueba', idx: ei, pi: pi, borrar: true }, b); return; }
+        mcEnviar({ op: 'prueba', idx: ei, pi: pi, prueba: Object.assign({}, p, { estatus: b.dataset.v }) }, b); return;
+    }
     if (a === 'nuevo') { mcEdit = { s: b.dataset.s, id: '' }; mcPintar(); return; }
     if (a === 'editar') { mcEdit = { s: b.dataset.s, id: b.dataset.iid }; mcPintar(); return; }
     if (a === 'guardar-exp') {
@@ -7839,6 +7903,12 @@ const DI_GUIAS = [
         'Toque la <b>barra azul</b> de cada expediente para cerrarlo o abrirlo.',
         'Toque <b>💾 GUARDAR</b> al final.'],
       tip: 'Un mismo cliente puede tener varios expedientes de distintas materias.' },
+    { r: 'director', g: 'Casos', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', p: [
+        'Busque al cliente y tóquelo.',
+        'Vaya a <b>📊 Seguimiento</b>. Arriba están las <b>barras de progreso</b> de cada expediente: general, testimoniales y documentales.',
+        'Toque <b>➕ Agregar prueba</b>: escriba el testigo o documento, el tipo y el estatus. Puede adjuntar un PDF.',
+        'Cuando se evacúe, toque el botón <b>Evacuada</b> (o <b>Incorporada</b>) en la tarjeta: la barra sube sola.'],
+      tip: 'Las pruebas desistidas no cuentan en el porcentaje. El cliente ve las mismas barras.' },
     { r: 'director', g: 'Agenda', ic: '📅', t: 'Agendar una audiencia', d: 'Con recordatorio al teléfono', v: 'audiencia', p: [
         'Busque al cliente y tóquelo.',
         'En <b>📁 Información</b> abra <b>📅 Todas las audiencias</b>.',
@@ -7894,6 +7964,12 @@ const DI_GUIAS = [
         'Toque la pestaña <b>📂 Mis casos</b>.',
         'Toque un caso para ver sus expedientes y datos.',
         'Si no ve un caso, pídale al director que lo elija a usted como abogado responsable.'] },
+    { r: 'abogado', g: 'Mi trabajo', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', p: [
+        'En <b>📂 Mis casos</b> toque <b>📂 Abrir caso</b>.',
+        'Baje a <b>🔎 Pruebas</b>: ve las barras de progreso del expediente (general, testimoniales y documentales).',
+        'Toque <b>➕ Agregar prueba</b>, llene los datos y toque <b>💾 Guardar prueba</b>.',
+        'Cuando se evacúe, toque <b>Evacuada</b> en la tarjeta de la prueba: la barra se actualiza.'],
+      tip: 'El director recibe un aviso de cada prueba que usted registre o actualice.' },
     { r: 'abogado', g: 'Mi trabajo', ic: '📅', t: 'Agendar audiencias y actividades', d: 'Con recordatorio al teléfono', v: 'audiencia', p: [
         'Busque el caso con <b>🔎</b> y tóquelo.',
         'En <b>📁 Información</b> abra <b>📅 Todas las audiencias</b> o <b>🛠️ Actividades pendientes</b>.',

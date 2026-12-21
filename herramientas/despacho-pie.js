@@ -435,6 +435,12 @@ const DI_GUIAS = [
         'Toque la <b>barra azul</b> de cada expediente para cerrarlo o abrirlo.',
         'Toque <b>💾 GUARDAR</b> al final.'],
       tip: 'Un mismo cliente puede tener varios expedientes de distintas materias.' },
+    { r: 'director', g: 'Casos', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', p: [
+        'Busque al cliente y tóquelo.',
+        'Vaya a <b>📊 Seguimiento</b>. Arriba están las <b>barras de progreso</b> de cada expediente: general, testimoniales y documentales.',
+        'Toque <b>➕ Agregar prueba</b>: escriba el testigo o documento, el tipo y el estatus. Puede adjuntar un PDF.',
+        'Cuando se evacúe, toque el botón <b>Evacuada</b> (o <b>Incorporada</b>) en la tarjeta: la barra sube sola.'],
+      tip: 'Las pruebas desistidas no cuentan en el porcentaje. El cliente ve las mismas barras.' },
     { r: 'director', g: 'Agenda', ic: '📅', t: 'Agendar una audiencia', d: 'Con recordatorio al teléfono', v: 'audiencia', p: [
         'Busque al cliente y tóquelo.',
         'En <b>📁 Información</b> abra <b>📅 Todas las audiencias</b>.',
@@ -490,6 +496,12 @@ const DI_GUIAS = [
         'Toque la pestaña <b>📂 Mis casos</b>.',
         'Toque un caso para ver sus expedientes y datos.',
         'Si no ve un caso, pídale al director que lo elija a usted como abogado responsable.'] },
+    { r: 'abogado', g: 'Mi trabajo', ic: '🔎', t: 'Cargar pruebas y ver su avance', d: 'Barras de pruebas evacuadas', p: [
+        'En <b>📂 Mis casos</b> toque <b>📂 Abrir caso</b>.',
+        'Baje a <b>🔎 Pruebas</b>: ve las barras de progreso del expediente (general, testimoniales y documentales).',
+        'Toque <b>➕ Agregar prueba</b>, llene los datos y toque <b>💾 Guardar prueba</b>.',
+        'Cuando se evacúe, toque <b>Evacuada</b> en la tarjeta de la prueba: la barra se actualiza.'],
+      tip: 'El director recibe un aviso de cada prueba que usted registre o actualice.' },
     { r: 'abogado', g: 'Mi trabajo', ic: '📅', t: 'Agendar audiencias y actividades', d: 'Con recordatorio al teléfono', v: 'audiencia', p: [
         'Busque el caso con <b>🔎</b> y tóquelo.',
         'En <b>📁 Información</b> abra <b>📅 Todas las audiencias</b> o <b>🛠️ Actividades pendientes</b>.',

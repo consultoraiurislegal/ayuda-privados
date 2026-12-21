@@ -352,6 +352,8 @@ const CAMPOS_ITEM = {
   actividades: ['id', 'titulo', 'lugar', 'responsable', 'respUsuario', 'fecha', 'hora', 'avisar', 'prioridad', 'nota', 'estado', 'creada', 'cumplidaEl']
 };
 const txt = (v, n) => String(v == null ? '' : v).slice(0, n || 500);
+const TIPOS_PRUEBA = ['Testimonial', 'Testimonial experto', 'Documental', 'Experticia', 'Inspección judicial', 'Posiciones juradas', 'Informes de terceros'];
+const ESTATUS_PRUEBA = ['Por evacuar', 'Por incorporar', 'Por promover', 'Promovida', 'Admitida', 'Evacuada', 'Incorporada', 'Desistida'];
 
 exports.guardarCasoAbogado = F.https.onCall(async (data, context) => {
   const ab = await abogadoCtx(context);
@@ -385,6 +387,34 @@ exports.guardarCasoAbogado = F.https.onCall(async (data, context) => {
       return l;
     });
     aviso = (nueva ? 'agregó ' : 'actualizó ') + (sec === 'audiencias' ? 'la audiencia ' + (it.tipo || '') + ' del ' + fmtFecha(it.fecha) : 'la actividad ' + (it.titulo || ''));
+  } else if (op === 'prueba') {
+    // Pruebas del expediente: agregar, editar, cambiar estatus (Evacuada, Incorporada…) o quitar
+    const i = +data.idx, exps = c.expedientes, lista = arr(exps);
+    if (!(i >= 0) || !lista[i]) throw err('not-found', 'No se encontró el expediente.');
+    const ruta = base + '/expedientes/' + (Array.isArray(exps) ? i : Object.keys(exps)[i]) + '/pruebasJuicio';
+    const pi = Number.isInteger(data.pi) ? data.pi : -1, borrar = data.borrar === true;
+    let p = null;
+    if (!borrar) {
+      const d = data.prueba || {};
+      p = {
+        organo: txt(d.organo, 160).trim(),
+        tipo: TIPOS_PRUEBA.includes(d.tipo) ? d.tipo : 'Documental',
+        estatus: ESTATUS_PRUEBA.includes(d.estatus) ? d.estatus : 'Por evacuar',
+        fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : '',
+        cuadro: txt(d.cuadro, 3000).trim()
+      };
+      if (!p.organo) throw err('invalid-argument', 'Escriba el nombre o la descripción de la prueba.');
+      if (d.pdfUrl) { if (!/^https:\/\/firebasestorage\.googleapis\.com\//.test(String(d.pdfUrl))) throw err('invalid-argument', 'Archivo no válido.'); p.pdfUrl = String(d.pdfUrl); }
+    } else if (!(pi >= 0)) throw err('invalid-argument', 'Prueba no válida.');
+    let nombre = p ? p.organo : '';
+    await db.ref(ruta).transaction(cur => {
+      const l = arr(cur).slice();
+      if (borrar) { if (l[pi]) { nombre = l[pi].organo || ''; l.splice(pi, 1); } }
+      else if (pi >= 0 && l[pi]) l[pi] = Object.assign({}, l[pi], p, { ultimoCambio: { por: ab.usuario, cuando: Date.now() } });
+      else l.push(Object.assign({ pdfUrl: '' }, p, { creadaPor: ab.usuario }));
+      return l.length ? l : null;
+    });
+    aviso = borrar ? 'quitó la prueba “' + nombre + '”' : (pi >= 0 ? 'actualizó la prueba “' + nombre + '” (' + p.estatus + ')' : 'registró la prueba “' + nombre + '”');
   } else if (op === 'nota') {
     const texto = txt(data.texto, 4000).trim();
     if (!texto) throw err('invalid-argument', 'Escriba la nota.');
