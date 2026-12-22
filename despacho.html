@@ -602,7 +602,8 @@ function cambiarCtx(v) {
     if (c.rol === 'director') tabs.push(['equipo', '👥 Equipo']);
     if (estado.propio && v === miUid()) tabs.push(['plan', '⭐ Mi plan']);
   }
-  $('p-tabs').innerHTML = tabs.map(t => '<button data-v="' + t[0] + '" onclick="tab(\'' + t[0] + '\')">' + t[1] + '</button>').join('');
+  $('p-tabs').innerHTML = tabs.map(t => '<button data-v="' + t[0] + '" onclick="tab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') +
+    '<button onclick="location.href=\'jurisprudencia.html\'">📚 Jurisprudencia TSJ</button>';
   tab(tabs[0] ? tabs[0][0] : 'casos');
 }
 function irA(v) {

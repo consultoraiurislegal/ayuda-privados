@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jurisprudencia Iuris · Sentencias del TSJ al día</title>
+<meta name="description" content="Sentencias de la Sala de Casación Penal y la Sala Constitucional del TSJ, al día, con buscador por caso. Un servicio de Despacho Iuris.">
+<meta name="theme-color" content="#0f1b3d">
+<link rel="icon" href="android-chrome-192x192.png">
+<link rel="manifest" href="manifest-despacho.json">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<style>
+:root{--n:#0f1b3d;--n2:#1a2a5c;--o:#b8924a;--o2:#d9b877;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--ok:#1f7a4d;--err:#b3261e;--linea:#e6e1d6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--n);line-height:1.2;margin:0 0 .5em}
+.pant{display:none}.pant.on{display:block}
+.cont{max-width:860px;margin:0 auto;padding:14px 14px 80px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-o{background:var(--o);color:#fff}.btn-n{background:var(--n);color:#fff}
+.btn-l{background:#fff;color:var(--n);border:1px solid var(--linea)}
+.btn-g{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+.btn-s{padding:8px 12px;font-size:13px;border-radius:10px}
+.peq{font-size:13px;color:var(--m)}
+.err{background:#fdecea;color:var(--err);border-radius:10px;padding:12px 14px;margin:12px 0;display:none;font-size:15px}.err.on{display:block}
+.hero{background:linear-gradient(160deg,var(--n) 0%,var(--n2) 100%);color:#fff;padding:40px 16px 48px;text-align:center}
+.hero h1{color:#fff;font-size:30px}.hero p{max-width:560px;margin:0 auto 22px;opacity:.9}
+.hero .marca{letter-spacing:.18em;text-transform:uppercase;color:var(--o2);font-size:13px;margin-bottom:12px}
+.barra{background:var(--n);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.barra b{flex:1;font-family:Georgia,serif;font-size:18px}.barra a,.barra button{color:var(--o2);background:none;border:0;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;font-family:inherit}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:52px;z-index:4}
+.tabs button{flex:0 0 auto;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--n);cursor:pointer;font-family:inherit}
+.tabs button.on{background:var(--n);color:#fff;border-color:var(--n)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--n);font-family:inherit}
+.chip.on{background:var(--o);border-color:var(--o);color:#fff}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cfc8b8;border-radius:10px;font-size:16px;background:#fff;color:var(--t);font-family:inherit}
+textarea{min-height:110px;resize:vertical}
+.sent{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px;margin:0 0 10px;cursor:pointer}
+.sent .cab{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--m)}
+.sala{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.sala.scp{background:#fbe9e7;color:#8a2a1b}.sala.scon{background:#e3ecfb;color:#1a3f8a}
+.nueva{background:#e3f3e8;color:var(--ok);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+.sent h3{font-size:16px;margin:6px 0 4px;font-family:system-ui,sans-serif}
+.sent .dec{font-size:14px;color:#333;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.frag{background:#fffaf0;border-left:3px solid var(--o2);padding:8px 10px;margin:8px 0 0;font-size:14px;border-radius:0 8px 8px 0;white-space:pre-wrap}
+mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
+.vacio{text-align:center;color:var(--m);padding:30px 10px}
+.giro{width:28px;height:28px;border:3px solid #ddd;border-top-color:var(--o);border-radius:50%;animation:g 1s linear infinite;margin:0 auto 10px}@keyframes g{to{transform:rotate(360deg)}}
+.ficha{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:16px;margin-bottom:12px}
+.ficha dl{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;margin:10px 0;font-size:14px}
+.ficha dt{font-weight:700;color:var(--n)}.ficha dd{margin:0}
+.caja{background:#f9f7f2;border:1px solid var(--linea);border-radius:12px;padding:12px;margin:10px 0;font-size:14.5px;white-space:pre-wrap}
+.caja h4{margin:0 0 6px;color:var(--n);font-size:14px}
+.acc{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.texto{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:16px;font-family:Georgia,serif;font-size:15.5px;line-height:1.65;white-space:pre-wrap}
+.ok-msg{background:#e3f3e8;color:var(--ok);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+.aviso{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none}
+</style>
+</head>
+<body>
+
+<section id="s-entrada" class="pant">
+  <div class="hero">
+    <div class="marca">Jurisprudencia Iuris</div>
+    <h1>Las sentencias del TSJ, al día y en su teléfono.</h1>
+    <p>Sala de Casación Penal y Sala Constitucional. Ficha, parte dispositiva, texto completo y un buscador que le muestra los párrafos que sirven a su caso.</p>
+    <div id="g-btn" style="display:flex;justify-content:center;min-height:48px;margin:4px 0"></div>
+    <button class="btn btn-g" id="btn-google" style="display:none" onclick="entrarGoogle()">Entrar con Google</button>
+    <div class="peq" style="color:#c9cfe3;margin-top:12px">Incluida gratis para los abogados registrados en Despacho Iuris.</div>
+  </div>
+  <div class="cont">
+    <div id="err-entrada" class="err"></div>
+    <div id="sin-registro" class="aviso" style="display:none">Su cuenta aún no está registrada. <a href="despacho.html"><b>Regístrese gratis en Despacho Iuris</b></a> (1 minuto, con su INPREABOGADO) y vuelva aquí.</div>
+  </div>
+</section>
+
+<section id="s-carga" class="pant"><div class="vacio" style="padding-top:120px"><div class="giro"></div>Cargando la jurisprudencia…</div></section>
+
+<section id="s-app" class="pant">
+  <div class="barra"><b>📚 Jurisprudencia</b><a href="despacho.html">Mis casos</a><button onclick="salir()">Salir</button></div>
+  <div class="tabs" id="tabs">
+    <button data-v="recientes" class="on" onclick="vista('recientes')">🆕 Recientes</button>
+    <button data-v="buscar" onclick="vista('buscar')">🔎 Buscar por caso</button>
+    <button data-v="guardadas" onclick="vista('guardadas')">⭐ Guardadas</button>
+  </div>
+
+  <div class="cont">
+    <div id="v-recientes" class="vista">
+      <div class="chips" id="f-sala"></div>
+      <input id="f-texto" placeholder="Filtrar por número, expediente, partes, ponente…" oninput="pintarRecientes()">
+      <div class="peq" id="r-info" style="margin:8px 2px"></div>
+      <div id="r-lista"></div>
+      <div style="text-align:center"><button class="btn btn-l" id="r-mas" style="display:none" onclick="mas()">Ver más</button></div>
+    </div>
+
+    <div id="v-buscar" class="vista" style="display:none">
+      <h2 style="font-size:20px;margin-top:6px">Buscar por caso</h2>
+      <p class="peq" style="margin-top:0">Describa su caso con sus palabras o escriba palabras clave. Para una frase exacta use comillas: <i>"flagrancia"</i>, <i>"medida cautelar sustitutiva"</i>.</p>
+      <textarea id="b-q" placeholder="Ej.: detenido sin orden judicial, no hubo flagrancia, el fiscal pidió privativa de libertad"></textarea>
+      <div class="chips" id="b-sala"></div>
+      <button class="btn btn-o" style="width:100%" id="b-btn" onclick="buscar()">🔎 Buscar sentencias</button>
+      <div id="b-res" style="margin-top:14px"></div>
+    </div>
+
+    <div id="v-guardadas" class="vista" style="display:none">
+      <h2 style="font-size:20px;margin-top:6px">Sentencias guardadas</h2>
+      <p class="peq" style="margin-top:0">Se guardan en este teléfono.</p>
+      <div id="g-lista"></div>
+    </div>
+
+    <div id="v-ficha" class="vista" style="display:none"></div>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
+  authDomain: "privadosayuda-f01f1.firebaseapp.com",
+  databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
+  projectId: "privadosayuda-f01f1",
+  storageBucket: "privadosayuda-f01f1.firebasestorage.app",
+  messagingSenderId: "137166482903",
+  appId: "1:137166482903:web:1221fa92f4ed9fa5902f92"
+};
+// Misma sesión de Google que Despacho Iuris (app "di")
+const app = firebase.apps.find(a => a.name === 'di') || firebase.initializeApp(firebaseConfig, 'di');
+const auth = app.auth();
+auth.languageCode = 'es';
+if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {   // solo para pruebas locales
+  auth.useEmulator('http://localhost:9099');
+  const fn = app.functions.bind(app); app.functions = r => { const f = fn(r); try { f.useEmulator('localhost', 5001); } catch (e) { } return f; };
+}
+const llamar = (n, d) => app.functions('us-central1').httpsCallable(n, { timeout: 130000 })(d || {}).then(r => r.data);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const fechaVE = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
+const SALA_CORTA = { scp: 'Casación Penal', scon: 'Constitucional' };
+const SALA_SIGLA = { scp: 'SCP', scon: 'SC' };
+const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+function pant(id) { document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => e.style.display = 'none', 2600); }
+const msgErr = e => (e && e.message) || 'Ocurrió un error. Intente de nuevo.';
+
+// ===== Entrada con Google (igual que Despacho Iuris) =====
+async function entrarGoogle() {
+  const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+  try { await auth.signInWithPopup(prov); }
+  catch (e) {
+    if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) { try { return await auth.signInWithRedirect(prov); } catch (e2) { e = e2; } }
+    if (e && e.code !== 'auth/popup-closed-by-user') { $('err-entrada').textContent = 'No se pudo entrar con Google: ' + msgErr(e); $('err-entrada').classList.add('on'); }
+  }
+}
+auth.getRedirectResult().catch(() => { });
+const GOOGLE_CLIENT_ID = '137166482903-jgvtlml0bb9g4jkq99iuqj60s2dpal54.apps.googleusercontent.com';
+let gisListo = false;
+function respaldoGoogle() { if (!gisListo) { $('g-btn').style.display = 'none'; $('btn-google').style.display = ''; } }
+function iniciarGIS() {
+  try {
+    if (!window.google || !google.accounts || !google.accounts.id) return respaldoGoogle();
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: r => auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(e => { $('err-entrada').textContent = msgErr(e); $('err-entrada').classList.add('on'); }), auto_select: false, cancel_on_tap_outside: true, use_fedcm_for_prompt: true, use_fedcm_for_button: true, itp_support: true, context: 'signin', ux_mode: 'popup' });
+    google.accounts.id.renderButton($('g-btn'), { type: 'standard', theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es', width: Math.min(320, Math.max(220, window.innerWidth - 60)) });
+    gisListo = true;
+  } catch (e) { respaldoGoogle(); }
+}
+setTimeout(respaldoGoogle, 8000);
+async function salir() { try { await auth.signOut(); } catch (e) { } pant('s-entrada'); }
+
+// ===== Datos =====
+let IDX = [], salaR = '', salaB = '', mostrar = 40, ultimaVisita = 0, vistaAnterior = 'recientes', busquedaActual = null;
+auth.onAuthStateChanged(async u => {
+  if (!u) return pant('s-entrada');
+  pant('s-carga');
+  try {
+    const r = await llamar('jurisIndice');
+    IDX = r.lista || [];
+    ultimaVisita = LS.get('juris_visita', 0);
+    LS.set('juris_visita', Date.now());
+    pant('s-app');
+    pintarChips(); pintarRecientes();
+    const p = new URLSearchParams(location.search).get('s');
+    if (p) abrir(p);
+  } catch (e) {
+    pant('s-entrada');
+    if (e && e.code === 'permission-denied' || /permission-denied/.test(String(e && e.code))) $('sin-registro').style.display = 'block';
+    else { $('err-entrada').textContent = msgErr(e); $('err-entrada').classList.add('on'); }
+  }
+});
+
+function vista(v) {
+  document.querySelectorAll('.vista').forEach(x => x.style.display = x.id === 'v-' + v ? '' : 'none');
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v !== 'ficha') vistaAnterior = v;
+  if (v === 'guardadas') pintarGuardadas();
+  window.scrollTo(0, 0);
+}
+function pintarChips() {
+  const n = s => IDX.filter(x => !s || x.s === s).length;
+  const ch = (sel, fn) => [['', 'Todas (' + n('') + ')'], ['scp', 'Casación Penal (' + n('scp') + ')'], ['scon', 'Constitucional (' + n('scon') + ')']]
+    .map(([v, t]) => '<button class="chip' + (sel === v ? ' on' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + t + '</button>').join('');
+  $('f-sala').innerHTML = ch(salaR, 'elegirSalaR');
+  $('b-sala').innerHTML = ch(salaB, 'elegirSalaB');
+}
+function elegirSalaR(s) { salaR = s; mostrar = 40; pintarChips(); pintarRecientes(); }
+function elegirSalaB(s) { salaB = s; pintarChips(); }
+const esNueva = x => ultimaVisita && x.r > ultimaVisita;
+
+function tarjeta(x, extra) {
+  return '<div class="sent" onclick="abrir(\'' + esc(x.id) + '\')"><div class="cab"><span class="sala ' + esc(x.s) + '">' + esc(SALA_CORTA[x.s] || x.s) + '</span><span>Sent. N° <b>' + esc(x.n) + '</b></span><span>' + esc(fechaVE(x.f)) + '</span>' +
+    (esNueva(x) ? '<span class="nueva">NUEVA</span>' : '') + (guardada(x.id) ? '<span>⭐</span>' : '') + '</div>' +
+    '<h3>' + esc(x.p || 'Sentencia') + (x.e ? ' · Exp. ' + esc(x.e) : '') + '</h3>' +
+    (x.d ? '<div class="dec">' + esc(x.d) + '</div>' : '') + (extra || '') + '</div>';
+}
+function filtrados() {
+  const q = norm($('f-texto').value).trim().split(/\s+/).filter(Boolean);
+  return IDX.filter(x => (!salaR || x.s === salaR) && (!q.length || q.every(w => norm([x.n, x.e, x.p, x.d, x.po, x.pa, fechaVE(x.f)].join(' ')).includes(w))));
+}
+function pintarRecientes() {
+  const l = filtrados(), nuevas = IDX.filter(esNueva).length;
+  $('r-info').innerHTML = l.length + ' sentencias' + (nuevas ? ' · <b style="color:var(--ok)">' + nuevas + ' nuevas desde su última visita</b>' : '') + ' · Desde enero de 2026.';
+  $('r-lista').innerHTML = l.length ? l.slice(0, mostrar).map(x => tarjeta(x)).join('') : '<div class="vacio">No hay sentencias con ese filtro.</div>';
+  $('r-mas').style.display = l.length > mostrar ? '' : 'none';
+}
+function mas() { mostrar += 40; pintarRecientes(); }
+
+// ===== Guardadas (en el teléfono) =====
+const guardadas = () => LS.get('juris_guardadas', []);
+const guardada = id => guardadas().includes(id);
+function alternarGuardar(id) {
+  let g = guardadas();
+  g = g.includes(id) ? g.filter(x => x !== id) : [id].concat(g);
+  LS.set('juris_guardadas', g.slice(0, 500));
+  toast(g.includes(id) ? '⭐ Guardada' : 'Quitada de guardadas');
+  const b = $('btn-guardar'); if (b) b.textContent = g.includes(id) ? '⭐ Guardada' : '☆ Guardar';
+}
+function pintarGuardadas() {
+  const g = guardadas().map(id => IDX.find(x => x.id === id)).filter(Boolean);
+  $('g-lista').innerHTML = g.length ? g.map(x => tarjeta(x)).join('') : '<div class="vacio">Aún no ha guardado sentencias. Abra una y toque <b>☆ Guardar</b>.</div>';
+}
+
+// ===== Buscador por caso =====
+function resaltar(t, terms) {
+  let h = esc(t);
+  const pats = (terms || []).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!pats.length) return h;
+  // Resaltar ignorando tildes: se compara contra la versión sin tildes
+  const plano = norm(h), marcas = [];
+  for (const p of pats) { const re = new RegExp('(^|[^a-z0-9ñ])(' + p + '[a-z0-9ñ]*)', 'g'); let m; while ((m = re.exec(plano))) marcas.push([m.index + m[1].length, m.index + m[0].length]); }
+  if (!marcas.length) return h;
+  marcas.sort((a, b) => a[0] - b[0]);
+  let out = '', i = 0;
+  for (const [a, b] of marcas) { if (a < i) continue; out += h.slice(i, a) + '<mark>' + h.slice(a, b) + '</mark>'; i = b; }
+  return out + h.slice(i);
+}
+async function buscar() {
+  const q = $('b-q').value.trim();
+  if (q.length < 3) return toast('Escriba al menos una palabra clave.');
+  const b = $('b-btn'); b.disabled = true; b.textContent = '⏳ Buscando…';
+  $('b-res').innerHTML = '<div class="vacio"><div class="giro"></div>Revisando el texto completo de las sentencias…</div>';
+  try {
+    const r = await llamar('jurisBuscar', { q, sala: salaB });
+    busquedaActual = r;
+    $('b-res').innerHTML = '<div class="peq" style="margin:0 2px 8px">' + (r.total ? r.total + ' sentencias relacionadas (de ' + r.revisadas + ' revisadas). Las más pertinentes primero.' : 'Revisé ' + r.revisadas + ' sentencias.') + '</div>' +
+      (r.resultados.length ? r.resultados.map(x => tarjeta(x,
+        '<div class="peq" style="margin-top:6px">Coincide con el ' + x.cobertura + '% de sus palabras clave</div>' +
+        x.fragmentos.map(f => '<div class="frag">' + resaltar(f, r.terminos) + '</div>').join('') +
+        '<div class="acc" onclick="event.stopPropagation()"><button class="btn btn-l btn-s" onclick="copiarExtracto(\'' + esc(x.id) + '\')">📋 Copiar extracto y cita</button></div>')).join('')
+        : '<div class="vacio">No encontré sentencias con esas palabras. Pruebe con menos palabras o sinónimos (por ejemplo: "aprehensión" en lugar de "detención").</div>');
+  } catch (e) { $('b-res').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
+  b.disabled = false; b.textContent = '🔎 Buscar sentencias';
+}
+
+// ===== Ficha =====
+let fichaActual = null, textoActual = null;
+const cita = f => 'TSJ, ' + (f.salaNombre || SALA_CORTA[f.sala] || f.sala) + ', sentencia N° ' + f.numero + ' del ' + fechaVE(f.fecha) + (f.expediente ? ', expediente ' + f.expediente : '') + (f.ponente ? ', ponente ' + f.ponente : '') + '.';
+async function abrir(id) {
+  vista('ficha');
+  $('v-ficha').innerHTML = '<div class="vacio"><div class="giro"></div>Abriendo la sentencia…</div>';
+  textoActual = null;
+  try {
+    const r = await llamar('jurisFicha', { id });
+    const f = fichaActual = r.ficha;
+    $('v-ficha').innerHTML =
+      '<button class="btn btn-l btn-s" onclick="vista(vistaAnterior)">← Volver</button>' +
+      '<div class="ficha" style="margin-top:10px"><div class="cab" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sala ' + esc(f.sala) + '">' + esc(f.salaNombre) + '</span><span class="peq">' + esc(fechaVE(f.fecha)) + '</span></div>' +
+      '<h2 style="font-size:21px;margin:8px 0">Sentencia N° ' + esc(f.numero) + '</h2>' +
+      '<dl><dt>Expediente</dt><dd>' + esc(f.expediente || '—') + '</dd><dt>Procedimiento</dt><dd>' + esc(f.procedimiento || '—') + '</dd><dt>Ponente</dt><dd>' + esc(f.ponente || '—') + '</dd>' +
+      (f.partes ? '<dt>Partes</dt><dd>' + esc(f.partes) + '</dd>' : '') + '</dl>' +
+      (f.decision ? '<div class="caja"><h4>📝 Resumen del TSJ</h4>' + esc(f.decision) + '</div>' : '') +
+      (f.dispositiva ? '<div class="caja"><h4>⚖️ Parte dispositiva (lo que decidió la Sala)</h4>' + esc(f.dispositiva) + '</div>' : '') +
+      '<div class="caja" style="background:#fff"><h4>📎 Cita</h4><span id="cita">' + esc(cita(f)) + '</span></div>' +
+      '<div class="acc">' +
+      '<button class="btn btn-n btn-s" onclick="verTexto()">📄 Leer sentencia completa</button>' +
+      '<button class="btn btn-l btn-s" id="btn-guardar" onclick="alternarGuardar(\'' + esc(f.id) + '\')">' + (guardada(f.id) ? '⭐ Guardada' : '☆ Guardar') + '</button>' +
+      '<button class="btn btn-l btn-s" onclick="copiar(cita(fichaActual) + (fichaActual.dispositiva ? \'\\n\\n\' + fichaActual.dispositiva : \'\'))">📋 Copiar cita y dispositiva</button>' +
+      '<button class="btn btn-l btn-s" onclick="compartir()">💬 Enviar por WhatsApp</button>' +
+      '<a class="btn btn-l btn-s" href="' + esc(f.url) + '" target="_blank" rel="noopener">🏛️ Ver en el TSJ</a>' +
+      '</div><div class="peq">El enlace del TSJ solo abre con conexión venezolana. El texto completo está guardado aquí aunque el TSJ lo retire.</div></div>' +
+      '<div id="f-texto-zona"></div>';
+  } catch (e) { $('v-ficha').innerHTML = '<button class="btn btn-l btn-s" onclick="vista(vistaAnterior)">← Volver</button><div class="err on">' + esc(msgErr(e)) + '</div>'; }
+}
+async function verTexto() {
+  const z = $('f-texto-zona'); if (!fichaActual) return;
+  z.innerHTML = '<div class="vacio"><div class="giro"></div>Cargando el texto completo…</div>';
+  try {
+    if (!textoActual) textoActual = (await llamar('jurisFicha', { id: fichaActual.id, conTexto: true })).texto || '';
+    const terms = vistaAnterior === 'buscar' && busquedaActual ? busquedaActual.terminos : [];
+    z.innerHTML = '<div class="acc"><button class="btn btn-l btn-s" onclick="descargar()">⬇️ Descargar (.txt)</button><button class="btn btn-l btn-s" onclick="copiar(textoActual)">📋 Copiar todo</button></div>' +
+      '<div class="texto">' + (textoActual ? resaltar(textoActual, terms) : 'El texto no está disponible.') + '</div>';
+    const m = z.querySelector('mark'); (m || z).scrollIntoView({ behavior: 'smooth', block: m ? 'center' : 'start' });
+  } catch (e) { z.innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
+}
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); toast('📋 Copiado'); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('📋 Copiado'); } catch (e2) { toast('No se pudo copiar'); } a.remove(); }
+}
+function copiarExtracto(id) {
+  const x = (busquedaActual && busquedaActual.resultados || []).find(r => r.id === id); if (!x) return;
+  const f = { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po };
+  copiar(x.fragmentos.map(t => '«' + t + '»').join('\n\n') + '\n\n(' + cita(f).replace(/\.$/, '') + ')');
+}
+function compartir() {
+  const f = fichaActual; if (!f) return;
+  const t = '⚖️ ' + cita(f) + '\n' + (f.decision ? '\n' + f.decision.slice(0, 600) + '\n' : '') + '\nVer en Jurisprudencia Iuris: ' + location.origin + location.pathname + '?s=' + encodeURIComponent(f.id);
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+}
+function descargar() {
+  const f = fichaActual; if (!f || !textoActual) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([cita(f) + '\n\n' + textoActual], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'TSJ-' + (SALA_SIGLA[f.sala] || f.sala) + '-sent-' + String(f.numero).replace(/\W/g, '') + '-' + f.fecha + '.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
+</body>
+</html>

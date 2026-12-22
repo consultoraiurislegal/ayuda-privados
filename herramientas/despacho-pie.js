@@ -265,6 +265,7 @@ function diAccionesBarra() {
         h += '<a href="despacho.html?ver=equipo">👥 Agregar abogados</a>';
         h += '<button type="button" onclick="diIrMembrete()">🏷️ Membrete y logo</button>';
     }
+    h += '<a href="jurisprudencia.html">📚 Jurisprudencia TSJ</a>';
     h += '<button type="button" onclick="diAyudaAbrir()">❓ Ayuda</button>';
     a.innerHTML = h;
 }
