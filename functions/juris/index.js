@@ -53,6 +53,7 @@ async function claveValida(req) {
 
 // Punto de entrega del recolector (POST JSON con cabecera x-clave).
 exports.jurisRecibir = F.runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onRequest(async (req, res) => {
+  await cargarExtras();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
   try {
     if (!(await claveValida(req))) return res.status(403).json({ error: 'Clave incorrecta. Genere una nueva en el panel de administración.' });
@@ -96,7 +97,7 @@ exports.jurisRecibir = F.runWith({ memory: '512MB', timeoutSeconds: 120 }).https
         numero: L(m.numero, 40), expediente: L(m.expediente, 80), procedimiento: L(m.procedimiento, 200),
         partes: L(m.partes, 1500), decision: L(m.decision, 3000), ponente: L(m.ponente, 150),
         url: 'https://historico.tsj.gob.ve/decisiones/' + L(m.dir, 20).replace(/[^\w]/g, '') + '/' + L(m.mes, 20).replace(/[^\wñ]/gi, '') + '/' + doc + '.HTML',
-        caracteres: textoS.length, recibida: Date.now(), dispositiva: dispositiva(textoS), articulos: listaArticulos(articulosDe(textoS)), dispositivaV: 2
+        caracteres: textoS.length, recibida: Date.now(), dispositiva: dispositiva(textoS), articulos: listaArticulos(articulosDe(textoS)), dispositivaV: ARTV
       });
       if (!previa) {
         await db.ref('juris/conteo/' + sala).transaction(n => (n || 0) + 1);
@@ -174,14 +175,15 @@ async function leerTexto(sala, id) {
 }
 
 exports.jurisFicha = F.runWith({ memory: '512MB' }).https.onCall(async (data, context) => {
+  await cargarExtras();
   await lector(context);
   const id = String((data || {}).id || '').replace(/[^\w-]/g, '').slice(0, 140);
   const f = id && (await db.ref('juris/sentencias/' + id).once('value')).val();
   if (!f) throw err('not-found', 'No encontré esa sentencia.');
   const texto = await leerTexto(f.sala, id);
-  if (texto && f.dispositivaV !== 2) {
-    f.dispositiva = dispositiva(texto); f.articulos = listaArticulos(articulosDe(texto)); f.dispositivaV = 2;
-    await db.ref('juris/sentencias/' + id).update({ dispositiva: f.dispositiva, articulos: f.articulos, dispositivaV: 2 });
+  if (texto && f.dispositivaV !== ARTV) {
+    f.dispositiva = dispositiva(texto); f.articulos = listaArticulos(articulosDe(texto)); f.dispositivaV = ARTV;
+    await db.ref('juris/sentencias/' + id).update({ dispositiva: f.dispositiva, articulos: f.articulos, dispositivaV: ARTV });
   }
   f.leyes = LEY_NOMBRE;
   try { f.vigencia = (await alertasVigencia(f)).map(a => ({ ley: a.ley, num: a.num, reforma: a.reforma, anterior: { gaceta: a.anterior.gaceta, fecha: a.anterior.fecha }, equivalente: a.equivalente ? a.equivalente.num : null })); } catch (e) { console.error('vigencia', e); }
@@ -257,9 +259,33 @@ const LEYES = [
   ['CPC', /codigo de procedimiento civil|\bc\.?p\.?c\b/],
   ['CC', /codigo civil\b/],
   ['COJM', /codigo organico de justicia militar/],
+  ['COPEN', /codigo organico penitenciario/],
+  ['LECDI', /delitos informaticos/],
+  ['LCSE', /secuestro y (?:la )?extorsion/],
+  ['LHRV', /hurto y robo de vehiculos/],
+  ['LDCAM', /control de armas y municiones/],
+  ['LCOD', /ley constitucional contra el odio/],
+  ['LPA', /ley penal del ambiente/],
+  ['LPVT', /proteccion de victimas, testigos/],
+  ['LOTP', /contra la trata de personas/],
   ['LOSJPE', /servicio de justicia penal|ley de reforma parcial/]
 ];
-const LEY_NOMBRE = { COPP: 'Código Orgánico Procesal Penal', CRBV: 'Constitución', CP: 'Código Penal', LOTSJ: 'Ley Orgánica del TSJ', LOADGC: 'Ley Orgánica de Amparo', LOD: 'Ley Orgánica de Drogas', LODMVLV: 'Ley Orgánica sobre el Derecho de las Mujeres a una Vida Libre de Violencia', LOPNNA: 'LOPNNA', LOCDOFT: 'Ley contra la Delincuencia Organizada', LCC: 'Ley contra la Corrupción', CPC: 'Código de Procedimiento Civil', CC: 'Código Civil', COJM: 'Código Orgánico de Justicia Militar' };
+const LEY_NOMBRE = { COPP: 'Código Orgánico Procesal Penal', CRBV: 'Constitución', CP: 'Código Penal', LOTSJ: 'Ley Orgánica del TSJ', LOADGC: 'Ley Orgánica de Amparo', LOD: 'Ley Orgánica de Drogas', LODMVLV: 'Ley Orgánica sobre el Derecho de las Mujeres a una Vida Libre de Violencia', LOPNNA: 'LOPNNA', LOCDOFT: 'Ley contra la Delincuencia Organizada', LCC: 'Ley contra la Corrupción', CPC: 'Código de Procedimiento Civil', CC: 'Código Civil', COJM: 'Código Orgánico de Justicia Militar', COPEN: 'Código Orgánico Penitenciario', LECDI: 'Ley Especial contra los Delitos Informáticos', LCSE: 'Ley contra el Secuestro y la Extorsión', LHRV: 'Ley sobre el Hurto y Robo de Vehículos Automotores', LDCAM: 'Ley para el Desarme y Control de Armas y Municiones', LCOD: 'Ley Constitucional contra el Odio', LPA: 'Ley Penal del Ambiente', LPVT: 'Ley de Protección de Víctimas, Testigos y demás Sujetos Procesales', LOTP: 'Ley Orgánica contra la Trata de Personas' };
+// Leyes agregadas por el administrador (p. ej., importadas de la Calculadora Penal): juris/config/leyesExtra/{COD} { nombre, patron }
+let extrasT = 0, ARTV = 3;
+async function cargarExtras(forzar) {
+  if (!forzar && Date.now() - extrasT < 5 * 60000) return;
+  extrasT = Date.now();
+  const ex = (await db.ref('juris/config/leyesExtra').once('value')).val() || {};
+  for (const [k, v] of Object.entries(ex)) {
+    if (!v || !v.patron) continue;
+    LEY_NOMBRE[k] = v.nombre || k;
+    let re; try { re = new RegExp(v.patron); } catch (e) { continue; }
+    const i = LEYES.findIndex(x => x[0] === k);
+    if (i >= 0) LEYES[i][1] = re; else LEYES.splice(LEYES.length - 1, 0, [k, re]);
+  }
+  ARTV = Number((await db.ref('juris/config/artV').once('value')).val()) || 3;
+}
 function leyEn(t) {
   let mejor = null, pos = 1e9;
   for (const [k, re] of LEYES) { const m = t.match(re); if (m && m.index < pos) { pos = m.index; mejor = k; } }
@@ -369,6 +395,7 @@ function puntuar(tx, meta, q, idf) {
 }
 
 exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.onCall(async (data, context) => {
+  await cargarExtras();
   await lector(context);
   data = data || {};
   const q = terminos(data.q);
@@ -400,6 +427,7 @@ exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.on
 //   juris/tokens/{uid}/{hash} = { token, creado }   (teléfonos con avisos de jurisprudencia)
 const MAX_TEMAS = 10;
 exports.jurisAlertas = F.https.onCall(async (data, context) => {
+  await cargarExtras();
   const uid = await lector(context);
   data = data || {};
   const ref = db.ref('juris/alertas/' + uid);
@@ -486,7 +514,6 @@ async function revisarAlertas(f, texto) {
 // en la fecha de la sentencia con la vigente.
 // =====================================================================
 const val = async p => (await db.ref(p).once('value')).val();
-const LEYES_CODIGOS = Object.keys(LEY_NOMBRE);
 const cacheLeyes = new Map();   // ley -> { t, versiones: [{ vid, gaceta, fecha, articulos }] } (de la más vieja a la vigente)
 
 // Divide el texto de una ley en artículos ("Artículo 1.", "ARTÍCULO 2°", …) respetando el orden
@@ -568,6 +595,7 @@ async function alertasVigencia(f) {
 }
 
 exports.jurisArticulo = F.https.onCall(async (data, context) => {
+  await cargarExtras();
   await lector(context);
   const ley = String((data || {}).ley || ''), num = parseInt((data || {}).num, 10);
   if (!LEY_NOMBRE[ley] || !(num > 0)) throw err('invalid-argument', 'Artículo no válido.');
@@ -575,7 +603,26 @@ exports.jurisArticulo = F.https.onCall(async (data, context) => {
   return Object.assign({ nombre: LEY_NOMBRE[ley] }, await infoArticulo(ley, num, fecha));
 });
 
+// Si el texto es una "Ley de Reforma" publicada con el texto íntegro, se toma solo el texto íntegro
+function textoIntegro(t) {
+  t = String(t || '');
+  const m = /impr[ií]mase (?:esta|la presente) ley con (?:las|la) reformas?/i.exec(t);
+  if (!m) return t;
+  const d = /\bdecreta\b/i.exec(t.slice(m.index));
+  return d ? t.slice(m.index + d.index + d[0].length) : t;
+}
+async function guardarVersion(ley, gaceta, fecha, texto, vid) {
+  const p = partirArticulos(textoIntegro(texto));
+  if (p.n < 5) throw err('invalid-argument', 'No encontré los artículos en el texto (solo ' + p.n + '). Revise que el archivo tenga texto y no sea una foto escaneada.');
+  vid = vid || fecha + '_' + crypto.createHash('sha1').update(gaceta).digest('hex').slice(0, 6);
+  await admin.storage().bucket(BUCKET).file('juris/leyes/' + ley + '/' + vid + '.json').save(JSON.stringify({ articulos: p.articulos }), { resumable: false, contentType: 'application/json' });
+  await db.ref('juris/leyes/' + ley + '/versiones/' + vid).set({ gaceta, fecha, n: p.n, ultimo: p.ultimo, faltan: p.faltan.length ? p.faltan : null, cargada: Date.now() });
+  cacheLeyes.delete(ley);
+  return Object.assign(p, { vid });
+}
+
 exports.jurisAdminLey = F.runWith({ memory: '1GB', timeoutSeconds: 120 }).https.onCall(async (data, context) => {
+  await cargarExtras(true);
   if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
   data = data || {};
   if (data.accion === 'cargar') {
@@ -584,12 +631,7 @@ exports.jurisAdminLey = F.runWith({ memory: '1GB', timeoutSeconds: 120 }).https.
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.fecha || '')) throw err('invalid-argument', 'Escriba la fecha de la Gaceta (desde cuándo rige).');
     const gaceta = String(data.gaceta || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     if (gaceta.length < 3) throw err('invalid-argument', 'Escriba el número de la Gaceta Oficial.');
-    const p = partirArticulos(data.texto);
-    if (p.n < 5) throw err('invalid-argument', 'No encontré los artículos en el texto (solo ' + p.n + '). Revise que el archivo tenga texto y no sea una foto escaneada.');
-    const vid = data.fecha + '_' + crypto.createHash('sha1').update(gaceta).digest('hex').slice(0, 6);
-    await admin.storage().bucket(BUCKET).file('juris/leyes/' + ley + '/' + vid + '.json').save(JSON.stringify({ articulos: p.articulos }), { resumable: false, contentType: 'application/json' });
-    await db.ref('juris/leyes/' + ley + '/versiones/' + vid).set({ gaceta, fecha: data.fecha, n: p.n, ultimo: p.ultimo, faltan: p.faltan.length ? p.faltan : null, cargada: Date.now() });
-    cacheLeyes.delete(ley);
+    const p = await guardarVersion(ley, gaceta, data.fecha, data.texto);
     return { ok: true, n: p.n, ultimo: p.ultimo, faltan: p.faltan, muestra: [1, 2].map(k => ({ num: k, texto: String(p.articulos[k] || '').slice(0, 300) })) };
   }
   if (data.accion === 'borrar') {
@@ -600,7 +642,7 @@ exports.jurisAdminLey = F.runWith({ memory: '1GB', timeoutSeconds: 120 }).https.
     cacheLeyes.delete(ley);
   }
   const todas = (await val('juris/leyes')) || {};
-  return { leyes: LEYES_CODIGOS.map(k => ({ ley: k, nombre: LEY_NOMBRE[k], versiones: Object.entries((todas[k] || {}).versiones || {}).map(([vid, v]) => Object.assign({ vid }, v)).sort((a, b) => b.fecha.localeCompare(a.fecha)) })) };
+  return { leyes: Object.keys(LEY_NOMBRE).map(k => ({ ley: k, nombre: LEY_NOMBRE[k], versiones: Object.entries((todas[k] || {}).versiones || {}).map(([vid, v]) => Object.assign({ vid }, v)).sort((a, b) => b.fecha.localeCompare(a.fecha)) })) };
 });
 
 // =====================================================================
@@ -825,6 +867,110 @@ async function gemini(sistema, contents) {
   return { texto: r.texto, uso: r.uso, modelo };
 }
 
+// ===== Importar leyes de la Calculadora Penal (otro proyecto de Firebase) =====
+// La cuenta de servicio de este proyecto necesita permiso de lectura en el de la Calculadora:
+//   gcloud projects add-iam-policy-binding calculadora-penal-dffb3 --member=serviceAccount:privadosayuda-f01f1@appspot.gserviceaccount.com --role=roles/datastore.viewer
+const CALC_PROYECTO = 'calculadora-penal-dffb3';
+let calcApp = null;
+const calcDb = () => (calcApp = calcApp || admin.initializeApp({ projectId: CALC_PROYECTO }, 'calc')).firestore();
+const MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+function datosGaceta(texto) {
+  const t = String(texto || '').slice(0, 6000).replace(/\s+/g, ' ');
+  const g = /gaceta oficial[^\d]{0,60}?(\d{1,2}\.?\d{3})(\s*extraordinari[oa])?/i.exec(t) || /n\s*[°º.o]\s*(\d{1,2}\.\d{3})(\s*extraordinari[oa])?/i.exec(t);
+  const desde = g ? Math.max(0, g.index - 200) : 0;
+  const zona = t.slice(desde, desde + 1500);
+  let fecha = '';
+  const MES = '(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre)';
+  const f0 = new RegExp('caracas,?\\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\\s+(\\d{1,2})\\s+de\\s+' + MES + '\\s+de(?:l(?: año)?)?\\s+(\\d\\.?\\d{3})', 'i').exec(t);
+  const f1 = f0 || /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre)\s+de(?:l(?: año)?)?\s+(\d\.?\d{3})/i.exec(zona) || /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre)\s+de(?:l(?: año)?)?\s+(\d\.?\d{3})/i.exec(t);
+  if (f1) { const a = f1[3].replace('.', ''); if (a > 1800 && a <= new Date().getFullYear()) fecha = a + '-' + String(MESES[f1[2].toLowerCase()]).padStart(2, '0') + '-' + String(f1[1]).padStart(2, '0'); }
+  return { gaceta: g ? g[1].replace(/^(\d)(\d{3})$/, '$1.$2') + (g[2] ? ' Extraordinario' : '') : '', fecha };
+}
+function leyDeTitulo(titulo) {
+  const t = norm(titulo);
+  for (const [k, re] of LEYES) if (LEY_NOMBRE[k] && re.test(t)) return k;
+  return '';
+}
+function patronDeTitulo(titulo) {
+  let t = norm(titulo).replace(/\([^)]*\)/g, ' ').replace(/\b(decreto con rango,? valor y fuerza de|de reforma( parcial)?( de la| del)?|reforma( parcial)?( de la| del)?)\b/g, ' ')
+    .replace(/[^a-zñ ,]/g, ' ').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(ley|codigo|decreto)\s+(?=(ley|codigo)\b)/, '').replace(/^(ley|codigo) organic[oa] /, '$1 ');
+  if (t.length < 10) return '';
+  const p = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^(ley|codigo) /, '$1 (?:organic[oa] )?').replace(/ /g, '\\s+');
+  return p;
+}
+function codigoDeTitulo(titulo, usados) {
+  const pal = norm(titulo).replace(/\([^)]*\)/g, ' ').replace(/[^a-zñ ]/g, ' ').split(/\s+/).filter(w => w && !/^(de|del|la|el|los|las|y|e|en|para|sobre|con|por|a|al|su|sus|reforma|parcial|decreto|rango|valor|fuerza)$/.test(w));
+  let c = pal.map(w => w[0].toUpperCase()).join('').replace(/Ñ/g, 'N').slice(0, 7) || 'LEY';
+  let k = c, i = 2;
+  while (usados[k]) k = c + (i++);
+  return k;
+}
+async function reanalizarSentencias(limiteMs) {
+  const t0 = Date.now(), todas = (await val('juris/sentencias')) || {};
+  let hechas = 0, faltan = 0;
+  for (const [id, f] of Object.entries(todas)) {
+    if (!f || f.dispositivaV === ARTV) continue;
+    if (Date.now() - t0 > limiteMs) { faltan++; continue; }
+    const texto = await leerTexto(f.sala, id);
+    if (!texto) continue;
+    await db.ref('juris/sentencias/' + id).update({ dispositiva: dispositiva(texto), articulos: listaArticulos(articulosDe(texto)), dispositivaV: ARTV });
+    hechas++;
+  }
+  return { hechas, faltan };
+}
+function errorCalc(e) {
+  if (e && (e.code === 7 || /PERMISSION_DENIED|permission/i.test(e.message || ''))) throw err('failed-precondition', 'Falta dar permiso para leer la Calculadora Penal. En Cloud Shell, copie y pegue: gcloud projects add-iam-policy-binding ' + CALC_PROYECTO + ' --member=serviceAccount:privadosayuda-f01f1@appspot.gserviceaccount.com --role=roles/datastore.viewer');
+  throw err('unavailable', 'No pude leer la Calculadora Penal: ' + String((e && e.message) || e).slice(0, 200));
+}
+exports.jurisAdminCalc = F.runWith({ memory: '2GB', timeoutSeconds: 540 }).https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  await cargarExtras(true);
+  data = data || {};
+  const importadas = (await val('juris/config/calcImportadas')) || {};
+  if (data.accion === 'listar') {
+    let snap;
+    try { snap = await calcDb().collection('biblioteca_leyes_individual').get(); } catch (e) { errorCalc(e); }
+    const leyes = [];
+    snap.forEach(d => {
+      const x = d.data() || {}, texto = String(x.contenido || '');
+      const p = partirArticulos(textoIntegro(texto)), g = datosGaceta(texto);
+      leyes.push({ id: d.id, titulo: String(x.titulo || '(sin título)').slice(0, 200), categoria: String(x.categoria || '').slice(0, 60), ano: String(x.fecha || '').slice(0, 10), caracteres: texto.length, articulos: p.n, ultimo: p.ultimo, sugerida: leyDeTitulo(x.titulo), gaceta: g.gaceta, fecha: g.fecha, importada: importadas[d.id] || null });
+    });
+    leyes.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+    return { leyes, nombres: LEY_NOMBRE };
+  }
+  if (data.accion === 'importar') {
+    const id = String(data.id || '').replace(/[^\w-]/g, '').slice(0, 100);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.fecha || '')) throw err('invalid-argument', 'Escriba la fecha de la Gaceta (desde cuándo rige).');
+    const gaceta = String(data.gaceta || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (gaceta.length < 3) throw err('invalid-argument', 'Escriba el número de la Gaceta Oficial.');
+    let d;
+    try { d = await calcDb().collection('biblioteca_leyes_individual').doc(id).get(); } catch (e) { errorCalc(e); }
+    if (!d.exists) throw err('not-found', 'Esa ley ya no está en la Calculadora.');
+    const x = d.data();
+    let ley = String(data.ley || ''), nueva = false;
+    if (ley === 'NUEVA') {
+      const patron = patronDeTitulo(x.titulo);
+      if (!patron) throw err('invalid-argument', 'El título de esta ley es muy corto para reconocerla en las sentencias. Elija una de la lista.');
+      ley = codigoDeTitulo(x.titulo, LEY_NOMBRE);
+      await db.ref('juris/config/leyesExtra/' + ley).set({ nombre: String(x.titulo).replace(/\s+/g, ' ').trim().slice(0, 150), patron, desde: 'calculadora:' + id });
+      nueva = true;
+    }
+    if (!LEY_NOMBRE[ley] && !nueva) throw err('invalid-argument', 'Elija la ley.');
+    const p = await guardarVersion(ley, gaceta, data.fecha, x.contenido);
+    await db.ref('juris/config/calcImportadas/' + id).set({ ley, vid: p.vid, gaceta, fecha: data.fecha, n: p.n, t: Date.now() });
+    let reanalisis = null;
+    if (nueva) {
+      await db.ref('juris/config/artV').transaction(v => (Number(v) || 3) + 1);
+      await cargarExtras(true);
+      reanalisis = await reanalizarSentencias(300000);
+    }
+    return { ok: true, ley, nombre: LEY_NOMBRE[ley], n: p.n, ultimo: p.ultimo, faltan: p.faltan.length, nueva, reanalisis };
+  }
+  throw err('invalid-argument', 'Acción no válida.');
+});
+
 // Prueba de la IA desde el panel: muestra el error exacto de Google (nunca la clave)
 exports.jurisAdminProbarIA = F.runWith({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 120 }).https.onCall(async (data, context) => {
   if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
@@ -844,6 +990,7 @@ exports.jurisAdminProbarIA = F.runWith({ secrets: ['GEMINI_API_KEY'], timeoutSec
 });
 
 exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['GEMINI_API_KEY'] }).https.onCall(async (data, context) => {
+  await cargarExtras();
   const uid = await lector(context);
   data = data || {};
   const msgs = (Array.isArray(data.mensajes) ? data.mensajes : []).slice(-10)

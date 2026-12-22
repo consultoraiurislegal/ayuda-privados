@@ -255,7 +255,9 @@ async function pintarIA() {
     '<div class="fila2"><div><label>Gaceta Oficial N°</label><input id="ly-gac" placeholder="6.644 Extraordinario"></div><div><label>Rige desde</label><input id="ly-fecha" type="date"></div></div>' +
     '<label>Archivo de la ley (PDF con texto, .txt o .html)</label><input id="ly-arch" type="file" accept=".pdf,.txt,.html,.htm,application/pdf,text/plain,text/html">' +
     '<details style="margin-top:8px"><summary class="peq">…o pegue el texto completo</summary><textarea id="ly-txt" style="width:100%;min-height:120px;border:1px solid var(--linea);border-radius:10px;padding:10px;font-size:14px"></textarea></details>' +
-    '<div class="btns"><button class="btn btn-n" onclick="cargarLey(this)">📤 Cargar ley</button></div><div id="m-ley"></div></div>';
+    '<div class="btns"><button class="btn btn-n" onclick="cargarLey(this)">📤 Cargar ley</button></div><div id="m-ley"></div></div>' +
+    '<div class="tarj"><h2>📥 Leyes de la Calculadora Penal</h2><p class="peq">Traiga las leyes que ya tiene en la Calculadora Penal. Revise la <b>Gaceta</b> y la <b>fecha</b> de cada una antes de importarla: la app toma como <b>vigente</b> la versión con la fecha más reciente. Si una ley de la Calculadora es vieja (por ejemplo, un Código Penal de 2000), impórtela igual —servirá como versión anterior— y cargue también la vigente.</p>' +
+    '<div class="btns"><button class="btn btn-n" onclick="verCalc(this)">📚 Ver leyes de la Calculadora</button></div><div id="calc-lista"></div></div>';
   listarLeyes();
 }
 function tarjetaIA(p) {
@@ -300,10 +302,53 @@ async function probarIA(b) {
   } catch (e) { $('m-ia').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false; b.textContent = '🧪 Probar la IA';
 }
+let calcLeyes = [], leyesNombres = LEYES_N;
+const opcionesLey = (sel, conNueva) => '<option value="">— Elegir —</option>' + Object.entries(leyesNombres).map(([k, n]) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(n) + ' (' + k + ')</option>').join('') + (conNueva ? '<option value="NUEVA"' + (sel === 'NUEVA' ? ' selected' : '') + '>➕ Ley nueva (con el título de la Calculadora)</option>' : '');
+async function verCalc(b) {
+  b.disabled = true; b.textContent = '⏳ Leyendo la Calculadora…'; $('calc-lista').innerHTML = '';
+  try {
+    const r = await llamar('jurisAdminCalc', { accion: 'listar' });
+    calcLeyes = r.leyes; leyesNombres = r.nombres || leyesNombres;
+    pintarCalc();
+  } catch (e) { $('calc-lista').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false; b.textContent = '📚 Ver leyes de la Calculadora';
+}
+function pintarCalc() {
+  const n = calcLeyes.length;
+  $('calc-lista').innerHTML = '<p class="peq">' + n + ' leyes en la Calculadora. Marque las que quiere traer, revise los datos y toque <b>Importar las marcadas</b>.</p>' +
+    calcLeyes.map((l, i) => {
+      const lista = !l.importada && l.gaceta && l.fecha && l.articulos >= 5;
+      return '<div style="border-top:1px solid var(--linea);padding-top:10px;margin-top:10px">' +
+        '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="cl-ok' + i + '"' + (lista ? ' checked' : '') + ' style="width:auto;margin-top:4px"> <span>' + esc(l.titulo) + '</span></label>' +
+        '<div class="peq">' + [l.categoria, l.ano, l.articulos + ' artículos encontrados', Math.round(l.caracteres / 1000) + ' mil caracteres'].filter(Boolean).map(esc).join(' · ') + (l.articulos < 5 ? ' · ⚠️ no se reconocen artículos' : '') + '</div>' +
+        (l.importada ? '<div class="ok-msg" style="margin:6px 0">✅ Ya importada como ' + esc(leyesNombres[l.importada.ley] || l.importada.ley) + ' (G.O. ' + esc(l.importada.gaceta) + ', ' + fechaD(l.importada.fecha) + ')</div>' : '') +
+        '<label>Es la ley</label><select id="cl-ley' + i + '">' + opcionesLey(l.importada ? l.importada.ley : (l.sugerida || 'NUEVA'), true) + '</select>' +
+        '<div class="fila2"><div><label>Gaceta Oficial N°</label><input id="cl-gac' + i + '" value="' + esc(l.importada ? l.importada.gaceta : l.gaceta) + '" placeholder="6.644 Extraordinario"></div><div><label>Rige desde</label><input id="cl-fec' + i + '" type="date" value="' + esc(l.importada ? l.importada.fecha : l.fecha) + '"></div></div>' +
+        '<div id="cl-m' + i + '"></div></div>';
+    }).join('') +
+    '<div class="btns"><button class="btn btn-n" onclick="importarCalc(this)">📥 Importar las marcadas</button></div><div id="calc-m"></div>';
+}
+async function importarCalc(b) {
+  const marcadas = calcLeyes.map((l, i) => i).filter(i => $('cl-ok' + i).checked);
+  if (!marcadas.length) return alert('Marque al menos una ley.');
+  b.disabled = true; let ok = 0, fallas = 0;
+  for (const [k, i] of marcadas.entries()) {
+    $('calc-m').innerHTML = '<div class="peq">Importando ' + (k + 1) + ' de ' + marcadas.length + ': ' + esc(calcLeyes[i].titulo) + '…</div>';
+    try {
+      const r = await llamar('jurisAdminCalc', { accion: 'importar', id: calcLeyes[i].id, ley: $('cl-ley' + i).value, gaceta: $('cl-gac' + i).value, fecha: $('cl-fec' + i).value });
+      $('cl-m' + i).innerHTML = '<div class="ok-msg">✅ Importada como ' + esc(r.nombre) + ': ' + r.n + ' artículos' + (r.faltan ? ' (⚠️ faltan ' + r.faltan + ')' : '') + (r.nueva ? '. Se agregó como ley nueva y se revisaron ' + r.reanalisis.hechas + ' sentencias' + (r.reanalisis.faltan ? ' (quedan ' + r.reanalisis.faltan + ', se revisan al abrirlas)' : '') : '') + '.</div>';
+      $('cl-ok' + i).checked = false; ok++;
+    } catch (e) { $('cl-m' + i).innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; fallas++; }
+  }
+  $('calc-m').innerHTML = '<div class="' + (fallas ? 'err' : 'ok-msg') + '">Listo: ' + ok + ' importadas' + (fallas ? ', ' + fallas + ' con error (vea el mensaje en cada una)' : '') + '.</div>';
+  b.disabled = false; listarLeyes();
+}
 async function listarLeyes(r) {
   try {
     r = r || await llamar('jurisAdminLey', { accion: 'listar' });
-    $('leyes-lista').innerHTML = r.leyes.map(l => '<div style="margin:6px 0"><b>' + esc(l.nombre) + '</b>: ' + (l.versiones.length ? l.versiones.map((v, i) => (i === 0 ? '✅ vigente ' : 'anterior ') + 'G.O. ' + esc(v.gaceta) + ' (' + fechaD(v.fecha) + ', ' + v.n + ' artículos' + (v.faltan ? ', ⚠️ faltan ' + v.faltan.length : '') + ') <a href="#" onclick="borrarLey(\'' + l.ley + '\',\'' + v.vid + '\');return false">quitar</a>').join(' · ') : '<span style="color:#a3261b">sin cargar</span>') + '</div>').join('');
+    leyesNombres = Object.fromEntries(r.leyes.map(l => [l.ley, l.nombre]));
+    if ($('ly-ley')) { const v = $('ly-ley').value; $('ly-ley').innerHTML = opcionesLey(v, false).replace('<option value="">— Elegir —</option>', ''); if (v) $('ly-ley').value = v; }
+    $('leyes-lista').innerHTML = r.leyes.map(l => '<div style="margin:6px 0"><b>' + esc(l.nombre) + '</b>: ' + (l.versiones.length ? l.versiones.map((v, i) => (i === 0 ? '✅ vigente ' + (v.fecha < '2010' ? '(⚠️ es de ' + v.fecha.slice(0, 4) + ': revise si hay una reforma más reciente) ' : '') : 'anterior ') + 'G.O. ' + esc(v.gaceta) + ' (' + fechaD(v.fecha) + ', ' + v.n + ' artículos' + (v.faltan ? ', ⚠️ faltan ' + v.faltan.length : '') + ') <a href="#" onclick="borrarLey(\'' + l.ley + '\',\'' + v.vid + '\');return false">quitar</a>').join(' · ') : '<span style="color:#a3261b">sin cargar</span>') + '</div>').join('');
   } catch (e) { $('leyes-lista').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
 }
 async function borrarLey(ley, vid) { if (!confirm('¿Quitar esta versión de la ley?')) return; try { listarLeyes(await llamar('jurisAdminLey', { accion: 'borrar', ley, vid })); } catch (e) { alert(msg(e)); } }
