@@ -11,6 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-messaging.js"></script>
 <style>
 :root{--n:#0f1b3d;--n2:#1a2a5c;--o:#b8924a;--o2:#d9b877;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--ok:#1f7a4d;--err:#b3261e;--linea:#e6e1d6}
 *{box-sizing:border-box}
@@ -59,6 +60,16 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
 .texto{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:16px;font-family:Georgia,serif;font-size:15.5px;line-height:1.65;white-space:pre-wrap}
 .ok-msg{background:#e3f3e8;color:var(--ok);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
 .aviso{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+.art{display:inline-block;border:1px solid #d8cfb9;background:#fff;border-radius:999px;padding:4px 10px;font-size:13px;margin:0 6px 6px 0;cursor:pointer;color:var(--n);font-family:inherit}
+.entendido{font-size:13px;color:var(--m);margin:0 2px 10px}.entendido b{color:var(--n)}
+.badge{background:#c0392b;color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;margin-left:4px}
+.tema{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.tema span{flex:1}
+.modal{position:fixed;inset:0;background:rgba(10,15,30,.72);z-index:30;display:none;overflow:auto;padding:14px}
+.modal.on{display:block}
+.modal .caja-m{background:#fff;border-radius:16px;max-width:520px;margin:0 auto;padding:14px}
+.modal img{width:100%;border-radius:10px;border:1px solid var(--linea);display:block;margin:10px 0}
+.btn-img{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none}
 </style>
 </head>
@@ -86,6 +97,7 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
   <div class="tabs" id="tabs">
     <button data-v="recientes" class="on" onclick="vista('recientes')">🆕 Recientes</button>
     <button data-v="buscar" onclick="vista('buscar')">🔎 Buscar por caso</button>
+    <button data-v="alertas" onclick="vista('alertas')">🔔 Alertas<span class="badge" id="badge-al" style="display:none"></span></button>
     <button data-v="guardadas" onclick="vista('guardadas')">⭐ Guardadas</button>
   </div>
 
@@ -100,11 +112,21 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
 
     <div id="v-buscar" class="vista" style="display:none">
       <h2 style="font-size:20px;margin-top:6px">Buscar por caso</h2>
-      <p class="peq" style="margin-top:0">Describa su caso con sus palabras o escriba palabras clave. Para una frase exacta use comillas: <i>"flagrancia"</i>, <i>"medida cautelar sustitutiva"</i>.</p>
+      <p class="peq" style="margin-top:0">Describa su caso con sus palabras. La app también busca los <b>sinónimos jurídicos</b> (detención = aprehensión, privativa = prisión preventiva…). Puede buscar por <b>artículo</b>: <i>art. 236 COPP</i>, <i>artículo 49 de la Constitución</i>. Para una frase exacta use comillas: <i>"medida cautelar sustitutiva"</i>.</p>
       <textarea id="b-q" placeholder="Ej.: detenido sin orden judicial, no hubo flagrancia, el fiscal pidió privativa de libertad"></textarea>
       <div class="chips" id="b-sala"></div>
       <button class="btn btn-o" style="width:100%" id="b-btn" onclick="buscar()">🔎 Buscar sentencias</button>
       <div id="b-res" style="margin-top:14px"></div>
+    </div>
+
+    <div id="v-alertas" class="vista" style="display:none">
+      <h2 style="font-size:20px;margin-top:6px">🔔 Alertas por tema</h2>
+      <p class="peq" style="margin-top:0">Escriba un tema o un artículo. Cuando llegue una sentencia nueva sobre ese tema le avisamos en este teléfono y la verá aquí.</p>
+      <div style="display:flex;gap:8px"><input id="al-q" placeholder="Ej.: flagrancia · art. 236 COPP · amparo"><button class="btn btn-o" onclick="crearAlerta()">Agregar</button></div>
+      <div id="al-push" style="margin-top:10px"></div>
+      <div id="al-temas" style="margin-top:12px"></div>
+      <h3 style="margin-top:18px;font-size:17px">Sentencias nuevas de sus alertas</h3>
+      <div id="al-nuevas"></div>
     </div>
 
     <div id="v-guardadas" class="vista" style="display:none">
@@ -117,6 +139,15 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
   </div>
 </section>
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal-img" onclick="if(event.target===this)cerrarImg()"><div class="caja-m">
+  <div style="display:flex;align-items:center"><b style="flex:1;color:var(--n)">🖼️ Imagen para estados y redes</b><button class="btn btn-l btn-s" onclick="cerrarImg()">✕</button></div>
+  <div class="chips" id="img-formato"></div>
+  <label class="peq" for="img-texto">Texto del extracto (puede acortarlo):</label>
+  <textarea id="img-texto" style="min-height:90px" oninput="clearTimeout(window._ti);window._ti=setTimeout(dibujarImg,350)"></textarea>
+  <img id="img-prev" alt="Vista previa de la imagen">
+  <div class="acc"><button class="btn btn-o btn-s" onclick="compartirImg()">📤 Compartir (WhatsApp, Instagram…)</button><button class="btn btn-l btn-s" onclick="descargarImg()">⬇️ Descargar imagen</button></div>
+  <div class="peq">En WhatsApp: toque <b>Compartir</b> y elija <b>Mi estado</b>, o descargue la imagen y súbala desde Estados.</div>
+</div></div>
 
 <script>
 const firebaseConfig = {
@@ -173,6 +204,21 @@ function iniciarGIS() {
 setTimeout(respaldoGoogle, 8000);
 async function salir() { try { await auth.signOut(); } catch (e) { } pant('s-entrada'); }
 
+// ===== Avisos al teléfono (mismas claves que Despacho Iuris) =====
+const PUSH_VAPID_KEY = 'BNyuVrTaP0ZNQw2vyR7I6dk2ekl04iu-sMElyy0FwUZzQlfurgbzQ8XTngwTgFGVH4bdS3j9Vj7rdpM8ATpTApQ';
+function pushSoportado() { try { return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window) && firebase.messaging.isSupported(); } catch (e) { return false; } }
+async function activarAvisos() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return toast('🔕 Los avisos están bloqueados en este navegador');
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    const token = await app.messaging().getToken({ vapidKey: PUSH_VAPID_KEY, serviceWorkerRegistration: reg });
+    if (!token) throw new Error('No se obtuvo el permiso.');
+    await llamar('jurisRegistrarPush', { token });
+    toast('🔔 Avisos activados en este teléfono'); cargarAlertas();
+  } catch (e) { toast('No se pudieron activar los avisos: ' + msgErr(e)); }
+}
+
 // ===== Datos =====
 let IDX = [], salaR = '', salaB = '', mostrar = 40, ultimaVisita = 0, vistaAnterior = 'recientes', busquedaActual = null;
 auth.onAuthStateChanged(async u => {
@@ -184,7 +230,7 @@ auth.onAuthStateChanged(async u => {
     ultimaVisita = LS.get('juris_visita', 0);
     LS.set('juris_visita', Date.now());
     pant('s-app');
-    pintarChips(); pintarRecientes();
+    pintarChips(); pintarRecientes(); cargarAlertas();
     const p = new URLSearchParams(location.search).get('s');
     if (p) abrir(p);
   } catch (e) {
@@ -199,6 +245,7 @@ function vista(v) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v !== 'ficha') vistaAnterior = v;
   if (v === 'guardadas') pintarGuardadas();
+  if (v === 'alertas') cargarAlertas();
   window.scrollTo(0, 0);
 }
 function pintarChips() {
@@ -248,7 +295,7 @@ function pintarGuardadas() {
 // ===== Buscador por caso =====
 function resaltar(t, terms) {
   let h = esc(t);
-  const pats = (terms || []).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pats = (terms || []).filter(Boolean).map(w => /^art\|\d+$/.test(w) ? 'art(?:iculos?|s?\\.)\\s*' + w.split('|')[1] + '(?![0-9])' : w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   if (!pats.length) return h;
   // Resaltar ignorando tildes: se compara contra la versión sin tildes
   const plano = norm(h), marcas = [];
@@ -267,11 +314,14 @@ async function buscar() {
   try {
     const r = await llamar('jurisBuscar', { q, sala: salaB });
     busquedaActual = r;
-    $('b-res').innerHTML = '<div class="peq" style="margin:0 2px 8px">' + (r.total ? r.total + ' sentencias relacionadas (de ' + r.revisadas + ' revisadas). Las más pertinentes primero.' : 'Revisé ' + r.revisadas + ' sentencias.') + '</div>' +
+    $('b-res').innerHTML = (r.entendido && r.entendido.length ? '<div class="entendido">Busqué: ' + r.entendido.map(t => '<b>' + esc(t) + '</b>').join(' · ') + '</div>' : '') +
+      '<div class="acc"><button class="btn btn-l btn-s" onclick="crearAlerta($(\'b-q\').value)">🔔 Avisarme cuando salga una sentencia sobre esto</button></div>' +
+      '<div class="peq" style="margin:0 2px 8px">' + (r.total ? r.total + ' sentencias relacionadas (de ' + r.revisadas + ' revisadas). Las más pertinentes primero.' : 'Revisé ' + r.revisadas + ' sentencias.') + '</div>' +
       (r.resultados.length ? r.resultados.map(x => tarjeta(x,
         '<div class="peq" style="margin-top:6px">Coincide con el ' + x.cobertura + '% de sus palabras clave</div>' +
         x.fragmentos.map(f => '<div class="frag">' + resaltar(f, r.terminos) + '</div>').join('') +
-        '<div class="acc" onclick="event.stopPropagation()"><button class="btn btn-l btn-s" onclick="copiarExtracto(\'' + esc(x.id) + '\')">📋 Copiar extracto y cita</button></div>')).join('')
+        '<div class="acc" onclick="event.stopPropagation()"><button class="btn btn-l btn-s" onclick="copiarExtracto(\'' + esc(x.id) + '\')">📋 Copiar extracto y cita</button>' +
+        '<button class="btn btn-img btn-s" onclick="imagenDeBusqueda(\'' + esc(x.id) + '\')">🖼️ Imagen para estado</button></div>')).join('')
         : '<div class="vacio">No encontré sentencias con esas palabras. Pruebe con menos palabras o sinónimos (por ejemplo: "aprehensión" en lugar de "detención").</div>');
   } catch (e) { $('b-res').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
   b.disabled = false; b.textContent = '🔎 Buscar sentencias';
@@ -284,6 +334,7 @@ async function abrir(id) {
   vista('ficha');
   $('v-ficha').innerHTML = '<div class="vacio"><div class="giro"></div>Abriendo la sentencia…</div>';
   textoActual = null;
+  if (alertasData && alertasData.nuevas.some(a => a.id === id)) llamar('jurisAlertas', { accion: 'vista', id }).then(r => cargarAlertas(r)).catch(() => { });
   try {
     const r = await llamar('jurisFicha', { id });
     const f = fichaActual = r.ficha;
@@ -295,12 +346,15 @@ async function abrir(id) {
       (f.partes ? '<dt>Partes</dt><dd>' + esc(f.partes) + '</dd>' : '') + '</dl>' +
       (f.decision ? '<div class="caja"><h4>📝 Resumen del TSJ</h4>' + esc(f.decision) + '</div>' : '') +
       (f.dispositiva ? '<div class="caja"><h4>⚖️ Parte dispositiva (lo que decidió la Sala)</h4>' + esc(f.dispositiva) + '</div>' : '') +
+      (f.articulos && f.articulos.length ? '<div class="caja" style="background:#fff"><h4>📖 Artículos citados <span class="peq">(toque uno para ver otras sentencias que lo citan)</span></h4>' +
+        f.articulos.map(a => { const [l, n] = a.split(' '); return '<button class="art" title="' + esc((f.leyes || {})[l] || l) + '" onclick="buscarArticulo(\'' + esc(n) + '\',\'' + esc(l) + '\')">Art. ' + esc(n) + ' ' + esc(l) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="caja" style="background:#fff"><h4>📎 Cita</h4><span id="cita">' + esc(cita(f)) + '</span></div>' +
       '<div class="acc">' +
       '<button class="btn btn-n btn-s" onclick="verTexto()">📄 Leer sentencia completa</button>' +
       '<button class="btn btn-l btn-s" id="btn-guardar" onclick="alternarGuardar(\'' + esc(f.id) + '\')">' + (guardada(f.id) ? '⭐ Guardada' : '☆ Guardar') + '</button>' +
       '<button class="btn btn-l btn-s" onclick="copiar(cita(fichaActual) + (fichaActual.dispositiva ? \'\\n\\n\' + fichaActual.dispositiva : \'\'))">📋 Copiar cita y dispositiva</button>' +
       '<button class="btn btn-l btn-s" onclick="compartir()">💬 Enviar por WhatsApp</button>' +
+      '<button class="btn btn-img btn-s" onclick="imagenDeFicha()">🖼️ Imagen para estado</button>' +
       '<a class="btn btn-l btn-s" href="' + esc(f.url) + '" target="_blank" rel="noopener">🏛️ Ver en el TSJ</a>' +
       '</div><div class="peq">El enlace del TSJ solo abre con conexión venezolana. El texto completo está guardado aquí aunque el TSJ lo retire.</div></div>' +
       '<div id="f-texto-zona"></div>';
@@ -312,7 +366,9 @@ async function verTexto() {
   try {
     if (!textoActual) textoActual = (await llamar('jurisFicha', { id: fichaActual.id, conTexto: true })).texto || '';
     const terms = vistaAnterior === 'buscar' && busquedaActual ? busquedaActual.terminos : [];
-    z.innerHTML = '<div class="acc"><button class="btn btn-l btn-s" onclick="descargar()">⬇️ Descargar (.txt)</button><button class="btn btn-l btn-s" onclick="copiar(textoActual)">📋 Copiar todo</button></div>' +
+    z.innerHTML = '<div class="acc"><button class="btn btn-l btn-s" onclick="descargar()">⬇️ Descargar (.txt)</button><button class="btn btn-l btn-s" onclick="copiar(textoActual)">📋 Copiar todo</button>' +
+      '<button class="btn btn-img btn-s" onclick="imagenDeSeleccion()">🖼️ Imagen del párrafo seleccionado</button></div>' +
+      '<div class="peq" style="margin-bottom:8px">Para hacer una imagen de un párrafo: manténgalo presionado para seleccionarlo y toque <b>🖼️ Imagen del párrafo seleccionado</b>.</div>' +
       '<div class="texto">' + (textoActual ? resaltar(textoActual, terms) : 'El texto no está disponible.') + '</div>';
     const m = z.querySelector('mark'); (m || z).scrollIntoView({ behavior: 'smooth', block: m ? 'center' : 'start' });
   } catch (e) { z.innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
@@ -337,6 +393,132 @@ function descargar() {
   a.href = URL.createObjectURL(new Blob([cita(f) + '\n\n' + textoActual], { type: 'text/plain;charset=utf-8' }));
   a.download = 'TSJ-' + (SALA_SIGLA[f.sala] || f.sala) + '-sent-' + String(f.numero).replace(/\W/g, '') + '-' + f.fecha + '.txt';
   document.body.appendChild(a); a.click(); a.remove();
+}
+</script>
+<script>
+// ===== Artículos =====
+function buscarArticulo(n, ley) {
+  vista('buscar'); $('b-q').value = 'art. ' + n + ' ' + ley; buscar();
+}
+
+// ===== Alertas =====
+let alertasData = null;
+async function cargarAlertas(r) {
+  try {
+    alertasData = r || await llamar('jurisAlertas', { accion: 'listar' });
+    const n = alertasData.nuevas.length, b = $('badge-al');
+    b.textContent = n; b.style.display = n ? '' : 'none';
+    $('al-temas').innerHTML = alertasData.temas.length ? alertasData.temas.map(t => '<div class="tema"><span>🔔 <b>' + esc(t.q) + '</b></span><button class="btn btn-l btn-s" onclick="borrarAlerta(\'' + esc(t.k) + '\')">Quitar</button></div>').join('')
+      : '<div class="peq">Aún no tiene alertas.</div>';
+    $('al-push').innerHTML = alertasData.avisos ? '<div class="ok-msg">🔔 Los avisos están activados en al menos un teléfono.</div>'
+      : (pushSoportado() ? '<button class="btn btn-n btn-s" onclick="activarAvisos()">🔔 Activar avisos en este teléfono</button>' : '<div class="aviso">Este navegador no recibe avisos. Las sentencias nuevas igual aparecerán aquí abajo.</div>');
+    const nuevas = alertasData.nuevas.filter(x => x.s);
+    $('al-nuevas').innerHTML = nuevas.length ? nuevas.map(x => tarjeta(x, '<div class="peq" style="margin-top:6px">🔔 Alerta: <b>' + esc(x.tema) + '</b></div>')).join('') +
+      '<button class="btn btn-l btn-s" onclick="marcarAlertasVistas()">Marcar todas como vistas</button>' : '<div class="vacio">No hay sentencias nuevas de sus alertas.</div>';
+  } catch (e) { console.warn('alertas', e); }
+}
+async function crearAlerta(q) {
+  q = String(q == null ? $('al-q').value : q).trim();
+  if (q.length < 3) return toast('Escriba el tema de la alerta.');
+  try { await cargarAlertas(await llamar('jurisAlertas', { accion: 'crear', q })); $('al-q').value = ''; toast('🔔 Alerta creada: le avisaremos cuando salga una sentencia sobre «' + q.slice(0, 40) + '»'); }
+  catch (e) { toast(msgErr(e)); }
+}
+async function borrarAlerta(k) { try { await cargarAlertas(await llamar('jurisAlertas', { accion: 'borrar', k })); } catch (e) { toast(msgErr(e)); } }
+async function marcarAlertasVistas() { try { await cargarAlertas(await llamar('jurisAlertas', { accion: 'vistasTodas' })); } catch (e) { toast(msgErr(e)); } }
+
+// ===== Imagen para estados de WhatsApp y redes sociales =====
+const FORMATOS = { estado: { w: 1080, h: 1920, t: '📱 Estado / historia' }, cuadrada: { w: 1080, h: 1080, t: '⬛ Publicación cuadrada' } };
+let imgDatos = null, imgFormato = 'estado', imgBlob = null;
+const logoImg = new Image(); logoImg.src = 'logo-iuris.png';
+function abrirImagen(texto, f) {
+  imgDatos = { f };
+  $('img-texto').value = String(texto || '').replace(/\s+/g, ' ').trim().slice(0, 900);
+  $('img-formato').innerHTML = Object.entries(FORMATOS).map(([k, v]) => '<button class="chip' + (k === imgFormato ? ' on' : '') + '" onclick="imgFormato=\'' + k + '\';abrirImagen($(\'img-texto\').value, imgDatos.f)">' + v.t + '</button>').join('');
+  $('modal-img').classList.add('on');
+  dibujarImg();
+}
+function cerrarImg() { $('modal-img').classList.remove('on'); }
+function imagenDeFicha() {
+  const f = fichaActual; if (!f) return;
+  abrirImagen(f.dispositiva || f.decision || '', { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento });
+}
+function imagenDeBusqueda(id) {
+  const x = (busquedaActual && busquedaActual.resultados || []).find(r => r.id === id); if (!x) return;
+  abrirImagen(x.fragmentos.join(' (…) '), { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, procedimiento: x.p });
+}
+function imagenDeSeleccion() {
+  const sel = String(window.getSelection ? window.getSelection() : '').trim();
+  const f = fichaActual; if (!f) return;
+  if (sel.length < 20) return toast('Primero seleccione el párrafo: manténgalo presionado y arrastre.');
+  abrirImagen(sel, { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento });
+}
+function lineas(ctx, texto, ancho) {
+  const out = []; let l = '';
+  for (const w of texto.split(' ')) { const p = l ? l + ' ' + w : w; if (ctx.measureText(p).width > ancho && l) { out.push(l); l = w; } else l = p; }
+  if (l) out.push(l); return out;
+}
+async function dibujarImg() {
+  if (!imgDatos) return;
+  if (!logoImg.complete) await new Promise(r => { logoImg.onload = logoImg.onerror = r; });
+  const { w, h } = FORMATOS[imgFormato], f = imgDatos.f, est = imgFormato === 'estado';
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0f1b3d'); g.addColorStop(1, '#1a2a5c');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(217,184,119,.55)'; x.lineWidth = 4; x.strokeRect(36, 36, w - 72, h - 72);
+  const M = 90; let y = est ? 150 : 84;
+  // Logo de los pilares + marca
+  const lh = est ? 190 : 120, lw = lh * (logoImg.naturalWidth || 144) / (logoImg.naturalHeight || 150);
+  if (logoImg.naturalWidth) x.drawImage(logoImg, (w - lw) / 2, y, lw, lh);
+  y += lh + (est ? 110 : 72);
+  x.textAlign = 'center'; x.fillStyle = '#d9b877';
+  x.font = '700 ' + (est ? 76 : 58) + 'px Georgia, "Times New Roman", serif';
+  x.fillText('JURISPRUDENCIA IURIS', w / 2, y);
+  y += est ? 56 : 44;
+  x.fillStyle = '#c9cfe3'; x.font = '500 ' + (est ? 34 : 28) + 'px system-ui, sans-serif';
+  x.fillText((SALA_CORTA[f.sala] ? 'TSJ · Sala ' + (f.sala === 'scp' ? 'de Casación Penal' : 'Constitucional') : 'TSJ') + ' · Sent. N° ' + f.numero + ' · ' + fechaVE(f.fecha), w / 2, y);
+  y += est ? 40 : 30;
+  x.fillStyle = '#d9b877'; x.fillRect(w / 2 - 70, y, 140, 4);
+  // Extracto: el tamaño de letra se ajusta al espacio disponible
+  const pie = est ? 330 : 200, top = y + (est ? 80 : 50), alto = h - pie - top;
+  let texto = $('img-texto').value.replace(/\s+/g, ' ').trim() || '(Escriba el extracto)';
+  let tam = est ? 54 : 44, ls;
+  for (; tam >= 26; tam -= 2) {
+    x.font = 'italic ' + tam + 'px Georgia, "Times New Roman", serif';
+    ls = lineas(x, '«' + texto + '»', w - 2 * M);
+    if (ls.length * tam * 1.42 <= alto) break;
+  }
+  const max = Math.floor(alto / (tam * 1.42));
+  if (ls.length > max) { ls = ls.slice(0, max); ls[max - 1] = ls[max - 1].replace(/\s*\S*$/, '') + ' (…)»'; }
+  x.fillStyle = '#ffffff'; x.textAlign = 'left';
+  let ty = top + Math.max(0, (alto - ls.length * tam * 1.42) / 2) + tam;
+  for (const l of ls) { x.fillText(l, M, ty); ty += tam * 1.42; }
+  // Pie: cita y marca
+  x.textAlign = 'center';
+  let py = h - pie + (est ? 40 : 24);
+  x.fillStyle = '#c9cfe3'; x.font = '500 ' + (est ? 30 : 25) + 'px system-ui, sans-serif';
+  const citaL = lineas(x, (f.expediente ? 'Exp. ' + f.expediente : '') + (f.ponente ? (f.expediente ? ' · ' : '') + 'Ponente: ' + f.ponente : ''), w - 2 * M).slice(0, 2);
+  for (const l of citaL) { x.fillText(l, w / 2, py); py += est ? 40 : 32; }
+  py += est ? 50 : 26;
+  x.fillStyle = '#d9b877'; x.font = '700 ' + (est ? 38 : 30) + 'px system-ui, sans-serif';
+  x.fillText('Consultora Iuris', w / 2, py);
+  x.fillStyle = '#c9cfe3'; x.font = '500 ' + (est ? 28 : 24) + 'px system-ui, sans-serif';
+  x.fillText('consultoraiuris.web.app', w / 2, py + (est ? 44 : 34));
+  imgBlob = await new Promise(r => c.toBlob(r, 'image/png'));
+  $('img-prev').src = URL.createObjectURL(imgBlob);
+}
+const nombreImg = () => 'jurisprudencia-iuris-' + (SALA_SIGLA[imgDatos.f.sala] || '') + '-' + String(imgDatos.f.numero).replace(/\W/g, '') + '.png';
+async function compartirImg() {
+  if (!imgBlob) return;
+  const file = new File([imgBlob], nombreImg(), { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: 'Jurisprudencia Iuris · consultoraiuris.web.app' }); } catch (e) { }
+  } else descargarImg();
+}
+function descargarImg() {
+  if (!imgBlob) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(imgBlob); a.download = nombreImg();
+  document.body.appendChild(a); a.click(); a.remove(); toast('⬇️ Imagen descargada');
 }
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
