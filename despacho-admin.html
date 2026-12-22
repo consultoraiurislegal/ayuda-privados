@@ -249,7 +249,7 @@ async function pintarIA() {
     '<div class="btns"><button class="btn btn-n" onclick="darCreditos(this)">Aplicar</button></div><div id="m-cr"></div></div>' +
     '<div class="tarj"><h2>⚙️ Paquetes y modelo</h2>' + iaDatos.paquetes.map((p, i) => '<div class="fila2"><div><label>Paquete ' + (i + 1) + ': precio (US$)</label><input id="pq-u' + i + '" inputmode="decimal" value="' + p.usd + '"></div><div><label>Créditos</label><input id="pq-c' + i + '" inputmode="numeric" value="' + p.creditos + '"></div></div>').join('') +
     '<label>Modelo de Gemini</label><input id="ia-mod" value="' + esc(iaDatos.modelo) + '"><p class="peq">Déjelo como está salvo que Google retire ese modelo.</p>' +
-    '<div class="btns"><button class="btn btn-n" onclick="guardarIA(this)">Guardar</button></div><div id="m-ia"></div></div>' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardarIA(this)">Guardar</button><button class="btn btn-l" onclick="probarIA(this)">🧪 Probar la IA</button></div><div id="m-ia"></div></div>' +
     '<div class="tarj"><h2>📖 Leyes vigentes y sus reformas</h2><p class="peq">Cargue cada ley con su Gaceta y la fecha desde la que rige. Para que la app avise cuando un criterio se basó en una norma reformada, cargue también la <b>versión anterior</b> de la ley (con su fecha).</p><div id="leyes-lista" class="peq">Cargando…</div>' +
     '<h3 style="font-size:16px;margin-top:14px">Cargar una ley</h3><label>Ley</label><select id="ly-ley">' + Object.entries(LEYES_N).map(([k, n]) => '<option value="' + k + '">' + esc(n) + ' (' + k + ')</option>').join('') + '</select>' +
     '<div class="fila2"><div><label>Gaceta Oficial N°</label><input id="ly-gac" placeholder="6.644 Extraordinario"></div><div><label>Rige desde</label><input id="ly-fecha" type="date"></div></div>' +
@@ -286,6 +286,19 @@ async function guardarIA(b) {
     $('m-ia').innerHTML = '<div class="ok-msg">✅ Guardado</div>';
   } catch (e) { $('m-ia').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false;
+}
+async function probarIA(b) {
+  b.disabled = true; b.textContent = '⏳ Probando…'; $('m-ia').innerHTML = '';
+  try {
+    const r = await llamar('jurisAdminProbarIA', {});
+    const ue = r.ultimoError;
+    $('m-ia').innerHTML = (r.ok ? '<div class="ok-msg">✅ Funciona (' + esc(r.modelo) + ', ' + r.segundos + ' s): «' + esc(r.respuesta) + '»</div>'
+      : '<div class="err">❌ No funcionó con el modelo ' + esc(r.modelo || '') + '. Google respondió: ' + esc(r.status) + ' · ' + esc(r.mensaje) + '</div>') +
+      (r.clave ? '<p class="peq">Clave guardada: empieza con «' + esc(r.clave.inicio) + '…», ' + r.clave.largo + ' caracteres' + (r.clave.espacios ? ' (tenía espacios o saltos de línea; se limpian solos)' : '') + '.</p>' : '') +
+      (r.disponibles && r.disponibles.length ? '<p class="peq">Modelos que permite su clave (toque uno para usarlo y luego Guardar)' + (r.sugerido ? ', sugerido: <b>' + esc(r.sugerido) + '</b>' : '') + ':<br>' + r.disponibles.map(m => '<a href="#" onclick="$(\'ia-mod\').value=\'' + esc(m) + '\';return false">' + esc(m) + '</a>').join(' · ') + '</p>' : '') +
+      (ue && !r.ok ? '<p class="peq">Último error en una consulta: ' + esc(fechaH(ue.t)) + ' · ' + esc(ue.modelo) + ' · ' + esc(ue.status) + ' · ' + esc(ue.mensaje) + '</p>' : '');
+  } catch (e) { $('m-ia').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false; b.textContent = '🧪 Probar la IA';
 }
 async function listarLeyes(r) {
   try {

@@ -769,24 +769,62 @@ REGLAS OBLIGATORIAS
 6. Español jurídico venezolano, claro y sin relleno. Máximo unas 600 palabras, salvo que se le pida más.
 7. No garantice resultados. Si algo es crítico, recomiende verificar en el texto completo de la sentencia.`;
 
-async function gemini(sistema, contents) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw err('failed-precondition', 'El asistente de IA aún no está configurado.');
-  const modelo = (await val('juris/config/ia/modelo')) || MODELO_DEF;
-  const base = process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta';
-  let r, j = {};
+const claveGemini = () => String(process.env.GEMINI_API_KEY || '').trim();
+const GEMINI_BASE = () => process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta';
+async function llamarGemini(modelo, sistema, contents, maxTok) {
+  let r = null, j = {};
   try {
-    r = await fetch(base + '/models/' + encodeURIComponent(modelo) + ':generateContent', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { temperature: 0.2, maxOutputTokens: 8192 } })
+    r = await fetch(GEMINI_BASE() + '/models/' + encodeURIComponent(modelo) + ':generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': claveGemini() },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { temperature: 0.2, maxOutputTokens: maxTok || 8192 } })
     });
     j = await r.json().catch(() => ({}));
-  } catch (e) { console.error('gemini red', e.message); }
-  if (!r || !r.ok) { console.error('gemini', r && r.status, JSON.stringify(j).slice(0, 600)); throw err('unavailable', 'El asistente no respondió. No se le descontó el crédito; intente de nuevo en un momento.'); }
-  const texto = (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text || '').join('').trim();
-  if (!texto) { console.error('gemini vacío', JSON.stringify(j).slice(0, 600)); throw err('unavailable', 'El asistente no pudo responder esa pregunta. No se le descontó el crédito.'); }
-  return { texto, uso: j.usageMetadata || {}, modelo };
+  } catch (e) { return { ok: false, status: 0, mensaje: 'Sin conexión con Google: ' + e.message }; }
+  if (!r.ok) return { ok: false, status: r.status, mensaje: String((j.error && (j.error.status + ': ' + j.error.message)) || JSON.stringify(j)).slice(0, 500) };
+  const c = (j.candidates || [])[0] || {};
+  const texto = ((c.content || {}).parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+  if (!texto) return { ok: false, status: 200, mensaje: 'Respuesta vacía (' + (c.finishReason || (j.promptFeedback && j.promptFeedback.blockReason) || 'sin motivo') + ')' };
+  return { ok: true, texto, uso: j.usageMetadata || {} };
 }
+// Modelos "flash" que esta clave puede usar (por si Google retira el nombre configurado)
+async function modelosDisponibles() {
+  try {
+    const r = await fetch(GEMINI_BASE() + '/models?pageSize=200', { headers: { 'x-goog-api-key': claveGemini() } });
+    const j = await r.json().catch(() => ({}));
+    return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace(/^models\//, ''));
+  } catch (e) { return []; }
+}
+const elegirFlash = lista => lista.find(m => m === 'gemini-flash-latest') || lista.filter(m => /^gemini-[\d.]+-flash$/.test(m)).sort().reverse()[0] || lista.find(m => /flash/.test(m) && !/lite|image|tts|audio|live|thinking|exp|preview/.test(m)) || null;
+
+async function gemini(sistema, contents) {
+  if (!claveGemini()) throw err('failed-precondition', 'El asistente de IA aún no está configurado.');
+  let modelo = (await val('juris/config/ia/modelo')) || MODELO_DEF;
+  let r = await llamarGemini(modelo, sistema, contents);
+  if (!r.ok && r.status === 404) {   // el modelo ya no existe: se elige otro y se recuerda
+    const otro = elegirFlash(await modelosDisponibles());
+    if (otro && otro !== modelo) { modelo = otro; await db.ref('juris/config/ia/modelo').set(otro); r = await llamarGemini(modelo, sistema, contents); }
+  }
+  if (!r.ok && (r.status === 429 || r.status >= 500)) { await new Promise(ok => setTimeout(ok, 4000)); r = await llamarGemini(modelo, sistema, contents); }
+  if (!r.ok) {
+    console.error('gemini', modelo, r.status, r.mensaje);
+    await db.ref('juris/config/ia/ultimoError').set({ t: Date.now(), modelo, status: r.status, mensaje: r.mensaje });
+    throw err('unavailable', r.status === 429 ? 'El asistente está ocupado (límite de uso). No se le descontó el crédito; intente en un minuto.' : 'El asistente no respondió. No se le descontó el crédito; intente de nuevo en un momento.');
+  }
+  return { texto: r.texto, uso: r.uso, modelo };
+}
+
+// Prueba de la IA desde el panel: muestra el error exacto de Google (nunca la clave)
+exports.jurisAdminProbarIA = F.runWith({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 120 }).https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  if (!process.env.GEMINI_API_KEY) return { ok: false, mensaje: 'La clave GEMINI_API_KEY no está guardada en Firebase.' };
+  const k = process.env.GEMINI_API_KEY;
+  const clave = { largo: k.length, inicio: k.slice(0, 4), espacios: k !== k.trim() };
+  const modelo = (await val('juris/config/ia/modelo')) || MODELO_DEF;
+  const t0 = Date.now();
+  const r = await llamarGemini(modelo, 'Responda en español, en una sola línea.', [{ role: 'user', parts: [{ text: 'Diga: "La IA de Jurisprudencia Iuris funciona".' }] }], 2048);
+  const disponibles = (await modelosDisponibles()).filter(m => /gemini/.test(m));
+  return { ok: r.ok, modelo, segundos: Math.round((Date.now() - t0) / 100) / 10, respuesta: r.texto || '', status: r.status || 200, mensaje: r.mensaje || '', clave, disponibles: disponibles.slice(0, 40), sugerido: elegirFlash(disponibles), ultimoError: await val('juris/config/ia/ultimoError') };
+});
 
 exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['GEMINI_API_KEY'] }).https.onCall(async (data, context) => {
   const uid = await lector(context);
