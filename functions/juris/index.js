@@ -796,6 +796,12 @@ async function modelosDisponibles() {
 }
 const elegirFlash = lista => lista.find(m => m === 'gemini-flash-latest') || lista.filter(m => /^gemini-[\d.]+-flash$/.test(m)).sort().reverse()[0] || lista.find(m => /flash/.test(m) && !/lite|image|tts|audio|live|thinking|exp|preview/.test(m)) || null;
 
+const RESPALDOS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-pro-latest'];
+async function respaldos(modelo) {
+  const disp = await modelosDisponibles();
+  return RESPALDOS.filter(m => m !== modelo && (!disp.length || disp.includes(m))).slice(0, 3);
+}
+
 async function gemini(sistema, contents) {
   if (!claveGemini()) throw err('failed-precondition', 'El asistente de IA aún no está configurado.');
   let modelo = (await val('juris/config/ia/modelo')) || MODELO_DEF;
@@ -804,7 +810,13 @@ async function gemini(sistema, contents) {
     const otro = elegirFlash(await modelosDisponibles());
     if (otro && otro !== modelo) { modelo = otro; await db.ref('juris/config/ia/modelo').set(otro); r = await llamarGemini(modelo, sistema, contents); }
   }
-  if (!r.ok && (r.status === 429 || r.status >= 500)) { await new Promise(ok => setTimeout(ok, 4000)); r = await llamarGemini(modelo, sistema, contents); }
+  if (!r.ok && (r.status === 429 || r.status >= 500)) { await new Promise(ok => setTimeout(ok, 3000)); r = await llamarGemini(modelo, sistema, contents); }
+  if (!r.ok && (r.status === 429 || r.status >= 500)) {   // modelo saturado: se prueban otros sin cambiar la configuración
+    for (const otro of await respaldos(modelo)) {
+      const r2 = await llamarGemini(otro, sistema, contents);
+      if (r2.ok) { r = r2; modelo = otro; break; }
+    }
+  }
   if (!r.ok) {
     console.error('gemini', modelo, r.status, r.mensaje);
     await db.ref('juris/config/ia/ultimoError').set({ t: Date.now(), modelo, status: r.status, mensaje: r.mensaje });
@@ -821,9 +833,14 @@ exports.jurisAdminProbarIA = F.runWith({ secrets: ['GEMINI_API_KEY'], timeoutSec
   const clave = { largo: k.length, inicio: k.slice(0, 4), espacios: k !== k.trim() };
   const modelo = (await val('juris/config/ia/modelo')) || MODELO_DEF;
   const t0 = Date.now();
-  const r = await llamarGemini(modelo, 'Responda en español, en una sola línea.', [{ role: 'user', parts: [{ text: 'Diga: "La IA de Jurisprudencia Iuris funciona".' }] }], 2048);
+  const preg = [{ role: 'user', parts: [{ text: 'Diga: "La IA de Jurisprudencia Iuris funciona".' }] }];
+  let r = await llamarGemini(modelo, 'Responda en español, en una sola línea.', preg, 2048), usado = modelo, falloPrincipal = '';
+  if (!r.ok && (r.status === 429 || r.status >= 500)) {
+    falloPrincipal = modelo + ' saturado (' + r.status + ')';
+    for (const otro of await respaldos(modelo)) { const r2 = await llamarGemini(otro, 'Responda en español, en una sola línea.', preg, 2048); if (r2.ok) { r = r2; usado = otro; break; } }
+  }
   const disponibles = (await modelosDisponibles()).filter(m => /gemini/.test(m));
-  return { ok: r.ok, modelo, segundos: Math.round((Date.now() - t0) / 100) / 10, respuesta: r.texto || '', status: r.status || 200, mensaje: r.mensaje || '', clave, disponibles: disponibles.slice(0, 40), sugerido: elegirFlash(disponibles), ultimoError: await val('juris/config/ia/ultimoError') };
+  return { ok: r.ok, modelo: usado, falloPrincipal, segundos: Math.round((Date.now() - t0) / 100) / 10, respuesta: r.texto || '', status: r.status || 200, mensaje: r.mensaje || '', clave, disponibles: disponibles.slice(0, 40), sugerido: elegirFlash(disponibles), ultimoError: await val('juris/config/ia/ultimoError') };
 });
 
 exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['GEMINI_API_KEY'] }).https.onCall(async (data, context) => {

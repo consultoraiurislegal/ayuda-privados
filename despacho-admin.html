@@ -292,7 +292,7 @@ async function probarIA(b) {
   try {
     const r = await llamar('jurisAdminProbarIA', {});
     const ue = r.ultimoError;
-    $('m-ia').innerHTML = (r.ok ? '<div class="ok-msg">✅ Funciona (' + esc(r.modelo) + ', ' + r.segundos + ' s): «' + esc(r.respuesta) + '»</div>'
+    $('m-ia').innerHTML = (r.ok ? '<div class="ok-msg">✅ Funciona (' + esc(r.modelo) + ', ' + r.segundos + ' s): «' + esc(r.respuesta) + '»' + (r.falloPrincipal ? '<br>El modelo principal estaba ' + esc(r.falloPrincipal) + ' y la app usó este de respaldo automáticamente.' : '') + '</div>'
       : '<div class="err">❌ No funcionó con el modelo ' + esc(r.modelo || '') + '. Google respondió: ' + esc(r.status) + ' · ' + esc(r.mensaje) + '</div>') +
       (r.clave ? '<p class="peq">Clave guardada: empieza con «' + esc(r.clave.inicio) + '…», ' + r.clave.largo + ' caracteres' + (r.clave.espacios ? ' (tenía espacios o saltos de línea; se limpian solos)' : '') + '.</p>' : '') +
       (r.disponibles && r.disponibles.length ? '<p class="peq">Modelos que permite su clave (toque uno para usarlo y luego Guardar)' + (r.sugerido ? ', sugerido: <b>' + esc(r.sugerido) + '</b>' : '') + ':<br>' + r.disponibles.map(m => '<a href="#" onclick="$(\'ia-mod\').value=\'' + esc(m) + '\';return false">' + esc(m) + '</a>').join(' · ') + '</p>' : '') +
