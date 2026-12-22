@@ -39,6 +39,7 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}input,selec
     <button data-v="confirmado">✅ Confirmados</button>
     <button data-v="rechazado">❌ Rechazados</button>
     <button data-v="datos">⚙️ Datos de cobro y tasa</button>
+    <button data-v="ia">🤖 IA y leyes</button>
   </div>
   <div id="contenido"><div class="vacio">Cargando…</div></div>
 </main>
@@ -94,8 +95,11 @@ $('tabs').onclick = e => {
 async function cargar() {
   $('contenido').innerHTML = '<div class="vacio">Cargando…</div>';
   if (vista === 'registrados') return pintarRegistrados();
+  if (vista === 'ia') return pintarIA();
+  const v0 = vista;
   try { datos = await llamar('diAdminPagos', { estado: vista === 'datos' ? 'pendiente' : vista }); }
-  catch (e) { $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  catch (e) { if (vista === v0) $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  if (vista !== v0) return;   // el administrador cambió de pestaña mientras cargaba
   const t = datos.config.tasa;
   $('resumen').textContent = 'Tasa BCV: ' + (t ? 'Bs ' + fmtBs(t.valor) + ' (' + fechaD(t.fecha) + (t.fecha === datos.hoy ? ', hoy' : ' — actualícela') + ')' : 'sin cargar') + (datos.config.tasaCop ? ' · TRM: ' + fmtBs(datos.config.tasaCop.valor) : '') + ' · Fundadores: ' + datos.fundadores + ' de ' + datos.maxFundadores;
   if (vista === 'datos') { pintarDatos(); return estadoTSJ(); }
@@ -227,6 +231,102 @@ async function claveTSJ(b) {
       '<p class="peq">Péguela en Termux cuando el recolector la pida. No la comparta: con ella se pueden enviar sentencias a su app.</p>';
     estadoTSJ();
   } catch (e) { $('m-tsj').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false;
+}
+// ===== Jurisprudencia: créditos de IA, configuración y leyes =====
+const LEYES_N = { COPP: 'Código Orgánico Procesal Penal', CRBV: 'Constitución', CP: 'Código Penal', LOTSJ: 'Ley Orgánica del TSJ', LOADGC: 'Ley Orgánica de Amparo', LOD: 'Ley Orgánica de Drogas', LODMVLV: 'Ley sobre el Derecho de las Mujeres a una Vida Libre de Violencia', LOPNNA: 'LOPNNA', LOCDOFT: 'Ley contra la Delincuencia Organizada', LCC: 'Ley contra la Corrupción', CPC: 'Código de Procedimiento Civil', CC: 'Código Civil', COJM: 'Código Orgánico de Justicia Militar' };
+let iaDatos = null;
+async function pintarIA() {
+  try { iaDatos = await llamar('jurisAdminPagos', { estado: 'pendiente' }); }
+  catch (e) { if (vista === 'ia') $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  if (vista !== 'ia') return;
+  const usoMes = Object.entries(iaDatos.uso || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 3);
+  $('contenido').innerHTML =
+    '<div class="tarj"><h2>🕐 Pagos de créditos por confirmar</h2>' + (iaDatos.pagos.length ? iaDatos.pagos.map(tarjetaIA).join('') : '<div class="peq">No hay pagos de créditos por confirmar. 🎉</div>') + '</div>' +
+    '<div class="tarj"><h2>📊 Uso del asistente</h2>' + (usoMes.length ? usoMes.map(([m, u]) => '<div class="peq">' + esc(m) + ': <b>' + (u.consultas || 0) + '</b> consultas · ' + Math.round((u.tokensEntrada || 0) / 1000) + ' mil tokens leídos · ' + Math.round((u.tokensSalida || 0) / 1000) + ' mil escritos</div>').join('') : '<div class="peq">Todavía no hay consultas.</div>') + '</div>' +
+    '<div class="tarj"><h2>🎁 Dar o quitar créditos</h2><p class="peq">Por cortesía o para corregir. Use un número negativo para quitar.</p>' +
+    '<div class="fila2"><div><label>Correo del abogado</label><input id="cr-email" type="email"></div><div><label>Créditos</label><input id="cr-n" inputmode="numeric" placeholder="10"></div></div><label>Motivo</label><input id="cr-mot" placeholder="Cortesía">' +
+    '<div class="btns"><button class="btn btn-n" onclick="darCreditos(this)">Aplicar</button></div><div id="m-cr"></div></div>' +
+    '<div class="tarj"><h2>⚙️ Paquetes y modelo</h2>' + iaDatos.paquetes.map((p, i) => '<div class="fila2"><div><label>Paquete ' + (i + 1) + ': precio (US$)</label><input id="pq-u' + i + '" inputmode="decimal" value="' + p.usd + '"></div><div><label>Créditos</label><input id="pq-c' + i + '" inputmode="numeric" value="' + p.creditos + '"></div></div>').join('') +
+    '<label>Modelo de Gemini</label><input id="ia-mod" value="' + esc(iaDatos.modelo) + '"><p class="peq">Déjelo como está salvo que Google retire ese modelo.</p>' +
+    '<div class="btns"><button class="btn btn-n" onclick="guardarIA(this)">Guardar</button></div><div id="m-ia"></div></div>' +
+    '<div class="tarj"><h2>📖 Leyes vigentes y sus reformas</h2><p class="peq">Cargue cada ley con su Gaceta y la fecha desde la que rige. Para que la app avise cuando un criterio se basó en una norma reformada, cargue también la <b>versión anterior</b> de la ley (con su fecha).</p><div id="leyes-lista" class="peq">Cargando…</div>' +
+    '<h3 style="font-size:16px;margin-top:14px">Cargar una ley</h3><label>Ley</label><select id="ly-ley">' + Object.entries(LEYES_N).map(([k, n]) => '<option value="' + k + '">' + esc(n) + ' (' + k + ')</option>').join('') + '</select>' +
+    '<div class="fila2"><div><label>Gaceta Oficial N°</label><input id="ly-gac" placeholder="6.644 Extraordinario"></div><div><label>Rige desde</label><input id="ly-fecha" type="date"></div></div>' +
+    '<label>Archivo de la ley (PDF con texto, .txt o .html)</label><input id="ly-arch" type="file" accept=".pdf,.txt,.html,.htm,application/pdf,text/plain,text/html">' +
+    '<details style="margin-top:8px"><summary class="peq">…o pegue el texto completo</summary><textarea id="ly-txt" style="width:100%;min-height:120px;border:1px solid var(--linea);border-radius:10px;padding:10px;font-size:14px"></textarea></details>' +
+    '<div class="btns"><button class="btn btn-n" onclick="cargarLey(this)">📤 Cargar ley</button></div><div id="m-ley"></div></div>';
+  listarLeyes();
+}
+function tarjetaIA(p) {
+  const pagado = p.metodo === 'breb' ? 'COP ' + fmtCop(p.cop) : (p.metodo === 'binance' ? p.usdt + ' USDT' : p.metodo === 'zelle' ? '$' + p.usdt : 'Bs ' + fmtBs(p.bs));
+  const esperado = p.metodo === 'breb' ? (p.tasaCop ? 'COP ' + fmtCop(p.usd * p.tasaCop) : '') : (p.metodo === 'binance' || p.metodo === 'zelle') ? '' : (p.tasa ? 'Bs ' + fmtBs(p.usd * p.tasa) : '');
+  const filas = [['Abogado', (p.nombre || '') + ' · ' + p.email], ['Paquete', p.creditos + ' créditos · $' + p.usd], ['Pagó', pagado + (esperado ? ' (esperado ' + esperado + ')' : '')], ['Método', (MET[p.metodo] || p.metodo) + (p.bancoOrigen ? ' · ' + p.bancoOrigen : '')], ['Teléfono', p.telefonoOrigen], ['Remitente', p.remitente], ['Referencia', p.referencia], ['Fecha', fechaD(p.fechaPago)], ['Reportado', fechaH(p.creado)]].filter(x => x[1]);
+  return '<div style="border-top:1px solid var(--linea);padding-top:10px;margin-top:10px">' + (p.adelantado ? '<span class="est prov">Créditos ya cargados</span>' : '<span class="est dif">Sin carga adelantada</span>') +
+    '<dl class="dl">' + filas.map(f => '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' +
+    '<div class="btns"><button class="btn btn-ok" onclick="resolverIA(\'' + p.id + '\',\'confirmar\',this)">✅ Confirmar</button><button class="btn btn-no" onclick="resolverIA(\'' + p.id + '\',\'rechazar\',this)">❌ Rechazar</button></div></div>';
+}
+async function resolverIA(id, accion, b) {
+  let motivo = '';
+  if (accion === 'rechazar') { motivo = prompt('Motivo del rechazo (lo verá el abogado):', 'No encontramos el pago con esa referencia.'); if (motivo === null) return; }
+  b.disabled = true;
+  try { await llamar('jurisAdminResolverPago', { id, accion, motivo }); pintarIA(); } catch (e) { alert(msg(e)); b.disabled = false; }
+}
+async function darCreditos(b) {
+  b.disabled = true;
+  try { const r = await llamar('jurisAdminIA', { creditos: { email: $('cr-email').value, cantidad: $('cr-n').value, motivo: $('cr-mot').value } }); $('m-cr').innerHTML = '<div class="ok-msg">✅ ' + esc(r.nombre) + ' ahora tiene ' + r.saldo + ' créditos.</div>'; }
+  catch (e) { $('m-cr').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false;
+}
+async function guardarIA(b) {
+  b.disabled = true;
+  try {
+    const paquetes = iaDatos.paquetes.map((p, i) => ({ usd: String($('pq-u' + i).value).replace(',', '.'), creditos: $('pq-c' + i).value }));
+    await llamar('jurisAdminIA', { paquetes, modelo: $('ia-mod').value });
+    $('m-ia').innerHTML = '<div class="ok-msg">✅ Guardado</div>';
+  } catch (e) { $('m-ia').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false;
+}
+async function listarLeyes(r) {
+  try {
+    r = r || await llamar('jurisAdminLey', { accion: 'listar' });
+    $('leyes-lista').innerHTML = r.leyes.map(l => '<div style="margin:6px 0"><b>' + esc(l.nombre) + '</b>: ' + (l.versiones.length ? l.versiones.map((v, i) => (i === 0 ? '✅ vigente ' : 'anterior ') + 'G.O. ' + esc(v.gaceta) + ' (' + fechaD(v.fecha) + ', ' + v.n + ' artículos' + (v.faltan ? ', ⚠️ faltan ' + v.faltan.length : '') + ') <a href="#" onclick="borrarLey(\'' + l.ley + '\',\'' + v.vid + '\');return false">quitar</a>').join(' · ') : '<span style="color:#a3261b">sin cargar</span>') + '</div>').join('');
+  } catch (e) { $('leyes-lista').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+}
+async function borrarLey(ley, vid) { if (!confirm('¿Quitar esta versión de la ley?')) return; try { listarLeyes(await llamar('jurisAdminLey', { accion: 'borrar', ley, vid })); } catch (e) { alert(msg(e)); } }
+function cargarScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar el lector de PDF. Revise su conexión.')); document.head.appendChild(s); }); }
+async function textoDeArchivo(f) {
+  if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+    if (!window.pdfjsLib) { await cargarScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js'; }
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    let out = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const c = await (await pdf.getPage(i)).getTextContent();
+      out += c.items.map(it => it.str + (it.hasEOL ? '\n' : '')).join('') + '\n';
+      if (i % 10 === 0) $('m-ley').innerHTML = '<div class="peq">Leyendo el PDF: página ' + i + ' de ' + pdf.numPages + '…</div>';
+    }
+    return out;
+  }
+  const t = await f.text();
+  if (/\.html?$/i.test(f.name) || /<html|<body|<p[ >]/i.test(t.slice(0, 3000))) {
+    const d = new DOMParser().parseFromString(t.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h\d|li|tr)>/gi, '\n$&'), 'text/html');
+    return d.body ? d.body.textContent : t;
+  }
+  return t;
+}
+async function cargarLey(b) {
+  const f = $('ly-arch').files[0];
+  b.disabled = true; $('m-ley').innerHTML = '<div class="peq">⏳ Leyendo…</div>';
+  try {
+    const texto = f ? await textoDeArchivo(f) : $('ly-txt').value;
+    if (!texto || texto.trim().length < 200) throw new Error('Elija el archivo de la ley o pegue su texto.');
+    $('m-ley').innerHTML = '<div class="peq">⏳ Separando los artículos…</div>';
+    const r = await llamar('jurisAdminLey', { accion: 'cargar', ley: $('ly-ley').value, gaceta: $('ly-gac').value, fecha: $('ly-fecha').value, texto });
+    $('m-ley').innerHTML = '<div class="ok-msg">✅ Cargada: ' + r.n + ' artículos (hasta el ' + r.ultimo + ').</div>' +
+      (r.faltan.length ? '<div class="err">⚠️ No encontré estos artículos: ' + r.faltan.join(', ') + '. Revise el archivo.</div>' : '') +
+      r.muestra.map(m => '<div class="peq"><b>Art. ' + m.num + ':</b> ' + esc(m.texto) + '</div>').join('');
+    listarLeyes();
+  } catch (e) { $('m-ley').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false;
 }
 async function buscarTasas(b) {

@@ -184,6 +184,7 @@ exports.jurisFicha = F.runWith({ memory: '512MB' }).https.onCall(async (data, co
     await db.ref('juris/sentencias/' + id).update({ dispositiva: f.dispositiva, articulos: f.articulos, dispositivaV: 2 });
   }
   f.leyes = LEY_NOMBRE;
+  try { f.vigencia = (await alertasVigencia(f)).map(a => ({ ley: a.ley, num: a.num, reforma: a.reforma, anterior: { gaceta: a.anterior.gaceta, fecha: a.anterior.fecha }, equivalente: a.equivalente ? a.equivalente.num : null })); } catch (e) { console.error('vigencia', e); }
   return { ficha: Object.assign({ salaNombre: NOMBRE_SALA[f.sala] || f.sala }, f), texto: (data || {}).conTexto ? texto : null };
 });
 
@@ -476,3 +477,412 @@ async function revisarAlertas(f, texto) {
     }
   }
 }
+
+// =====================================================================
+// LEYES VIGENTES Y SUS VERSIONES (para avisar cuando un criterio se basó en una norma reformada)
+//   juris/leyes/{ley}            { nombre, versiones: { vid: { gaceta, fecha, n, faltan, cargada } } }
+//   Storage juris/leyes/{ley}/{vid}.json   { articulos: { "234": "texto…" } }
+// La revisión de vigencia la hace el programa (no la IA): compara la versión que regía
+// en la fecha de la sentencia con la vigente.
+// =====================================================================
+const val = async p => (await db.ref(p).once('value')).val();
+const LEYES_CODIGOS = Object.keys(LEY_NOMBRE);
+const cacheLeyes = new Map();   // ley -> { t, versiones: [{ vid, gaceta, fecha, articulos }] } (de la más vieja a la vigente)
+
+// Divide el texto de una ley en artículos ("Artículo 1.", "ARTÍCULO 2°", …) respetando el orden
+function partirArticulos(texto) {
+  const t = String(texto || '').replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ');
+  const re = /(^|\n)\s*art[íiÍI]culo\s+(\d{1,4})\s*([°º]?\s*[.\-–—:]?)/gi;
+  const cands = []; let m;
+  // Un encabezado real lleva punto, guion o dos puntos ("Artículo 49."); una mención ("Artículo 49 de la…") vale menos
+  while ((m = re.exec(t))) cands.push({ n: +m[2], ini: m.index + m[1].length, fin: re.lastIndex, w: /[.\-–—:]/.test(m[3]) ? 1 : 0.6 });
+  // La secuencia creciente más larga: descarta menciones sueltas ("Artículo 49 de la Constitución…" al inicio de una línea)
+  // y tolera tramos que el PDF no dejó leer
+  const L = cands.length, largo = cands.map(c => c.w), prev = new Array(L).fill(-1);
+  let mejor = -1;
+  for (let i = 0; i < L; i++) {
+    for (let j = Math.max(0, i - 400); j < i; j++) if (cands[j].n < cands[i].n && largo[j] + cands[i].w > largo[i]) { largo[i] = largo[j] + cands[i].w; prev[i] = j; }
+    if (mejor < 0 || largo[i] > largo[mejor]) mejor = i;
+  }
+  const ok = [];
+  for (let i = mejor; i >= 0; i = prev[i]) ok.unshift(cands[i]);
+  const ultimo = ok.length ? ok[ok.length - 1].n : 0;
+  const articulos = {}, faltan = [];
+  ok.forEach((c, i) => {
+    let tx = t.slice(c.fin, i + 1 < ok.length ? ok[i + 1].ini : t.length).replace(/\n{2,}/g, '\n').trim();
+    if (i + 1 === ok.length) tx = tx.split(/\n\s*(DISPOSICI[OÓ]N(ES)? (FINAL|DEROGATORIA|TRANSITORIA)|Dada,? firmada)/i)[0].slice(0, 6000);
+    articulos[c.n] = tx.slice(0, 20000);
+    if (i && c.n > ok[i - 1].n + 1) for (let k = ok[i - 1].n + 1; k < c.n; k++) faltan.push(k);
+  });
+  return { articulos, n: ok.length, faltan: faltan.slice(0, 100), ultimo };
+}
+
+async function versionesLey(ley) {
+  const c = cacheLeyes.get(ley);
+  if (c && Date.now() - c.t < 10 * 60000) return c.versiones;
+  const meta = (await val('juris/leyes/' + ley + '/versiones')) || {};
+  const versiones = [];
+  for (const [vid, v] of Object.entries(meta)) {
+    try { const [b] = await admin.storage().bucket(BUCKET).file('juris/leyes/' + ley + '/' + vid + '.json').download(); versiones.push(Object.assign({ vid }, v, JSON.parse(b.toString('utf8')))); }
+    catch (e) { console.error('ley', ley, vid, e.message); }
+  }
+  versiones.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  cacheLeyes.set(ley, { t: Date.now(), versiones });
+  return versiones;
+}
+const palabras = s => new Set(norm(s).split(/[^a-z0-9ñ]+/).filter(w => w.length > 3));
+function parecido(a, b) {
+  const A = palabras(a), B = palabras(b); if (!A.size || !B.size) return 0;
+  let c = 0; A.forEach(w => { if (B.has(w)) c++; });
+  return c / Math.max(A.size, B.size);
+}
+// Texto vigente de un artículo y, si cambió, la versión anterior y el equivalente vigente (por si lo renumeraron)
+async function infoArticulo(ley, num, fechaRef) {
+  const vs = await versionesLey(ley);
+  if (!vs.length) return { ley, num, cargada: false };
+  const vig = vs[vs.length - 1];
+  const r = { ley, num, cargada: true, vigente: vig.articulos[num] || null, reforma: { gaceta: vig.gaceta, fecha: vig.fecha } };
+  // Versión que regía en la fecha de la sentencia (o la anterior a la vigente, para el historial)
+  let apl = null;
+  if (fechaRef) { for (const v of vs) if (v.fecha <= fechaRef) apl = v; }
+  const anterior = apl && apl !== vig ? apl : (vs.length > 1 ? vs[vs.length - 2] : null);
+  if (!anterior || !anterior.articulos[num]) return r;
+  const txAnt = anterior.articulos[num];
+  if (r.vigente && parecido(txAnt, r.vigente) > 0.92) return r;   // no cambió de fondo
+  // ¿Lo renumeraron? Se busca en la versión vigente el artículo más parecido
+  let mejor = null, ps = 0;
+  for (const [k, tx] of Object.entries(vig.articulos)) { const p = parecido(txAnt, tx); if (p > ps) { ps = p; mejor = k; } }
+  Object.assign(r, { cambio: true, aplicoAnterior: !!(apl && apl !== vig), anterior: { gaceta: anterior.gaceta, fecha: anterior.fecha, texto: txAnt } });
+  if (mejor && mejor !== String(num) && ps > 0.6) r.equivalente = { num: +mejor, texto: vig.articulos[mejor], parecido: Math.round(ps * 100) };
+  return r;
+}
+// Alertas de vigencia de una sentencia: artículos que aplicó y que hoy dicen otra cosa
+async function alertasVigencia(f) {
+  const out = [];
+  for (const a of (f.articulos || []).slice(0, 30)) {
+    const [ley, n] = a.split(' ');
+    const i = await infoArticulo(ley, +n, f.fecha);
+    if (i.cambio && i.aplicoAnterior) out.push(i);
+  }
+  return out;
+}
+
+exports.jurisArticulo = F.https.onCall(async (data, context) => {
+  await lector(context);
+  const ley = String((data || {}).ley || ''), num = parseInt((data || {}).num, 10);
+  if (!LEY_NOMBRE[ley] || !(num > 0)) throw err('invalid-argument', 'Artículo no válido.');
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(data.fecha || '') ? data.fecha : null;
+  return Object.assign({ nombre: LEY_NOMBRE[ley] }, await infoArticulo(ley, num, fecha));
+});
+
+exports.jurisAdminLey = F.runWith({ memory: '1GB', timeoutSeconds: 120 }).https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  data = data || {};
+  if (data.accion === 'cargar') {
+    const ley = String(data.ley || '');
+    if (!LEY_NOMBRE[ley]) throw err('invalid-argument', 'Elija la ley.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.fecha || '')) throw err('invalid-argument', 'Escriba la fecha de la Gaceta (desde cuándo rige).');
+    const gaceta = String(data.gaceta || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (gaceta.length < 3) throw err('invalid-argument', 'Escriba el número de la Gaceta Oficial.');
+    const p = partirArticulos(data.texto);
+    if (p.n < 5) throw err('invalid-argument', 'No encontré los artículos en el texto (solo ' + p.n + '). Revise que el archivo tenga texto y no sea una foto escaneada.');
+    const vid = data.fecha + '_' + crypto.createHash('sha1').update(gaceta).digest('hex').slice(0, 6);
+    await admin.storage().bucket(BUCKET).file('juris/leyes/' + ley + '/' + vid + '.json').save(JSON.stringify({ articulos: p.articulos }), { resumable: false, contentType: 'application/json' });
+    await db.ref('juris/leyes/' + ley + '/versiones/' + vid).set({ gaceta, fecha: data.fecha, n: p.n, ultimo: p.ultimo, faltan: p.faltan.length ? p.faltan : null, cargada: Date.now() });
+    cacheLeyes.delete(ley);
+    return { ok: true, n: p.n, ultimo: p.ultimo, faltan: p.faltan, muestra: [1, 2].map(k => ({ num: k, texto: String(p.articulos[k] || '').slice(0, 300) })) };
+  }
+  if (data.accion === 'borrar') {
+    const ley = String(data.ley || ''), vid = String(data.vid || '').replace(/[^\w-]/g, '');
+    if (!LEY_NOMBRE[ley] || !vid) throw err('invalid-argument', 'Datos no válidos.');
+    await db.ref('juris/leyes/' + ley + '/versiones/' + vid).set(null);
+    try { await admin.storage().bucket(BUCKET).file('juris/leyes/' + ley + '/' + vid + '.json').delete(); } catch (e) { }
+    cacheLeyes.delete(ley);
+  }
+  const todas = (await val('juris/leyes')) || {};
+  return { leyes: LEYES_CODIGOS.map(k => ({ ley: k, nombre: LEY_NOMBRE[k], versiones: Object.entries((todas[k] || {}).versiones || {}).map(([vid, v]) => Object.assign({ vid }, v)).sort((a, b) => b.fecha.localeCompare(a.fecha)) })) };
+});
+
+// =====================================================================
+// CRÉDITOS PARA EL ASISTENTE DE IA (sin mensualidad: paquetes que no vencen)
+//   juris/creditos/{uid}         { saldo, regalo }
+//   juris/movimientos/{uid}/{k}  { t, delta, motivo }
+//   juris/pagos/{id}             reporte de pago de un paquete (lo confirma el administrador)
+//   juris/config/paquetes        [{ id, usd, creditos }]
+// Los datos de cobro y la tasa son los mismos de Despacho Iuris (di/config/pago).
+// =====================================================================
+const REGALO = 3;
+const PAQUETES_DEF = [{ id: 'p2', usd: 2, creditos: 20 }, { id: 'p3', usd: 3, creditos: 35 }];
+const BANCOS_VE = ['Banco de Venezuela', 'Banesco', 'Mercantil', 'Provincial (BBVA)', 'Bancaribe', 'Banco del Tesoro', 'Bicentenario', 'BNC (Nacional de Crédito)', 'Banco Exterior', 'Banco Plaza', 'Banco Caroní', 'Bancamiga', 'Banplus', 'Banco Activo', 'Venezolano de Crédito', 'Sofitasa', 'Banfanb', 'Banco Agrícola', 'Mi Banco', '100% Banco', 'Del Sur', 'Bancrecer', 'R4', 'Otro'];
+const paquetes = async () => { const p = await val('juris/config/paquetes'); return Array.isArray(p) && p.length ? p : PAQUETES_DEF; };
+const fechaVE = d => new Date(Date.now() - 4 * 3600000 + (d || 0) * 86400000).toISOString().slice(0, 10);
+function telVE(s) {
+  let d = String(s || '').replace(/\D/g, '');
+  if (d.startsWith('58')) d = '0' + d.slice(2);
+  if (d.length === 10 && d.startsWith('4')) d = '0' + d;
+  return /^04(12|14|16|24|26|22)\d{7}$/.test(d) ? d : '';
+}
+const limpio = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+async function moverCreditos(uid, delta, motivo) {
+  const r = await db.ref('juris/creditos/' + uid).transaction(c => { c = c || { saldo: REGALO, regalo: Date.now() }; c.saldo = (c.saldo || 0) + delta; return c; });
+  await db.ref('juris/movimientos/' + uid).push({ t: Date.now(), delta, motivo: String(motivo).slice(0, 120) });
+  return r.snapshot.val().saldo;
+}
+async function saldoDe(uid) {
+  const r = await db.ref('juris/creditos/' + uid).transaction(c => c || { saldo: REGALO, regalo: Date.now() });
+  return r.snapshot.val().saldo;
+}
+
+exports.jurisCreditos = F.https.onCall(async (data, context) => {
+  const uid = await lector(context);
+  const [saldo, cfg, pq] = await Promise.all([saldoDe(uid), val('di/config/pago'), paquetes()]);
+  const c = cfg || {};
+  const ids = Object.keys((await val('juris/pagosPorUsuario/' + uid)) || {}).slice(-8);
+  const pagos = (await Promise.all(ids.map(id => val('juris/pagos/' + id).then(x => x && { id, paquete: x.paquete, creditos: x.creditos, usd: x.usd, estado: x.estado, creado: x.creado, motivo: x.motivo || '', referencia: x.referencia })))).filter(Boolean).sort((a, b) => b.creado - a.creado);
+  return {
+    saldo, paquetes: pq, pagos,
+    pago: { pagoMovil: c.pagoMovil || null, transferencia: c.transferencia || null, zelle: c.zelle || null, binance: c.binance || null, breb: c.breb || null,
+      tasa: c.tasa && c.tasa.valor ? c.tasa : null, tasaCop: c.tasaCop && c.tasaCop.valor ? c.tasaCop : null, bancos: BANCOS_VE }
+  };
+});
+
+exports.jurisReportarPago = F.https.onCall(async (data, context) => {
+  const uid = await lector(context);
+  data = data || {};
+  const pq = (await paquetes()).find(p => p.id === data.paquete);
+  if (!pq) throw err('invalid-argument', 'Elija un paquete.');
+  const metodo = ['transferencia', 'binance', 'zelle', 'breb'].includes(data.metodo) ? data.metodo : 'pagomovil';
+  const enDolares = metodo === 'binance' || metodo === 'zelle', enPesos = metodo === 'breb';
+  const referencia = (metodo === 'zelle' || enPesos) ? String(data.referencia || '').toUpperCase().replace(/[^A-Z0-9]/g, '') : String(data.referencia || '').replace(/\D/g, '');
+  if (referencia.length < 4 || referencia.length > 32) throw err('invalid-argument', 'Escriba el número de referencia del pago.');
+  const remitente = (metodo === 'zelle' || enPesos) ? limpio(data.remitente, 80) : '';
+  if ((metodo === 'zelle' || enPesos) && remitente.length < 3) throw err('invalid-argument', 'Escriba el nombre de quien envió el pago.');
+  const bancoOrigen = metodo === 'binance' ? 'Binance' : metodo === 'zelle' ? 'Zelle' : enPesos ? 'Bre-B' : (BANCOS_VE.includes(data.bancoOrigen) ? data.bancoOrigen : '');
+  if (!bancoOrigen) throw err('invalid-argument', 'Elija el banco desde donde pagó.');
+  const telefonoOrigen = telVE(data.telefonoOrigen);
+  if (metodo === 'pagomovil' && !telefonoOrigen) throw err('invalid-argument', 'Escriba el teléfono desde donde hizo el pago móvil. Ejemplo: 0414-1234567.');
+  const fechaPago = /^\d{4}-\d{2}-\d{2}$/.test(data.fechaPago || '') ? data.fechaPago : '';
+  if (!fechaPago || fechaPago > fechaVE(0) || fechaPago < fechaVE(-10)) throw err('invalid-argument', 'La fecha del pago debe ser de los últimos 10 días.');
+  const monto = Math.round((parseFloat(String(data.monto || '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0) * 100) / 100;
+  if (!(monto > 0)) throw err('invalid-argument', 'Escriba el monto pagado.');
+  // Pagos anteriores: uno en revisión a la vez; con 2 rechazos recientes no se acreditan por adelantado
+  let rechazados = 0;
+  for (const id of Object.keys((await val('juris/pagosPorUsuario/' + uid)) || {})) {
+    const x = await val('juris/pagos/' + id); if (!x) continue;
+    if (x.estado === 'pendiente') throw err('failed-precondition', 'Ya tiene un pago en revisión. Espere la confirmación.');
+    if (x.estado === 'rechazado' && x.creado > Date.now() - 60 * 86400000) rechazados++;
+  }
+  // La misma referencia no se puede usar dos veces (ni aquí ni en Despacho Iuris)
+  const claveRef = bancoOrigen.replace(/[^A-Za-z0-9]/g, '') + '_' + referencia;
+  const ref = await db.ref('di/unicos/referencia/' + claveRef).transaction(v => v == null ? 'juris:' + uid : undefined);
+  if (!ref.committed) throw err('already-exists', 'Esa referencia de pago ya fue reportada.');
+  const cfg = (await val('di/config/pago')) || {};
+  const u = await admin.auth().getUser(uid).catch(() => ({}));
+  const id = db.ref('juris/pagos').push().key, adelantado = rechazados < 2;
+  const pago = {
+    uid, email: u.email || '', nombre: u.displayName || '', paquete: pq.id, creditos: pq.creditos, usd: pq.usd,
+    metodo, monto, bs: (!enDolares && !enPesos) ? monto : 0, usdt: enDolares ? monto : 0, cop: enPesos ? monto : 0,
+    tasa: (cfg.tasa && cfg.tasa.valor) || null, tasaCop: (cfg.tasaCop && cfg.tasaCop.valor) || null,
+    referencia, bancoOrigen, telefonoOrigen, remitente, fechaPago, estado: 'pendiente', creado: Date.now(), adelantado
+  };
+  await db.ref().update({ ['juris/pagos/' + id]: pago, ['juris/pagosPorUsuario/' + uid + '/' + id]: true });
+  let saldo = await saldoDe(uid);
+  if (adelantado) saldo = await moverCreditos(uid, pq.creditos, 'Paquete ' + pq.creditos + ' créditos (por confirmar) · pago ' + id);
+  // Aviso al administrador (mismos teléfonos que reciben los pagos de Despacho Iuris)
+  try {
+    const tok = (await val('config_iuris/pushAdmin')) || {};
+    const tokens = Object.values(tok).map(v => v && v.token).filter(Boolean);
+    if (tokens.length) await admin.messaging().sendEachForMulticast({ tokens, data: { title: '🤖 Pago de créditos IA', body: (pago.nombre || pago.email) + ' · $' + pq.usd + ' · Ref ' + referencia, url: './despacho-admin.html', tag: 'juris-pago-' + id } });
+  } catch (e) { console.error('avisar admin', e.message); }
+  return { ok: true, id, adelantado, saldo };
+});
+
+exports.jurisAdminPagos = F.https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  const estado = ['pendiente', 'confirmado', 'rechazado'].includes((data || {}).estado) ? data.estado : 'pendiente';
+  const todos = (await db.ref('juris/pagos').orderByChild('estado').equalTo(estado).limitToLast(100).once('value')).val() || {};
+  const uso = (await val('juris/uso')) || {};
+  return { pagos: Object.entries(todos).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => b.creado - a.creado), uso, paquetes: await paquetes(), modelo: (await val('juris/config/ia/modelo')) || MODELO_DEF };
+});
+
+exports.jurisAdminResolverPago = F.https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  data = data || {};
+  const id = String(data.id || '').replace(/[^\w-]/g, ''), accion = data.accion;
+  const p = id && await val('juris/pagos/' + id);
+  if (!p) throw err('not-found', 'El pago no existe.');
+  if (p.estado !== 'pendiente') throw err('failed-precondition', 'Este pago ya fue ' + p.estado + '.');
+  if (accion === 'confirmar') {
+    if (!p.adelantado) await moverCreditos(p.uid, p.creditos, 'Paquete ' + p.creditos + ' créditos · pago ' + id);
+    await db.ref('juris/pagos/' + id).update({ estado: 'confirmado', resuelto: Date.now() });
+    await pushJuris(p.uid, '✅ Pago confirmado', 'Sus ' + p.creditos + ' créditos para el Asistente de IA están listos.', './jurisprudencia.html?ver=ia');
+    return { ok: true };
+  }
+  if (accion === 'rechazar') {
+    const motivo = limpio(data.motivo, 200);
+    if (p.adelantado) await moverCreditos(p.uid, -p.creditos, 'Pago rechazado · ' + id);
+    await db.ref('juris/pagos/' + id).update({ estado: 'rechazado', resuelto: Date.now(), motivo });
+    await pushJuris(p.uid, '❌ Pago no confirmado', 'No pudimos confirmar su pago (ref. ' + p.referencia + ')' + (motivo ? ': ' + motivo : '.'), './jurisprudencia.html?ver=ia');
+    return { ok: true };
+  }
+  throw err('invalid-argument', 'Acción no válida.');
+});
+
+// Créditos de cortesía o corrección manual (por correo) y configuración del asistente
+exports.jurisAdminIA = F.https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  data = data || {};
+  if (data.creditos) {
+    const n = parseInt(data.creditos.cantidad, 10);
+    if (!n || Math.abs(n) > 1000) throw err('invalid-argument', 'Cantidad no válida.');
+    let u; try { u = await admin.auth().getUserByEmail(String(data.creditos.email || '').trim().toLowerCase()); } catch (e) { throw err('not-found', 'No hay ningún usuario con ese correo.'); }
+    const saldo = await moverCreditos(u.uid, n, 'Ajuste del administrador: ' + limpio(data.creditos.motivo, 80));
+    return { ok: true, saldo, nombre: u.displayName || u.email };
+  }
+  if (data.modelo != null) {
+    const m = String(data.modelo).trim();
+    if (!/^[\w.\-]{3,60}$/.test(m)) throw err('invalid-argument', 'Nombre de modelo no válido.');
+    await db.ref('juris/config/ia/modelo').set(m);
+  }
+  if (Array.isArray(data.paquetes)) {
+    const pq = data.paquetes.slice(0, 4).map((p, i) => ({ id: 'p' + (i + 1), usd: Math.round((+p.usd || 0) * 100) / 100, creditos: parseInt(p.creditos, 10) || 0 })).filter(p => p.usd > 0 && p.creditos > 0);
+    if (!pq.length) throw err('invalid-argument', 'Revise los paquetes.');
+    await db.ref('juris/config/paquetes').set(pq);
+  }
+  return { ok: true, paquetes: await paquetes(), modelo: (await val('juris/config/ia/modelo')) || MODELO_DEF };
+});
+
+// =====================================================================
+// ASISTENTE DE IA (Gemini). Responde SOLO con las sentencias de la base y las leyes cargadas.
+// La clave va en el secreto GEMINI_API_KEY (firebase functions:secrets:set GEMINI_API_KEY).
+// No se guarda el texto de las preguntas: solo el conteo de uso.
+// =====================================================================
+const MODELO_DEF = 'gemini-flash-latest';
+const INSTRUCCIONES = `Usted es el Asistente de Jurisprudencia Iuris, especializado en la jurisprudencia del Tribunal Supremo de Justicia de Venezuela (Sala de Casación Penal y Sala Constitucional) y en la legislación venezolana vigente. Atiende a abogados venezolanos.
+
+REGLAS OBLIGATORIAS
+1. Responda SOLO con base en las FUENTES que se le entregan: sentencias [S1], [S2]… y artículos de ley [L1], [L2]…. No use conocimiento externo para afirmar el contenido de sentencias o de leyes. Si las fuentes no alcanzan, dígalo con claridad ("En la base no hay sentencias sobre…") y sugiera qué buscar.
+2. Cite cada afirmación con su referencia entre corchetes, por ejemplo [S2] o [L1]. Nunca invente números de sentencia, fechas, expedientes, ponentes ni artículos.
+3. VIGENCIA: si un criterio jurisprudencial (incluso uno que una sentencia copie de otra más antigua) se apoya en un texto legal distinto del texto VIGENTE que se le entrega, adviértalo con "⚠️ Norma reformada:", explique qué dice el texto vigente citando [L#] y cómo eso cambia o deja sin efecto el criterio. Revise con especial cuidado fracciones de pena, tiempos, lapsos, requisitos y penas. Las "ALERTAS DE VIGENCIA DEL SISTEMA" son hechos verificados por el programa: inclúyalas siempre que sean pertinentes.
+4. Si no se le entregó el texto vigente de una ley, no afirme lo que dice; indique que esa ley aún no está cargada en la base.
+5. Estructura: (a) respuesta directa en 2-4 líneas; (b) "Criterio de la Sala" con citas; (c) "Vigencia de las normas"; (d) si el abogado describió un caso, "Aplicación a su caso" con argumentos a favor y en contra. Omita las secciones que no apliquen.
+6. Español jurídico venezolano, claro y sin relleno. Máximo unas 600 palabras, salvo que se le pida más.
+7. No garantice resultados. Si algo es crítico, recomiende verificar en el texto completo de la sentencia.`;
+
+async function gemini(sistema, contents) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw err('failed-precondition', 'El asistente de IA aún no está configurado.');
+  const modelo = (await val('juris/config/ia/modelo')) || MODELO_DEF;
+  const base = process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta';
+  let r, j = {};
+  try {
+    r = await fetch(base + '/models/' + encodeURIComponent(modelo) + ':generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { temperature: 0.2, maxOutputTokens: 8192 } })
+    });
+    j = await r.json().catch(() => ({}));
+  } catch (e) { console.error('gemini red', e.message); }
+  if (!r || !r.ok) { console.error('gemini', r && r.status, JSON.stringify(j).slice(0, 600)); throw err('unavailable', 'El asistente no respondió. No se le descontó el crédito; intente de nuevo en un momento.'); }
+  const texto = (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text || '').join('').trim();
+  if (!texto) { console.error('gemini vacío', JSON.stringify(j).slice(0, 600)); throw err('unavailable', 'El asistente no pudo responder esa pregunta. No se le descontó el crédito.'); }
+  return { texto, uso: j.usageMetadata || {}, modelo };
+}
+
+exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['GEMINI_API_KEY'] }).https.onCall(async (data, context) => {
+  const uid = await lector(context);
+  data = data || {};
+  const msgs = (Array.isArray(data.mensajes) ? data.mensajes : []).slice(-10)
+    .map(m => ({ rol: m && m.rol === 'ia' ? 'ia' : 'user', texto: String((m && m.texto) || '').slice(0, m && m.rol === 'ia' ? 6000 : 3000).trim() })).filter(m => m.texto);
+  if (!msgs.length || msgs[msgs.length - 1].rol !== 'user') throw err('invalid-argument', 'Escriba su pregunta.');
+  const sid = String(data.sentencia || '').replace(/[^\w-]/g, '').slice(0, 140);
+  const costo = 1;
+  // Se cobra antes de preguntar; si la IA falla, se devuelve
+  const cobro = await db.ref('juris/creditos/' + uid).transaction(c => {
+    c = c || { saldo: REGALO, regalo: Date.now() };
+    if ((c.saldo || 0) < costo) return;
+    c.saldo -= costo; return c;
+  });
+  if (!cobro.committed) throw err('resource-exhausted', 'No le quedan créditos. Recargue para seguir consultando.');
+  try {
+    // ---- Fuentes: sentencias más pertinentes a lo que pregunta ----
+    const preguntaBusqueda = msgs.filter(m => m.rol === 'user').slice(-3).map(m => m.texto).join(' ');
+    const q = terminos(preguntaBusqueda);
+    const lista = await indice();
+    await textosDe(lista);
+    const N = lista.length || 1, df = new Map();
+    for (const x of lista) { const tx = cacheTextos.get(x.id); for (const c of q.conceptos) if (tx.normal.some(p => tieneConcepto(p, c))) df.set(c, (df.get(c) || 0) + 1); }
+    const idf = c => Math.log(1 + N / (1 + (df.get(c) || 0)));
+    let elegidas = [];
+    if (q.conceptos.length || q.articulos.length) {
+      for (const x of lista) { const r = puntuar(cacheTextos.get(x.id), norm([x.p, x.d, x.pa].join(' ')), q, idf); if (r) elegidas.push({ x, r }); }
+      elegidas.sort((a, b) => b.r.puntos - a.r.puntos);
+      elegidas = elegidas.filter(e => e.r.cobertura >= 0.3).slice(0, sid ? 4 : 7);
+    }
+    const fuentes = [];
+    let principal = null;
+    if (sid) {
+      principal = await val('juris/sentencias/' + sid);
+      if (!principal) throw err('not-found', 'No encontré esa sentencia.');
+      elegidas = elegidas.filter(e => e.x.id !== sid);
+    }
+    const fichas = await Promise.all(elegidas.map(e => val('juris/sentencias/' + e.x.id)));
+    let bloque = '';
+    const sNombre = s => NOMBRE_SALA[s] || s;
+    const cab = (ref, f) => '[' + ref + '] ' + sNombre(f.sala) + ', sentencia N° ' + f.numero + ' del ' + f.fecha.split('-').reverse().join('/') +
+      (f.expediente ? ', expediente ' + f.expediente : '') + (f.ponente ? ', ponente ' + f.ponente : '') + (f.procedimiento ? '. Procedimiento: ' + f.procedimiento : '') + '.';
+    if (principal) {
+      const tx = (await leerTexto(principal.sala, sid)).slice(0, 220000);
+      fuentes.push({ ref: 'S1', id: sid, sala: principal.sala, numero: principal.numero, fecha: principal.fecha });
+      bloque += cab('S1', principal) + '\nSENTENCIA QUE EL ABOGADO PIDE ANALIZAR (texto completo):\n' + tx + '\n\n';
+    }
+    elegidas.forEach((e, i) => {
+      const f = fichas[i] || {}, ref = 'S' + (fuentes.length + 1), tx = cacheTextos.get(e.x.id);
+      fuentes.push({ ref, id: e.x.id, sala: e.x.s, numero: e.x.n, fecha: e.x.f });
+      // Párrafos con más coincidencias y su contexto inmediato
+      const marc = tx.normal.map((pn, k) => ({ k, s: q.conceptos.filter(c => tieneConcepto(pn, c)).length })).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 4).map(o => o.k);
+      const idx = [...new Set([].concat(...marc.map(k => [k - 1, k, k + 1])))].filter(k => k >= 0 && k < tx.parrafos.length).sort((a, b) => a - b);
+      bloque += cab(ref, Object.assign({ sala: e.x.s, numero: e.x.n, fecha: e.x.f, expediente: e.x.e, ponente: e.x.po, procedimiento: e.x.p }, f)) + '\n' +
+        (f.decision ? 'Resumen oficial del TSJ: ' + String(f.decision).slice(0, 1200) + '\n' : '') +
+        (idx.length ? 'Extractos:\n' + idx.map(k => '«' + tx.parrafos[k].slice(0, 2200) + '»').join('\n') + '\n' : '') +
+        (f.dispositiva ? 'Dispositiva: ' + String(f.dispositiva).slice(0, 1800) + '\n' : '') +
+        (f.articulos && f.articulos.length ? 'Artículos que cita: ' + f.articulos.slice(0, 15).join(', ') + '\n' : '') + '\n';
+    });
+    // ---- Leyes: artículos preguntados + los más citados por las sentencias elegidas ----
+    const arts = [];
+    const agregar = (ley, num) => { if (ley && num && !arts.some(a => a.ley === ley && a.num === num) && arts.length < 24) arts.push({ ley, num }); };
+    q.articulos.forEach(a => agregar(a.ley || 'COPP', a.n));
+    [principal].concat(fichas).filter(Boolean).forEach(f => (f.articulos || []).slice(0, principal && f === principal ? 12 : 5).forEach(a => { const [l, n] = a.split(' '); agregar(l, +n); }));
+    const alertas = [], leyesTxt = [], sinCargar = new Set(), fuentesLey = [];
+    for (const a of arts) {
+      const i = await infoArticulo(a.ley, a.num, null);
+      if (!i.cargada) { sinCargar.add(LEY_NOMBRE[a.ley] || a.ley); continue; }
+      const ref = 'L' + (fuentesLey.length + 1);
+      fuentesLey.push({ ref, ley: a.ley, num: a.num, nombre: LEY_NOMBRE[a.ley] });
+      let t = '[' + ref + '] Artículo ' + a.num + ' del ' + (LEY_NOMBRE[a.ley] || a.ley) + ' — TEXTO VIGENTE (Gaceta ' + i.reforma.gaceta + ', ' + i.reforma.fecha.split('-').reverse().join('/') + '): ' + (i.vigente ? i.vigente.slice(0, 3000) : '(en la versión vigente ya no existe un artículo con ese número)');
+      if (i.cambio) t += '\n   Versión ANTERIOR (Gaceta ' + i.anterior.gaceta + ', ' + i.anterior.fecha.split('-').reverse().join('/') + '): ' + i.anterior.texto.slice(0, 3000) +
+        (i.equivalente ? '\n   Ese contenido anterior ahora corresponde al artículo ' + i.equivalente.num + ' vigente: ' + i.equivalente.texto.slice(0, 2000) : '');
+      leyesTxt.push(t);
+    }
+    for (const [k, f] of [principal].concat(fichas).entries()) {
+      if (!f) continue;
+      const ref = principal ? (k === 0 ? 'S1' : 'S' + (k + 1)) : 'S' + k;
+      for (const al of await alertasVigencia(f)) alertas.push('La sentencia [' + ref + '] (' + f.fecha.split('-').reverse().join('/') + ') aplicó el artículo ' + al.num + ' del ' + (LEY_NOMBRE[al.ley] || al.ley) + ' en su versión de ' + al.anterior.fecha.split('-').reverse().join('/') + ' (Gaceta ' + al.anterior.gaceta + '), que fue reformado por la Gaceta ' + al.reforma.gaceta + ' del ' + al.reforma.fecha.split('-').reverse().join('/') + '.' + (al.equivalente ? ' Su contenido equivale hoy al artículo ' + al.equivalente.num + '.' : ''));
+    }
+    const fuentesTxt = 'FUENTES\n\n== SENTENCIAS ==\n' + (bloque || '(No se encontraron sentencias pertinentes en la base.)\n') +
+      '\n== LEYES ==\n' + (leyesTxt.length ? leyesTxt.join('\n\n') : '(Ningún artículo pertinente cargado.)') +
+      (sinCargar.size ? '\nLeyes citadas que AÚN NO están cargadas en la base: ' + [...sinCargar].join(', ') + '.' : '') +
+      '\n\n== ALERTAS DE VIGENCIA DEL SISTEMA ==\n' + (alertas.length ? alertas.join('\n') : '(Ninguna detectada.)');
+    const contents = msgs.slice(0, -1).map(m => ({ role: m.rol === 'ia' ? 'model' : 'user', parts: [{ text: m.texto }] }));
+    contents.push({ role: 'user', parts: [{ text: fuentesTxt + '\n\n== PREGUNTA DEL ABOGADO ==\n' + msgs[msgs.length - 1].texto }] });
+    const g = await gemini(INSTRUCCIONES, contents);
+    const mes = fechaVE(0).slice(0, 7);
+    db.ref('juris/uso/' + mes).transaction(u => { u = u || {}; u.consultas = (u.consultas || 0) + 1; u.tokensEntrada = (u.tokensEntrada || 0) + (g.uso.promptTokenCount || 0); u.tokensSalida = (u.tokensSalida || 0) + (g.uso.candidatesTokenCount || 0) + (g.uso.thoughtsTokenCount || 0); return u; }).catch(() => { });
+    db.ref('juris/movimientos/' + uid).push({ t: Date.now(), delta: -costo, motivo: sid ? 'Análisis de sentencia' : 'Consulta' }).catch(() => { });
+    return { respuesta: g.texto, fuentes, leyes: fuentesLey, alertas: alertas.length, saldo: cobro.snapshot.val().saldo };
+  } catch (e) {
+    await db.ref('juris/creditos/' + uid + '/saldo').transaction(s => (s || 0) + costo);
+    if (e instanceof functions.https.HttpsError) throw e;
+    console.error('jurisChat', e);
+    throw err('internal', 'Ocurrió un error. No se le descontó el crédito.');
+  }
+});

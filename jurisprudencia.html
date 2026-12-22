@@ -70,6 +70,20 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
 .modal .caja-m{background:#fff;border-radius:16px;max-width:520px;margin:0 auto;padding:14px}
 .modal img{width:100%;border-radius:10px;border:1px solid var(--linea);display:block;margin:10px 0}
 .btn-img{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12}
+.chat{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.burb{border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55;max-width:100%}
+.burb.yo{background:var(--n);color:#fff;align-self:flex-end;max-width:88%;white-space:pre-wrap}
+.burb.ia{background:#fff;border:1px solid var(--linea)}
+.burb.ia h4{margin:10px 0 4px;color:var(--n);font-size:15px}.burb.ia ul{margin:4px 0;padding-left:20px}
+.burb.ia .cita{display:inline-block;background:#f3ead6;color:#6b4e12;border-radius:6px;padding:0 5px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;margin:0 1px}
+.burb.ia .cita.l{background:#e3ecfb;color:#1a3f8a}
+.saldo{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 12px}
+.saldo b{font-size:22px;color:var(--n)}
+.paq{border:2px solid var(--linea);border-radius:14px;padding:14px;text-align:center;cursor:pointer;background:#fff;flex:1}
+.paq.on{border-color:var(--o);background:#fffaf0}.paq b{display:block;font-size:24px;color:var(--n)}
+.dato{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--linea);padding:6px 0;font-size:14px}
+label.f{display:block;font-weight:600;color:var(--n);margin:10px 0 4px;font-size:14px}
+.vig{background:#fdecea;border:1px solid #f3c0b9;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;color:#7a1d14}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none}
 </style>
 </head>
@@ -97,6 +111,7 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
   <div class="tabs" id="tabs">
     <button data-v="recientes" class="on" onclick="vista('recientes')">🆕 Recientes</button>
     <button data-v="buscar" onclick="vista('buscar')">🔎 Buscar por caso</button>
+    <button data-v="ia" onclick="vista('ia')">🤖 Asistente IA</button>
     <button data-v="alertas" onclick="vista('alertas')">🔔 Alertas<span class="badge" id="badge-al" style="display:none"></span></button>
     <button data-v="guardadas" onclick="vista('guardadas')">⭐ Guardadas</button>
   </div>
@@ -119,6 +134,18 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
       <div id="b-res" style="margin-top:14px"></div>
     </div>
 
+    <div id="v-ia" class="vista" style="display:none">
+      <div class="saldo"><span style="flex:1">Créditos disponibles<br><b id="ia-saldo">…</b></span><button class="btn btn-o btn-s" onclick="verRecarga()">➕ Recargar</button></div>
+      <div id="ia-chat-zona">
+        <div id="ia-ctx"></div>
+        <div class="chat" id="ia-chat"></div>
+        <textarea id="ia-q" placeholder="Pregunte o describa su caso. Ej.: Mi defendido lleva 3 años detenido sin juicio, ¿qué ha dicho la Sala sobre el decaimiento de la medida?"></textarea>
+        <div class="acc"><button class="btn btn-o" style="flex:1" id="ia-btn" onclick="preguntarIA()">🤖 Preguntar (1 crédito)</button><button class="btn btn-l btn-s" onclick="nuevaConversacion()">🗑️ Nueva conversación</button></div>
+        <p class="peq">El asistente responde solo con las sentencias de esta base y las leyes vigentes cargadas, y avisa cuando un criterio se basó en una norma reformada. Es una ayuda: verifique siempre antes de citar. Sus preguntas no se guardan en el servidor.</p>
+      </div>
+      <div id="ia-recarga" style="display:none"></div>
+    </div>
+
     <div id="v-alertas" class="vista" style="display:none">
       <h2 style="font-size:20px;margin-top:6px">🔔 Alertas por tema</h2>
       <p class="peq" style="margin-top:0">Escriba un tema o un artículo. Cuando llegue una sentencia nueva sobre ese tema le avisamos en este teléfono y la verá aquí.</p>
@@ -139,6 +166,7 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
   </div>
 </section>
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal-art" onclick="if(event.target===this)this.classList.remove('on')"><div class="caja-m" id="art-caja"></div></div>
 <div class="modal" id="modal-img" onclick="if(event.target===this)cerrarImg()"><div class="caja-m">
   <div style="display:flex;align-items:center"><b style="flex:1;color:var(--n)">🖼️ Imagen para estados y redes</b><button class="btn btn-l btn-s" onclick="cerrarImg()">✕</button></div>
   <div class="chips" id="img-formato"></div>
@@ -233,6 +261,7 @@ auth.onAuthStateChanged(async u => {
     pintarChips(); pintarRecientes(); cargarAlertas();
     const p = new URLSearchParams(location.search).get('s');
     if (p) abrir(p);
+    else if (new URLSearchParams(location.search).get('ver') === 'ia') vista('ia');
   } catch (e) {
     pant('s-entrada');
     if (e && e.code === 'permission-denied' || /permission-denied/.test(String(e && e.code))) $('sin-registro').style.display = 'block';
@@ -246,6 +275,7 @@ function vista(v) {
   if (v !== 'ficha') vistaAnterior = v;
   if (v === 'guardadas') pintarGuardadas();
   if (v === 'alertas') cargarAlertas();
+  if (v === 'ia') abrirIA();
   window.scrollTo(0, 0);
 }
 function pintarChips() {
@@ -346,10 +376,12 @@ async function abrir(id) {
       (f.partes ? '<dt>Partes</dt><dd>' + esc(f.partes) + '</dd>' : '') + '</dl>' +
       (f.decision ? '<div class="caja"><h4>📝 Resumen del TSJ</h4>' + esc(f.decision) + '</div>' : '') +
       (f.dispositiva ? '<div class="caja"><h4>⚖️ Parte dispositiva (lo que decidió la Sala)</h4>' + esc(f.dispositiva) + '</div>' : '') +
-      (f.articulos && f.articulos.length ? '<div class="caja" style="background:#fff"><h4>📖 Artículos citados <span class="peq">(toque uno para ver otras sentencias que lo citan)</span></h4>' +
-        f.articulos.map(a => { const [l, n] = a.split(' '); return '<button class="art" title="' + esc((f.leyes || {})[l] || l) + '" onclick="buscarArticulo(\'' + esc(n) + '\',\'' + esc(l) + '\')">Art. ' + esc(n) + ' ' + esc(l) + '</button>'; }).join('') + '</div>' : '') +
+      (f.vigencia && f.vigencia.length ? '<div class="vig"><b>⚠️ Norma reformada.</b> Esta sentencia aplicó ' + f.vigencia.map(v => '<a href="#" onclick="verArticulo(\'' + esc(v.ley) + '\',' + (+v.num) + ',\'' + esc(f.fecha) + '\');return false"><b>art. ' + esc(v.num) + ' ' + esc(v.ley) + '</b></a> (versión de ' + esc(fechaVE(v.anterior.fecha)) + ', reformado el ' + esc(fechaVE(v.reforma.fecha)) + (v.equivalente ? '; hoy equivale al art. ' + esc(v.equivalente) : '') + ')').join(', ') + '. Revise el texto vigente antes de citar este criterio.</div>' : '') +
+      (f.articulos && f.articulos.length ? '<div class="caja" style="background:#fff"><h4>📖 Artículos citados <span class="peq">(toque uno para ver su texto vigente y otras sentencias que lo citan)</span></h4>' +
+        f.articulos.map(a => { const [l, n] = a.split(' '); return '<button class="art" title="' + esc((f.leyes || {})[l] || l) + '" onclick="verArticulo(\'' + esc(l) + '\',' + (+n) + ',\'' + esc(f.fecha) + '\')">Art. ' + esc(n) + ' ' + esc(l) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="caja" style="background:#fff"><h4>📎 Cita</h4><span id="cita">' + esc(cita(f)) + '</span></div>' +
       '<div class="acc">' +
+      '<button class="btn btn-o btn-s" onclick="analizarIA()">🤖 Analizar con IA</button>' +
       '<button class="btn btn-n btn-s" onclick="verTexto()">📄 Leer sentencia completa</button>' +
       '<button class="btn btn-l btn-s" id="btn-guardar" onclick="alternarGuardar(\'' + esc(f.id) + '\')">' + (guardada(f.id) ? '⭐ Guardada' : '☆ Guardar') + '</button>' +
       '<button class="btn btn-l btn-s" onclick="copiar(cita(fichaActual) + (fichaActual.dispositiva ? \'\\n\\n\' + fichaActual.dispositiva : \'\'))">📋 Copiar cita y dispositiva</button>' +
@@ -399,6 +431,131 @@ function descargar() {
 // ===== Artículos =====
 function buscarArticulo(n, ley) {
   vista('buscar'); $('b-q').value = 'art. ' + n + ' ' + ley; buscar();
+}
+
+// ===== Artículo (texto vigente y vigencia) =====
+async function verArticulo(ley, num, fecha) {
+  const m = $('modal-art'), c = $('art-caja');
+  c.innerHTML = '<div class="vacio"><div class="giro"></div>Buscando el artículo…</div>'; m.classList.add('on');
+  try {
+    const r = await llamar('jurisArticulo', { ley, num, fecha });
+    c.innerHTML = '<div style="display:flex;align-items:center"><b style="flex:1;color:var(--n)">Artículo ' + num + ' · ' + esc(r.nombre) + '</b><button class="btn btn-l btn-s" onclick="$(\'modal-art\').classList.remove(\'on\')">✕</button></div>' +
+      (!r.cargada ? '<div class="aviso">Esta ley aún no está cargada en la base. Pronto podrá ver aquí su texto vigente.</div>' :
+        (r.cambio && r.aplicoAnterior ? '<div class="vig">⚠️ La sentencia aplicó la versión de ' + esc(fechaVE(r.anterior.fecha)) + ' (Gaceta ' + esc(r.anterior.gaceta) + '). Hoy rige la reforma de ' + esc(fechaVE(r.reforma.fecha)) + ' (Gaceta ' + esc(r.reforma.gaceta) + ').</div>' : '') +
+        '<div class="caja"><h4>✅ Texto vigente (Gaceta ' + esc(r.reforma.gaceta) + ', ' + esc(fechaVE(r.reforma.fecha)) + ')</h4>' + esc(r.vigente || 'En la versión vigente ya no existe un artículo con ese número.') + '</div>' +
+        (r.equivalente ? '<div class="caja"><h4>↪️ Hoy ese contenido está en el artículo ' + r.equivalente.num + '</h4>' + esc(r.equivalente.texto) + '</div>' : '') +
+        (r.cambio ? '<details><summary>Ver la versión anterior (' + esc(fechaVE(r.anterior.fecha)) + ')</summary><div class="caja">' + esc(r.anterior.texto) + '</div></details>' : '')) +
+      '<div class="acc"><button class="btn btn-n btn-s" onclick="$(\'modal-art\').classList.remove(\'on\');buscarArticulo(\'' + num + '\',\'' + esc(ley) + '\')">🔎 Sentencias que citan este artículo</button></div>';
+  } catch (e) { c.innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div><button class="btn btn-l btn-s" onclick="$(\'modal-art\').classList.remove(\'on\')">Cerrar</button>'; }
+}
+
+// ===== Asistente de IA =====
+let chat = LS.get('juris_chat', { mensajes: [], sentencia: null, titulo: '' }), iaSaldo = null, credData = null;
+const guardarChat = () => LS.set('juris_chat', chat);
+function abrirIA() { $('ia-chat-zona').style.display = ''; $('ia-recarga').style.display = 'none'; pintarChat(); cargarSaldo(); }
+async function cargarSaldo() {
+  try { credData = await llamar('jurisCreditos'); iaSaldo = credData.saldo; $('ia-saldo').textContent = iaSaldo; } catch (e) { $('ia-saldo').textContent = '—'; }
+}
+function mdIA(t, fuentes, leyes, k) {
+  let h = esc(t);
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)#{1,4}\s*([^\n]+)/g, '$1<h4>$2</h4>');
+  h = h.replace(/(^|\n)\s*[*\-•]\s+([^\n]+)/g, '$1<li>$2</li>').replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, '<ul>$1</ul>').replace(/<\/li>\n<li>/g, '</li><li>');
+  h = h.replace(/\[((?:[SL]\d+)(?:\s*,\s*[SL]\d+)*)\]/g, (m0, g) => g.split(/\s*,\s*/).map(r => {
+    const S = (fuentes || []).find(f => f.ref === r), L = (leyes || []).find(f => f.ref === r);
+    if (S) return '<a class="cita" title="Sentencia N° ' + esc(S.numero) + '" onclick="abrir(\'' + esc(S.id) + '\')">' + (SALA_SIGLA[S.sala] || '') + ' ' + esc(S.numero) + '</a>';
+    if (L) return '<a class="cita l" onclick="verArticulo(\'' + esc(L.ley) + '\',' + (+L.num) + ')">Art. ' + esc(L.num) + ' ' + esc(L.ley) + '</a>';
+    return '[' + r + ']';
+  }).join(' '));
+  return h.replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+}
+function pintarChat() {
+  $('ia-ctx').innerHTML = chat.sentencia ? '<div class="aviso">📄 Conversación sobre la <b>' + esc(chat.titulo) + '</b>. El asistente tiene el texto completo. <a href="#" onclick="chat.sentencia=null;chat.titulo=\'\';guardarChat();pintarChat();return false">Quitar</a></div>' : '';
+  $('ia-chat').innerHTML = chat.mensajes.length ? chat.mensajes.map((m, k) => m.rol === 'user' ? '<div class="burb yo">' + esc(m.texto) + '</div>'
+    : '<div class="burb ia">' + mdIA(m.texto, m.fuentes, m.leyes, k) + '<div class="acc" style="margin-bottom:0"><button class="btn btn-l btn-s" onclick="copiar(chat.mensajes[' + k + '].texto)">📋 Copiar</button></div></div>').join('')
+    : '<div class="vacio" style="padding:16px">🤖 Pregúntele al asistente sobre la jurisprudencia de la Sala de Casación Penal y la Sala Constitucional.<br><br>Ejemplos:<br><i>«¿Qué ha dicho la Sala sobre la flagrancia cuando no hay orden judicial?»</i><br><i>«¿Procede el avocamiento por retardo procesal?»</i></div>';
+}
+function nuevaConversacion() { chat = { mensajes: [], sentencia: null, titulo: '' }; guardarChat(); pintarChat(); }
+function analizarIA() {
+  const f = fichaActual; if (!f) return;
+  chat = { mensajes: [], sentencia: f.id, titulo: 'Sentencia N° ' + f.numero + ' (' + (SALA_CORTA[f.sala] || f.sala) + ', ' + fechaVE(f.fecha) + ')' };
+  guardarChat(); vista('ia');
+  $('ia-q').value = 'Analice esta sentencia: hechos, problema jurídico, criterio de la Sala, normas aplicadas y si alguna fue reformada, y cómo puedo usarla a favor o en contra.';
+}
+async function preguntarIA() {
+  const q = $('ia-q').value.trim();
+  if (q.length < 8) return toast('Escriba su pregunta con un poco más de detalle.');
+  if (iaSaldo !== null && iaSaldo < 1) return verRecarga();
+  const b = $('ia-btn'); b.disabled = true; b.textContent = '⏳ Analizando la jurisprudencia…';
+  chat.mensajes.push({ rol: 'user', texto: q }); guardarChat(); pintarChat(); $('ia-q').value = '';
+  $('ia-chat').insertAdjacentHTML('beforeend', '<div class="burb ia" id="ia-pensando"><div class="giro" style="margin:0 0 6px"></div>Leyendo las sentencias y las leyes…</div>');
+  $('ia-pensando').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  try {
+    const r = await llamar('jurisChat', { mensajes: chat.mensajes.map(m => ({ rol: m.rol, texto: m.texto })), sentencia: chat.sentencia });
+    chat.mensajes.push({ rol: 'ia', texto: r.respuesta, fuentes: r.fuentes, leyes: r.leyes });
+    iaSaldo = r.saldo; $('ia-saldo').textContent = iaSaldo;
+  } catch (e) {
+    chat.mensajes.pop(); $('ia-q').value = q;
+    if (/resource-exhausted/.test(String(e && e.code))) { guardarChat(); pintarChat(); b.disabled = false; b.textContent = '🤖 Preguntar (1 crédito)'; return verRecarga(); }
+    toast(msgErr(e));
+  }
+  guardarChat(); pintarChat(); b.disabled = false; b.textContent = '🤖 Preguntar (1 crédito)';
+  const u = document.querySelectorAll('#ia-chat .burb.ia'); if (u.length) u[u.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===== Recarga de créditos (paquetes sin mensualidad) =====
+const NOMBRE_MET = { pagomovil: 'Pago móvil', transferencia: 'Transferencia', zelle: 'Zelle', binance: 'Binance', breb: 'Bre-B (Colombia)' };
+let rec = { paquete: '', metodo: '' };
+const fmtBs = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function verRecarga() {
+  vista('ia'); $('ia-chat-zona').style.display = 'none'; const z = $('ia-recarga'); z.style.display = '';
+  z.innerHTML = '<div class="vacio"><div class="giro"></div>Cargando…</div>';
+  try { credData = await llamar('jurisCreditos'); iaSaldo = credData.saldo; $('ia-saldo').textContent = iaSaldo; } catch (e) { z.innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; return; }
+  if (!rec.paquete) rec.paquete = credData.paquetes[0].id;
+  const pg = credData.pago, mets = Object.keys(NOMBRE_MET).filter(k => pg[k === 'pagomovil' ? 'pagoMovil' : k]);
+  if (!mets.includes(rec.metodo)) rec.metodo = mets[0] || '';
+  pintarRecarga();
+}
+function pintarRecarga() {
+  const d = credData, pg = d.pago, pq = d.paquetes.find(p => p.id === rec.paquete) || d.paquetes[0], m = rec.metodo;
+  const fila = (a, b) => b ? '<div class="dato"><span class="peq">' + a + '</span><b style="user-select:all">' + esc(b) + '</b></div>' : '';
+  let datos = '', monto = '';
+  if (m === 'pagomovil' && pg.pagoMovil) datos = fila('Banco', pg.pagoMovil.banco) + fila('Teléfono', pg.pagoMovil.telefono) + fila('Cédula/RIF', pg.pagoMovil.cedula) + fila('Titular', pg.pagoMovil.titular);
+  if (m === 'transferencia' && pg.transferencia) datos = fila('Banco', pg.transferencia.banco) + fila('Cuenta', pg.transferencia.numero) + fila('Tipo', pg.transferencia.tipo) + fila('Cédula/RIF', pg.transferencia.cedula) + fila('Titular', pg.transferencia.titular);
+  if (m === 'zelle' && pg.zelle) datos = fila('Zelle', pg.zelle.cuenta) + fila('Titular', pg.zelle.titular);
+  if (m === 'binance' && pg.binance) datos = fila('Binance ID (Pay)', pg.binance.uid) + fila('Usuario', pg.binance.nombre);
+  if (m === 'breb' && pg.breb) datos = fila('Llave Bre-B', pg.breb.llave) + fila('Titular', pg.breb.titular);
+  const enBs = m === 'pagomovil' || m === 'transferencia';
+  if (enBs) monto = pg.tasa ? 'Bs ' + fmtBs(pq.usd * pg.tasa.valor) + ' <span class="peq">(tasa BCV ' + fmtBs(pg.tasa.valor) + ')</span>' : '$' + pq.usd + ' en bolívares a la tasa BCV del día';
+  else if (m === 'breb') monto = pg.tasaCop ? 'COP ' + Math.round(pq.usd * pg.tasaCop.valor).toLocaleString('es-CO') : '$' + pq.usd + ' en pesos';
+  else monto = (m === 'binance' ? pq.usd + ' USDT' : '$' + pq.usd);
+  const hoy = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+  $('ia-recarga').innerHTML = '<button class="btn btn-l btn-s" onclick="abrirIA()">← Volver al asistente</button>' +
+    '<h2 style="font-size:20px;margin:12px 0 4px">➕ Recargar créditos</h2><p class="peq" style="margin-top:0">Sin mensualidades: paga solo cuando lo necesita y <b>los créditos no vencen</b>. Cada pregunta o análisis usa 1 crédito.</p>' +
+    '<div style="display:flex;gap:10px">' + d.paquetes.map(p => '<div class="paq' + (p.id === pq.id ? ' on' : '') + '" onclick="rec.paquete=\'' + p.id + '\';pintarRecarga()"><b>$' + p.usd + '</b>' + p.creditos + ' créditos<div class="peq">$' + (p.usd / p.creditos).toFixed(2) + ' por consulta</div></div>').join('') + '</div>' +
+    '<label class="f">¿Cómo va a pagar?</label><div class="chips">' + Object.keys(NOMBRE_MET).filter(k => pg[k === 'pagomovil' ? 'pagoMovil' : k]).map(k => '<button class="chip' + (k === m ? ' on' : '') + '" onclick="rec.metodo=\'' + k + '\';pintarRecarga()">' + NOMBRE_MET[k] + '</button>').join('') + '</div>' +
+    (m ? '<div class="caja" style="background:#fff"><h4>Monto a pagar: ' + monto + '</h4>' + datos + '</div>' +
+      '<h3 style="font-size:16px;margin:14px 0 0">Después de pagar, reporte su pago</h3>' +
+      (enBs ? '<label class="f" for="rp-banco">Banco desde donde pagó</label><select id="rp-banco"><option value="">Elija…</option>' + pg.bancos.map(x => '<option>' + esc(x) + '</option>').join('') + '</select>' : '') +
+      (m === 'pagomovil' ? '<label class="f" for="rp-tel">Teléfono desde donde hizo el pago móvil</label><input id="rp-tel" type="tel" placeholder="0414-1234567">' : '') +
+      (m === 'zelle' || m === 'breb' ? '<label class="f" for="rp-rem">Nombre de quien envió el pago</label><input id="rp-rem">' : '') +
+      '<label class="f" for="rp-ref">' + (m === 'binance' ? 'ID de la orden de Binance Pay' : m === 'zelle' ? 'Número de confirmación de Zelle' : 'Número de referencia') + '</label><input id="rp-ref" ' + (m === 'zelle' || m === 'breb' ? '' : 'inputmode="numeric"') + ' maxlength="32">' +
+      '<label class="f" for="rp-fecha">Fecha del pago</label><input id="rp-fecha" type="date" value="' + hoy + '" max="' + hoy + '">' +
+      '<label class="f" for="rp-monto">Monto pagado ' + (enBs ? '(Bs)' : m === 'breb' ? '(COP)' : m === 'binance' ? '(USDT)' : '(US$)') + '</label><input id="rp-monto" inputmode="decimal" value="' + (enBs ? (pg.tasa ? fmtBs(pq.usd * pg.tasa.valor) : '') : m === 'breb' ? (pg.tasaCop ? Math.round(pq.usd * pg.tasaCop.valor) : '') : pq.usd) + '">' +
+      '<div id="rp-err" class="err"></div><button class="btn btn-o" style="width:100%;margin-top:12px" id="rp-btn" onclick="reportarPago()">✅ Ya pagué: reportar pago</button>' +
+      '<p class="peq">Al reportar, los créditos se cargan de inmediato mientras confirmamos el pago.</p>'
+      : '<div class="aviso">Los datos de pago aún no están configurados. Escríbanos por WhatsApp.</div>') +
+    (d.pagos.length ? '<h3 style="font-size:16px;margin-top:18px">Sus pagos</h3>' + d.pagos.map(x => '<div class="dato"><span>' + new Date(x.creado).toLocaleDateString('es-VE') + ' · ' + x.creditos + ' créditos · $' + x.usd + '</span><b>' + ({ pendiente: '🕐 En revisión', confirmado: '✅ Confirmado', rechazado: '❌ Rechazado' }[x.estado] || x.estado) + '</b></div>' + (x.motivo ? '<div class="peq">' + esc(x.motivo) + '</div>' : '')).join('') : '');
+}
+async function reportarPago() {
+  const v = id => ($(id) ? $(id).value.trim() : '');
+  const e = $('rp-err'); e.classList.remove('on');
+  const b = $('rp-btn'); b.disabled = true; b.textContent = '⏳ Enviando…';
+  try {
+    const r = await llamar('jurisReportarPago', { paquete: rec.paquete, metodo: rec.metodo, bancoOrigen: v('rp-banco'), telefonoOrigen: v('rp-tel'), remitente: v('rp-rem'), referencia: v('rp-ref'), fechaPago: v('rp-fecha'), monto: v('rp-monto') });
+    iaSaldo = r.saldo; $('ia-saldo').textContent = iaSaldo;
+    toast(r.adelantado ? '✅ Pago reportado: ya tiene sus créditos' : '✅ Pago reportado: le avisaremos al confirmarlo');
+    abrirIA();
+  } catch (x) { e.textContent = msgErr(x); e.classList.add('on'); b.disabled = false; b.textContent = '✅ Ya pagué: reportar pago'; }
 }
 
 // ===== Alertas =====
