@@ -5,6 +5,7 @@
 const functions = require('firebase-functions');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
+const A = require('./analisis');
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.database();
 const F = functions.region('us-central1');
@@ -97,8 +98,9 @@ exports.jurisRecibir = F.runWith({ memory: '512MB', timeoutSeconds: 120 }).https
         numero: L(m.numero, 40), expediente: L(m.expediente, 80), procedimiento: L(m.procedimiento, 200),
         partes: L(m.partes, 1500), decision: L(m.decision, 3000), ponente: L(m.ponente, 150),
         url: 'https://historico.tsj.gob.ve/decisiones/' + L(m.dir, 20).replace(/[^\w]/g, '') + '/' + L(m.mes, 20).replace(/[^\wñ]/gi, '') + '/' + doc + '.HTML',
-        caracteres: textoS.length, recibida: Date.now(), dispositiva: dispositiva(textoS), articulos: listaArticulos(articulosDe(textoS)), dispositivaV: ARTV
+        caracteres: textoS.length, recibida: Date.now()
       });
+      await ref.update(camposAnalisis(textoS, { sala, numero: L(m.numero, 40), fecha }));
       if (!previa) {
         await db.ref('juris/conteo/' + sala).transaction(n => (n || 0) + 1);
         try { await revisarAlertas((await ref.once('value')).val(), textoS); } catch (e) { console.error('alertas', e); }
@@ -150,6 +152,21 @@ function dispositiva(t) {
   return out.join('\n\n').slice(0, 4000);
 }
 
+// Análisis sin IA: estructura (qué dice la Sala), carácter vinculante y criterio reiterado/nuevo
+const ANAL = 1;
+const CALCULADORA = 'https://consultoraiurislegal.github.io/calculadora-penal/';
+function camposAnalisis(texto, f) {
+  const disp = dispositiva(texto);
+  const an = A.analizar(texto, { sala: f.sala, numero: f.numero, fecha: f.fecha, dispositiva: disp });
+  return {
+    dispositiva: disp, articulos: listaArticulos(articulosDe(texto)), dispositivaV: ARTV,
+    vinculante: an.vinculante, vinculanteFrase: an.vinculanteFrase, criterio: an.criterio, estructura: an.estructura, analisisV: ANAL
+  };
+}
+const analisisViejo = f => f.dispositivaV !== ARTV || f.analisisV !== ANAL;
+// ¿La consulta pide un cálculo (cómputo, redención, fechas de beneficios)? La IA no debe hacer cuentas.
+const pideCalculo = q => /\b(calcul\w*|computo|computar|computame|cuando (le|me|se|nos)? ?(corresponde|toca|cumple|vence|sale)|fecha (de|del|para) (cumplimiento|vencimiento|libertad|egreso|optar)|cuanto (tiempo )?(le |me )?(falta|queda|lleva|faltaria)|redenci\w*|redimi\w*|cuanta pena|pena (que le )?(falta|resta|restante)|dosimetri\w*|cuanto (le|me) (dan|darian|corresponde)|tiempo (de|para) (optar|acceder|cumplir)|(1|un|una) ?(\/|tercio|cuarto|mitad)[^.]{0,30}(pena|condena)|termino medio|rebaja de (la )?pena)\b/.test(norm(q));
+
 // Índice liviano (cache en memoria de la instancia)
 let cacheIndice = null, cacheIndiceT = 0;
 async function indice() {
@@ -157,7 +174,9 @@ async function indice() {
   const todo = (await db.ref('juris/sentencias').once('value')).val() || {};
   cacheIndice = Object.values(todo).filter(x => x && x.id).map(x => ({
     id: x.id, s: x.sala, f: x.fecha, n: x.numero || '', e: x.expediente || '', p: x.procedimiento || '',
-    d: String(x.decision || '').slice(0, 420), po: x.ponente || '', pa: String(x.partes || '').slice(0, 160), r: x.recibida || 0
+    d: String(x.decision || '').slice(0, 420), po: x.ponente || '', pa: String(x.partes || '').slice(0, 160), r: x.recibida || 0,
+    v: x.vinculante ? 1 : 0, c: x.criterio ? (x.criterio.estado === 'cambio' ? 'c' : x.criterio.estado === 'reiterado' ? 'r' : '') : '',
+    pr: x.criterio ? (x.criterio.precedentes || []).map(p => A.claveSent(p.sala, p.numero, p.fecha)) : []
   })).sort((a, b) => (b.f || '').localeCompare(a.f || '') || (+b.n || 0) - (+a.n || 0));
   cacheIndiceT = Date.now();
   return cacheIndice;
@@ -165,7 +184,7 @@ async function indice() {
 
 exports.jurisIndice = F.https.onCall(async (data, context) => {
   await lector(context);
-  const lista = await indice();
+  const lista = (await indice()).map(({ pr, ...x }) => x);
   return { lista, salas: NOMBRE_SALA, actualizado: ((await db.ref('juris/ultimaRecoleccion').once('value')).val() || {}).t || null };
 });
 
@@ -181,13 +200,25 @@ exports.jurisFicha = F.runWith({ memory: '512MB' }).https.onCall(async (data, co
   const f = id && (await db.ref('juris/sentencias/' + id).once('value')).val();
   if (!f) throw err('not-found', 'No encontré esa sentencia.');
   const texto = await leerTexto(f.sala, id);
-  if (texto && f.dispositivaV !== ARTV) {
-    f.dispositiva = dispositiva(texto); f.articulos = listaArticulos(articulosDe(texto)); f.dispositivaV = ARTV;
-    await db.ref('juris/sentencias/' + id).update({ dispositiva: f.dispositiva, articulos: f.articulos, dispositivaV: ARTV });
+  if (texto && analisisViejo(f)) {
+    const c = camposAnalisis(texto, f); Object.assign(f, c);
+    await db.ref('juris/sentencias/' + id).update(c);
+    cacheIndice = null;
+  }
+  // Precedentes que están en la base y sentencias posteriores que reiteran esta
+  const lista = await indice(), porClave = new Map(lista.map(x => [A.claveSent(x.s, x.n, x.f), x]));
+  if (f.criterio) f.criterio.precedentes = (f.criterio.precedentes || []).map(p => { const x = porClave.get(A.claveSent(p.sala, p.numero, p.fecha)); return x ? Object.assign({}, p, { id: x.id }) : p; });
+  const propia = A.claveSent(f.sala, f.numero, f.fecha);
+  f.reiteradaPor = lista.filter(x => x.id !== f.id && (x.pr || []).includes(propia)).slice(0, 20).map(x => ({ id: x.id, s: x.s, n: x.n, f: x.f }));
+  const conTexto = (data || {}).conTexto;
+  if (conTexto && texto) {
+    const e = A.estructura(texto);
+    f.etiquetas = A.ROL;
+    f.roles = e.reconocida ? e.parrafos.map(o => o.rol) : null;
   }
   f.leyes = LEY_NOMBRE;
   try { f.vigencia = (await alertasVigencia(f)).map(a => ({ ley: a.ley, num: a.num, reforma: a.reforma, anterior: { gaceta: a.anterior.gaceta, fecha: a.anterior.fecha }, equivalente: a.equivalente ? a.equivalente.num : null })); } catch (e) { console.error('vigencia', e); }
-  return { ficha: Object.assign({ salaNombre: NOMBRE_SALA[f.sala] || f.sala }, f), texto: (data || {}).conTexto ? texto : null };
+  return { ficha: Object.assign({ salaNombre: NOMBRE_SALA[f.sala] || f.sala }, f), texto: conTexto ? texto : null };
 });
 
 // ---------- Buscador por caso (palabras clave + sinónimos, sin IA) ----------
@@ -353,9 +384,11 @@ const citaArticulo = (arts, a) => Object.keys(arts).some(k => { const [l, n] = k
 
 const cacheTextos = new Map();   // id -> { parrafos, normal, arts }
 const prepararTexto = t => {
-  const parrafos = String(t || '').split(/\n+/).map(p => p.trim()).filter(p => p.length > 40);
-  return { parrafos, normal: parrafos.map(norm), arts: articulosDe(t) };
+  const e = A.estructura(t);
+  const ps = e.parrafos.filter(o => o.rol !== 'titulo' && o.t.length > 40);
+  return { parrafos: ps.map(o => o.t), roles: ps.map(o => o.rol), reconocida: e.reconocida, normal: ps.map(o => norm(o.t)), arts: articulosDe(t) };
 };
+const pesoRol = (tx, i) => tx.reconocida ? (A.PESO[tx.roles[i]] || 0.5) : 1;
 async function textosDe(lista) {
   const faltan = lista.filter(x => !cacheTextos.has(x.id));
   for (let i = 0; i < faltan.length; i += 24)
@@ -373,10 +406,12 @@ function puntuar(tx, meta, q, idf) {
   conceptos.forEach(c => { if (tieneConcepto(meta, c)) enDoc.add(c); });
   if (!enDoc.size && !articulos.length) return null;
   // Mejor "ventana" de dos párrafos seguidos: ahí suele estar el criterio que sirve al caso
+  // (lo que razona la Sala pesa más que los alegatos de las partes o la decisión recurrida)
   let mejor = 0, mejorI = -1;
   for (let i = 0; i < marcas.length; i++) {
     const v = new Set([...marcas[i], ...(marcas[i + 1] || [])]);
     let s = 0; v.forEach(c => s += peso(c));
+    s *= Math.max(pesoRol(tx, i), i + 1 < marcas.length ? pesoRol(tx, i + 1) : 0);
     if (s > mejor) { mejor = s; mejorI = i; }
   }
   let total = 0; enDoc.forEach(c => total += peso(c));
@@ -387,11 +422,11 @@ function puntuar(tx, meta, q, idf) {
   for (const a of articulos) puntos += 3 + Math.min(5, Object.entries(tx.arts).filter(([k]) => k.endsWith(' ' + a.n)).reduce((x, [, v]) => x + v, 0));
   // Fragmentos: los dos párrafos con más coincidencias (prefiriendo la mejor ventana);
   // si solo se buscó un artículo, el párrafo donde se cita
-  let orden = marcas.map((m, i) => ({ i, s: m.reduce((a, c) => a + peso(c), 0) + (i === mejorI || i === mejorI + 1 ? 0.5 : 0) }))
+  let orden = marcas.map((m, i) => ({ i, s: m.reduce((a, c) => a + peso(c), 0) * pesoRol(tx, i) + (i === mejorI || i === mejorI + 1 ? 0.5 : 0) }))
     .filter(o => o.s > 0.5);
   if (!orden.length && articulos.length) orden = tx.normal.map((pn, i) => ({ i, s: articulos.some(a => new RegExp('\\bart(iculos?|s?\\.)\\s*' + a.n + '\\b').test(pn)) ? 1 : 0 })).filter(o => o.s);
   orden = orden.sort((a, b) => b.s - a.s).slice(0, 2).sort((a, b) => a.i - b.i);
-  return { puntos, cobertura, frag: orden.map(o => tx.parrafos[o.i].slice(0, 900)) };
+  return { puntos, cobertura, frag: orden.map(o => tx.parrafos[o.i].slice(0, 900)), fragRol: orden.map(o => tx.reconocida ? tx.roles[o.i] : 'desconocido') };
 }
 
 exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.onCall(async (data, context) => {
@@ -403,6 +438,7 @@ exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.on
   let lista = await indice();
   if (data.sala && NOMBRE_SALA[data.sala]) lista = lista.filter(x => x.s === data.sala);
   if (/^\d{4}-\d{2}-\d{2}$/.test(data.desde || '')) lista = lista.filter(x => x.f >= data.desde);
+  if (data.soloVinculantes) lista = lista.filter(x => x.v);
   await textosDe(lista);
   const N = lista.length || 1, df = new Map();
   for (const x of lista) { const tx = cacheTextos.get(x.id); for (const c of q.conceptos) if (tx.normal.some(p => tieneConcepto(p, c))) df.set(c, (df.get(c) || 0) + 1); }
@@ -417,7 +453,8 @@ exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.on
   return {
     total: res.length, revisadas: lista.length, terminos: resaltar,
     entendido: q.conceptos.map(c => c.alts.length > 1 ? c.k + ' (y sinónimos)' : c.k).concat(q.articulos.map(a => 'art. ' + a.n + (a.ley ? ' ' + a.ley : ''))),
-    resultados: res.slice(0, 25).map(o => Object.assign({}, o.x, { cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag }))
+    resultados: res.slice(0, 25).map(o => { const { pr, ...x } = o.x; return Object.assign(x, { cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag, fragRoles: o.fragRol }); }),
+    etiquetas: A.ROL, calculo: pideCalculo(data.q) ? CALCULADORA : null
   };
 });
 
@@ -598,6 +635,7 @@ exports.jurisArticulo = F.https.onCall(async (data, context) => {
   await cargarExtras();
   await lector(context);
   const ley = String((data || {}).ley || ''), num = parseInt((data || {}).num, 10);
+  if (!LEY_NOMBRE[ley] && /^[A-Z0-9]{2,10}$/.test(ley)) await cargarExtras(true);   // ley recién importada
   if (!LEY_NOMBRE[ley] || !(num > 0)) throw err('invalid-argument', 'Artículo no válido.');
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(data.fecha || '') ? data.fecha : null;
   return Object.assign({ nombre: LEY_NOMBRE[ley] }, await infoArticulo(ley, num, fecha));
@@ -809,7 +847,10 @@ REGLAS OBLIGATORIAS
 4. Si no se le entregó el texto vigente de una ley, no afirme lo que dice; indique que esa ley aún no está cargada en la base.
 5. Estructura: (a) respuesta directa en 2-4 líneas; (b) "Criterio de la Sala" con citas; (c) "Vigencia de las normas"; (d) si el abogado describió un caso, "Aplicación a su caso" con argumentos a favor y en contra. Omita las secciones que no apliquen.
 6. Español jurídico venezolano, claro y sin relleno. Máximo unas 600 palabras, salvo que se le pida más.
-7. No garantice resultados. Si algo es crítico, recomiende verificar en el texto completo de la sentencia.`;
+7. No garantice resultados. Si algo es crítico, recomiende verificar en el texto completo de la sentencia.
+8. CRITERIO DE LA SALA: solo es criterio de la Sala lo que la Sala razona (los extractos marcados "de la Sala" y, en el texto completo, las secciones marcadas [RAZONAMIENTO DE LA SALA]). Los alegatos de las partes, la decisión del tribunal de instancia y los antecedentes NO son criterio de la Sala: nunca los presente como tal; si los menciona, diga de quién son.
+9. CARÁCTER VINCULANTE: solo la Sala Constitucional fija interpretaciones vinculantes (art. 335 CRBV). Indique "vinculante" únicamente cuando la fuente diga "Carácter: VINCULANTE". La doctrina de la Sala de Casación Penal no es vinculante. Si la fuente dice que el criterio es reiterado o que hubo un cambio de criterio, dígalo y nombre las sentencias citadas.
+10. CÁLCULOS: NO haga cuentas de penas, fechas, cómputos, redenciones ni plazos para beneficios: los modelos de IA se equivocan con días y meses. Explique la regla y los requisitos con sus fuentes y remita al abogado a la Calculadora Penal de Consultora Iuris para el cálculo exacto.`;
 
 const claveGemini = () => String(process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_BASE = () => process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta';
@@ -910,15 +951,21 @@ async function reanalizarSentencias(limiteMs) {
   const t0 = Date.now(), todas = (await val('juris/sentencias')) || {};
   let hechas = 0, faltan = 0;
   for (const [id, f] of Object.entries(todas)) {
-    if (!f || f.dispositivaV === ARTV) continue;
+    if (!f || !analisisViejo(f)) continue;
     if (Date.now() - t0 > limiteMs) { faltan++; continue; }
     const texto = await leerTexto(f.sala, id);
     if (!texto) continue;
-    await db.ref('juris/sentencias/' + id).update({ dispositiva: dispositiva(texto), articulos: listaArticulos(articulosDe(texto)), dispositivaV: ARTV });
+    await db.ref('juris/sentencias/' + id).update(camposAnalisis(texto, f));
     hechas++;
   }
+  cacheIndice = null;
   return { hechas, faltan };
 }
+exports.jurisAdminReanalizar = F.runWith({ memory: '1GB', timeoutSeconds: 540 }).https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  await cargarExtras(true);
+  return reanalizarSentencias(480000);
+});
 function errorCalc(e) {
   if (e && (e.code === 7 || /PERMISSION_DENIED|permission/i.test(e.message || ''))) throw err('failed-precondition', 'Falta dar permiso para leer la Calculadora Penal. En Cloud Shell, copie y pegue: gcloud projects add-iam-policy-binding ' + CALC_PROYECTO + ' --member=serviceAccount:privadosayuda-f01f1@appspot.gserviceaccount.com --role=roles/datastore.viewer');
   throw err('unavailable', 'No pude leer la Calculadora Penal: ' + String((e && e.message) || e).slice(0, 200));
@@ -1008,6 +1055,7 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
   try {
     // ---- Fuentes: sentencias más pertinentes a lo que pregunta ----
     const preguntaBusqueda = msgs.filter(m => m.rol === 'user').slice(-3).map(m => m.texto).join(' ');
+    const calculo = pideCalculo(msgs[msgs.length - 1].texto);
     const q = terminos(preguntaBusqueda);
     const lista = await indice();
     await textosDe(lista);
@@ -1030,10 +1078,22 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
     const fichas = await Promise.all(elegidas.map(e => val('juris/sentencias/' + e.x.id)));
     let bloque = '';
     const sNombre = s => NOMBRE_SALA[s] || s;
+    const fechaT = d => String(d || '').split('-').reverse().join('/');
+    const caracter = f => '\nCarácter: ' + (f.vinculante ? 'VINCULANTE (la Sala Constitucional lo declaró así: «' + String(f.vinculanteFrase || '').slice(0, 300) + '»)' : f.sala === 'scon' ? 'sin declaración de carácter vinculante' : 'doctrina de la Sala de Casación Penal (no vinculante)') +
+      (f.criterio ? '\nCriterio: ' + ({ reiterado: 'REITERADO', cambio: 'POSIBLE CAMBIO O NUEVO CRITERIO', sinPrecedentes: 'no cita precedentes propios' }[f.criterio.estado] || '') +
+        (f.criterio.frase ? ' («' + String(f.criterio.frase).slice(0, 300) + '»)' : '') +
+        ((f.criterio.precedentes || []).length ? '. Sentencias que cita: ' + f.criterio.precedentes.slice(0, 10).map(p => (NOMBRE_SALA[p.sala] || p.sala) + ' N° ' + p.numero + ' del ' + fechaT(p.fecha) + (p.vinculante ? ' (vinculante)' : '')).join('; ') : '') : '');
     const cab = (ref, f) => '[' + ref + '] ' + sNombre(f.sala) + ', sentencia N° ' + f.numero + ' del ' + f.fecha.split('-').reverse().join('/') +
-      (f.expediente ? ', expediente ' + f.expediente : '') + (f.ponente ? ', ponente ' + f.ponente : '') + (f.procedimiento ? '. Procedimiento: ' + f.procedimiento : '') + '.';
+      (f.expediente ? ', expediente ' + f.expediente : '') + (f.ponente ? ', ponente ' + f.ponente : '') + (f.procedimiento ? '. Procedimiento: ' + f.procedimiento : '') + '.' + caracter(f);
     if (principal) {
-      const tx = (await leerTexto(principal.sala, sid)).slice(0, 220000);
+      const crudo = await leerTexto(principal.sala, sid);
+      if (crudo && analisisViejo(principal)) Object.assign(principal, camposAnalisis(crudo, principal));
+      // Texto completo con marcas de sección, para que la IA distinga a la Sala de las partes
+      const e = A.estructura(crudo);
+      const MARCA = { sala: 'RAZONAMIENTO DE LA SALA', citaSala: 'RAZONAMIENTO DE LA SALA (cita su jurisprudencia)', citaNorma: 'RAZONAMIENTO DE LA SALA (transcribe normas)', partes: 'ALEGATOS DE LAS PARTES — no es criterio de la Sala', citaPartes: 'ALEGATOS DE LAS PARTES — no es criterio de la Sala', recurrida: 'DECISIÓN DEL TRIBUNAL DE INSTANCIA — no es criterio de la Sala', citaRecurrida: 'DECISIÓN DEL TRIBUNAL DE INSTANCIA — no es criterio de la Sala', antecedentes: 'ANTECEDENTES', encabezado: 'ANTECEDENTES', dispositiva: 'DISPOSITIVA' };
+      let tx = '', previa = '';
+      for (const o of e.parrafos) { const m = e.reconocida && o.rol !== 'titulo' ? MARCA[o.rol] : ''; if (m && m !== previa) { tx += '\n[' + m + ']\n'; previa = m; } tx += o.t + '\n'; }
+      tx = tx.slice(0, 230000);
       fuentes.push({ ref: 'S1', id: sid, sala: principal.sala, numero: principal.numero, fecha: principal.fecha });
       bloque += cab('S1', principal) + '\nSENTENCIA QUE EL ABOGADO PIDE ANALIZAR (texto completo):\n' + tx + '\n\n';
     }
@@ -1041,11 +1101,13 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
       const f = fichas[i] || {}, ref = 'S' + (fuentes.length + 1), tx = cacheTextos.get(e.x.id);
       fuentes.push({ ref, id: e.x.id, sala: e.x.s, numero: e.x.n, fecha: e.x.f });
       // Párrafos con más coincidencias y su contexto inmediato
-      const marc = tx.normal.map((pn, k) => ({ k, s: q.conceptos.filter(c => tieneConcepto(pn, c)).length })).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 4).map(o => o.k);
-      const idx = [...new Set([].concat(...marc.map(k => [k - 1, k, k + 1])))].filter(k => k >= 0 && k < tx.parrafos.length).sort((a, b) => a - b);
+      // Solo lo que razona la Sala (si la estructura se reconoció)
+      const deSala = k => !tx.reconocida || A.DE_LA_SALA.has(tx.roles[k]);
+      const marc = tx.normal.map((pn, k) => ({ k, s: q.conceptos.filter(c => tieneConcepto(pn, c)).length * pesoRol(tx, k) })).filter(o => o.s && deSala(o.k)).sort((a, b) => b.s - a.s).slice(0, 4).map(o => o.k);
+      const idx = [...new Set([].concat(...marc.map(k => [k - 1, k, k + 1])))].filter(k => k >= 0 && k < tx.parrafos.length && deSala(k)).sort((a, b) => a - b);
       bloque += cab(ref, Object.assign({ sala: e.x.s, numero: e.x.n, fecha: e.x.f, expediente: e.x.e, ponente: e.x.po, procedimiento: e.x.p }, f)) + '\n' +
         (f.decision ? 'Resumen oficial del TSJ: ' + String(f.decision).slice(0, 1200) + '\n' : '') +
-        (idx.length ? 'Extractos:\n' + idx.map(k => '«' + tx.parrafos[k].slice(0, 2200) + '»').join('\n') + '\n' : '') +
+        (idx.length ? (tx.reconocida ? 'Extractos del razonamiento de la Sala:\n' : 'Extractos:\n') + idx.map(k => '«' + tx.parrafos[k].slice(0, 2200) + '»' + (tx.reconocida && tx.roles[k] === 'citaNorma' ? ' (norma transcrita)' : tx.reconocida && tx.roles[k] === 'citaSala' ? ' (la Sala cita su jurisprudencia)' : '')).join('\n') + '\n' : '') +
         (f.dispositiva ? 'Dispositiva: ' + String(f.dispositiva).slice(0, 1800) + '\n' : '') +
         (f.articulos && f.articulos.length ? 'Artículos que cita: ' + f.articulos.slice(0, 15).join(', ') + '\n' : '') + '\n';
     });
@@ -1075,12 +1137,12 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
       (sinCargar.size ? '\nLeyes citadas que AÚN NO están cargadas en la base: ' + [...sinCargar].join(', ') + '.' : '') +
       '\n\n== ALERTAS DE VIGENCIA DEL SISTEMA ==\n' + (alertas.length ? alertas.join('\n') : '(Ninguna detectada.)');
     const contents = msgs.slice(0, -1).map(m => ({ role: m.rol === 'ia' ? 'model' : 'user', parts: [{ text: m.texto }] }));
-    contents.push({ role: 'user', parts: [{ text: fuentesTxt + '\n\n== PREGUNTA DEL ABOGADO ==\n' + msgs[msgs.length - 1].texto }] });
+    contents.push({ role: 'user', parts: [{ text: fuentesTxt + (calculo ? '\n\n== AVISO DEL SISTEMA ==\nLa pregunta pide un cálculo. No haga cuentas: explique la regla y los requisitos y remita a la Calculadora Penal.' : '') + '\n\n== PREGUNTA DEL ABOGADO ==\n' + msgs[msgs.length - 1].texto }] });
     const g = await gemini(INSTRUCCIONES, contents);
     const mes = fechaVE(0).slice(0, 7);
     db.ref('juris/uso/' + mes).transaction(u => { u = u || {}; u.consultas = (u.consultas || 0) + 1; u.tokensEntrada = (u.tokensEntrada || 0) + (g.uso.promptTokenCount || 0); u.tokensSalida = (u.tokensSalida || 0) + (g.uso.candidatesTokenCount || 0) + (g.uso.thoughtsTokenCount || 0); return u; }).catch(() => { });
     db.ref('juris/movimientos/' + uid).push({ t: Date.now(), delta: -costo, motivo: sid ? 'Análisis de sentencia' : 'Consulta' }).catch(() => { });
-    return { respuesta: g.texto, fuentes, leyes: fuentesLey, alertas: alertas.length, saldo: cobro.snapshot.val().saldo };
+    return { respuesta: g.texto, fuentes, leyes: fuentesLey, alertas: alertas.length, saldo: cobro.snapshot.val().saldo, calculo: calculo ? CALCULADORA : null };
   } catch (e) {
     await db.ref('juris/creditos/' + uid + '/saldo').transaction(s => (s || 0) + costo);
     if (e instanceof functions.https.HttpsError) throw e;

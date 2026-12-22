@@ -256,6 +256,7 @@ async function pintarIA() {
     '<label>Archivo de la ley (PDF con texto, .txt o .html)</label><input id="ly-arch" type="file" accept=".pdf,.txt,.html,.htm,application/pdf,text/plain,text/html">' +
     '<details style="margin-top:8px"><summary class="peq">…o pegue el texto completo</summary><textarea id="ly-txt" style="width:100%;min-height:120px;border:1px solid var(--linea);border-radius:10px;padding:10px;font-size:14px"></textarea></details>' +
     '<div class="btns"><button class="btn btn-n" onclick="cargarLey(this)">📤 Cargar ley</button></div><div id="m-ley"></div></div>' +
+    '<div class="tarj"><h2>🔄 Reanalizar sentencias</h2><p class="peq">Vuelve a leer todas las sentencias guardadas para marcar qué dice la Sala y qué dicen las partes, si el criterio es vinculante y si es reiterado o nuevo. Hágalo una vez después de cada actualización de la app. Las sentencias nuevas se analizan solas.</p><div class="btns"><button class="btn btn-n" onclick="reanalizar(this)">🔄 Reanalizar ahora</button></div><div id="m-rean"></div></div>' +
     '<div class="tarj"><h2>📥 Leyes de la Calculadora Penal</h2><p class="peq">Traiga las leyes que ya tiene en la Calculadora Penal. Revise la <b>Gaceta</b> y la <b>fecha</b> de cada una antes de importarla: la app toma como <b>vigente</b> la versión con la fecha más reciente. Si una ley de la Calculadora es vieja (por ejemplo, un Código Penal de 2000), impórtela igual —servirá como versión anterior— y cargue también la vigente.</p>' +
     '<div class="btns"><button class="btn btn-n" onclick="verCalc(this)">📚 Ver leyes de la Calculadora</button></div><div id="calc-lista"></div></div>';
   listarLeyes();
@@ -301,6 +302,19 @@ async function probarIA(b) {
       (ue && !r.ok ? '<p class="peq">Último error en una consulta: ' + esc(fechaH(ue.t)) + ' · ' + esc(ue.modelo) + ' · ' + esc(ue.status) + ' · ' + esc(ue.mensaje) + '</p>' : '');
   } catch (e) { $('m-ia').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false; b.textContent = '🧪 Probar la IA';
+}
+async function reanalizar(b) {
+  b.disabled = true; let total = 0;
+  try {
+    for (let vuelta = 1; vuelta <= 10; vuelta++) {
+      $('m-rean').innerHTML = '<div class="peq">⏳ Analizando sentencias… (' + total + ' listas)</div>';
+      const r = await llamar('jurisAdminReanalizar', {});
+      total += r.hechas;
+      if (!r.faltan) break;
+    }
+    $('m-rean').innerHTML = '<div class="ok-msg">✅ Listo: ' + total + ' sentencias analizadas.</div>';
+  } catch (e) { $('m-rean').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false;
 }
 let calcLeyes = [], leyesNombres = LEYES_N;
 const opcionesLey = (sel, conNueva) => '<option value="">— Elegir —</option>' + Object.entries(leyesNombres).map(([k, n]) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(n) + ' (' + k + ')</option>').join('') + (conNueva ? '<option value="NUEVA"' + (sel === 'NUEVA' ? ' selected' : '') + '>➕ Ley nueva (con el título de la Calculadora)</option>' : '');

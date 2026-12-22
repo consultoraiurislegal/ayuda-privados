@@ -47,6 +47,17 @@ textarea{min-height:110px;resize:vertical}
 .nueva{background:#e3f3e8;color:var(--ok);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
 .sent h3{font-size:16px;margin:6px 0 4px;font-family:system-ui,sans-serif}
 .sent .dec{font-size:14px;color:#333;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.etq{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin:10px 0 0}
+.etq.sala{background:#e8eefc;color:#1d3b8a}.etq.otra{background:#f3f1ec;color:#7a6a4f}
+.frag.otra{background:#f7f6f3;border-left-color:#c9bfae;color:#5d5444}
+.vinc{background:#1d3b8a;color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+.crit{background:#eef7f0;color:#1e6b3a;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+.crit.cambio{background:#fff4e0;color:#8a5a00}
+.sec{font-family:system-ui,sans-serif;font-size:12.5px;font-weight:700;border-radius:8px;padding:4px 10px;margin:14px 0 6px;display:inline-block;white-space:normal}
+.sec.sala{background:#e8eefc;color:#1d3b8a}.sec.otra{background:#f3f1ec;color:#7a6a4f}.sec.disp{background:#eef7f0;color:#1e6b3a}
+.p-otra{color:#6b6458}
+.calc{background:#fff4e0;border:1px solid #f0d29a;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;color:#6b4a00}
+.calc a{color:#8a4b00;font-weight:700}
 .frag{background:#fffaf0;border-left:3px solid var(--o2);padding:8px 10px;margin:8px 0 0;font-size:14px;border-radius:0 8px 8px 0;white-space:pre-wrap}
 mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
 .vacio{text-align:center;color:var(--m);padding:30px 10px}
@@ -130,6 +141,7 @@ label.f{display:block;font-weight:600;color:var(--n);margin:10px 0 4px;font-size
       <p class="peq" style="margin-top:0">Describa su caso con sus palabras. La app también busca los <b>sinónimos jurídicos</b> (detención = aprehensión, privativa = prisión preventiva…). Puede buscar por <b>artículo</b>: <i>art. 236 COPP</i>, <i>artículo 49 de la Constitución</i>. Para una frase exacta use comillas: <i>"medida cautelar sustitutiva"</i>.</p>
       <textarea id="b-q" placeholder="Ej.: detenido sin orden judicial, no hubo flagrancia, el fiscal pidió privativa de libertad"></textarea>
       <div class="chips" id="b-sala"></div>
+      <label class="peq" style="display:flex;gap:8px;align-items:center;margin:6px 2px 10px"><input type="checkbox" id="b-vinc" style="width:auto"> ⚖️ Solo criterios vinculantes (Sala Constitucional)</label>
       <button class="btn btn-o" style="width:100%" id="b-btn" onclick="buscar()">🔎 Buscar sentencias</button>
       <div id="b-res" style="margin-top:14px"></div>
     </div>
@@ -282,7 +294,7 @@ function pintarChips() {
   const n = s => IDX.filter(x => !s || x.s === s).length;
   const ch = (sel, fn) => [['', 'Todas (' + n('') + ')'], ['scp', 'Casación Penal (' + n('scp') + ')'], ['scon', 'Constitucional (' + n('scon') + ')']]
     .map(([v, t]) => '<button class="chip' + (sel === v ? ' on' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + t + '</button>').join('');
-  $('f-sala').innerHTML = ch(salaR, 'elegirSalaR');
+  $('f-sala').innerHTML = ch(salaR, 'elegirSalaR') + '<button class="chip' + (salaR === 'v' ? ' on' : '') + '" onclick="elegirSalaR(\'v\')">⚖️ Vinculantes (' + IDX.filter(x => x.v).length + ')</button>';
   $('b-sala').innerHTML = ch(salaB, 'elegirSalaB');
 }
 function elegirSalaR(s) { salaR = s; mostrar = 40; pintarChips(); pintarRecientes(); }
@@ -291,13 +303,14 @@ const esNueva = x => ultimaVisita && x.r > ultimaVisita;
 
 function tarjeta(x, extra) {
   return '<div class="sent" onclick="abrir(\'' + esc(x.id) + '\')"><div class="cab"><span class="sala ' + esc(x.s) + '">' + esc(SALA_CORTA[x.s] || x.s) + '</span><span>Sent. N° <b>' + esc(x.n) + '</b></span><span>' + esc(fechaVE(x.f)) + '</span>' +
-    (esNueva(x) ? '<span class="nueva">NUEVA</span>' : '') + (guardada(x.id) ? '<span>⭐</span>' : '') + '</div>' +
+    (esNueva(x) ? '<span class="nueva">NUEVA</span>' : '') + (guardada(x.id) ? '<span>⭐</span>' : '') +
+    (x.v ? '<span class="vinc">⚖️ Vinculante</span>' : '') + (x.c === 'r' ? '<span class="crit">🔁 Reitera criterio</span>' : x.c === 'c' ? '<span class="crit cambio">🆕 Cambio de criterio</span>' : '') + '</div>' +
     '<h3>' + esc(x.p || 'Sentencia') + (x.e ? ' · Exp. ' + esc(x.e) : '') + '</h3>' +
     (x.d ? '<div class="dec">' + esc(x.d) + '</div>' : '') + (extra || '') + '</div>';
 }
 function filtrados() {
   const q = norm($('f-texto').value).trim().split(/\s+/).filter(Boolean);
-  return IDX.filter(x => (!salaR || x.s === salaR) && (!q.length || q.every(w => norm([x.n, x.e, x.p, x.d, x.po, x.pa, fechaVE(x.f)].join(' ')).includes(w))));
+  return IDX.filter(x => (!salaR || x.s === salaR || (salaR === 'v' && x.v)) && (!q.length || q.every(w => norm([x.n, x.e, x.p, x.d, x.po, x.pa, fechaVE(x.f)].join(' ')).includes(w))));
 }
 function pintarRecientes() {
   const l = filtrados(), nuevas = IDX.filter(esNueva).length;
@@ -322,6 +335,11 @@ function pintarGuardadas() {
   $('g-lista').innerHTML = g.length ? g.map(x => tarjeta(x)).join('') : '<div class="vacio">Aún no ha guardado sentencias. Abra una y toque <b>☆ Guardar</b>.</div>';
 }
 
+// ===== Cálculos: la IA puede equivocarse con días y meses; el cálculo exacto lo hace la Calculadora Penal =====
+const avisoCalculo = url => '<div class="calc">🧮 <b>¿Necesita un cálculo?</b> Para cómputos de pena, redenciones y fechas de beneficios no confíe en la IA: puede cometer errores con días y meses. Use la <a href="' + esc(url) + '" target="_blank" rel="noopener">Calculadora Penal de Consultora Iuris</a>, que hace la cuenta exacta.</div>';
+const ETQ_SALA = new Set(['sala', 'citaSala', 'citaNorma', 'dispositiva']);
+const etiquetaFrag = (rol, et) => !rol || rol === 'desconocido' ? '' : '<span class="etq ' + (ETQ_SALA.has(rol) ? 'sala' : 'otra') + '">' + (ETQ_SALA.has(rol) ? '🏛️ ' : '⚠️ ') + esc((et || {})[rol] || '') + '</span>';
+
 // ===== Buscador por caso =====
 function resaltar(t, terms) {
   let h = esc(t);
@@ -342,14 +360,15 @@ async function buscar() {
   const b = $('b-btn'); b.disabled = true; b.textContent = '⏳ Buscando…';
   $('b-res').innerHTML = '<div class="vacio"><div class="giro"></div>Revisando el texto completo de las sentencias…</div>';
   try {
-    const r = await llamar('jurisBuscar', { q, sala: salaB });
+    const r = await llamar('jurisBuscar', { q, sala: salaB, soloVinculantes: $('b-vinc').checked });
     busquedaActual = r;
     $('b-res').innerHTML = (r.entendido && r.entendido.length ? '<div class="entendido">Busqué: ' + r.entendido.map(t => '<b>' + esc(t) + '</b>').join(' · ') + '</div>' : '') +
+      (r.calculo ? avisoCalculo(r.calculo) : '') +
       '<div class="acc"><button class="btn btn-l btn-s" onclick="crearAlerta($(\'b-q\').value)">🔔 Avisarme cuando salga una sentencia sobre esto</button></div>' +
       '<div class="peq" style="margin:0 2px 8px">' + (r.total ? r.total + ' sentencias relacionadas (de ' + r.revisadas + ' revisadas). Las más pertinentes primero.' : 'Revisé ' + r.revisadas + ' sentencias.') + '</div>' +
       (r.resultados.length ? r.resultados.map(x => tarjeta(x,
         '<div class="peq" style="margin-top:6px">Coincide con el ' + x.cobertura + '% de sus palabras clave</div>' +
-        x.fragmentos.map(f => '<div class="frag">' + resaltar(f, r.terminos) + '</div>').join('') +
+        x.fragmentos.map((f, i) => { const rol = (x.fragRoles || [])[i]; return etiquetaFrag(rol, r.etiquetas) + '<div class="frag' + (rol && rol !== 'desconocido' && !ETQ_SALA.has(rol) ? ' otra' : '') + '">' + resaltar(f, r.terminos) + '</div>'; }).join('') +
         '<div class="acc" onclick="event.stopPropagation()"><button class="btn btn-l btn-s" onclick="copiarExtracto(\'' + esc(x.id) + '\')">📋 Copiar extracto y cita</button>' +
         '<button class="btn btn-img btn-s" onclick="imagenDeBusqueda(\'' + esc(x.id) + '\')">🖼️ Imagen para estado</button></div>')).join('')
         : '<div class="vacio">No encontré sentencias con esas palabras. Pruebe con menos palabras o sinónimos (por ejemplo: "aprehensión" en lugar de "detención").</div>');
@@ -363,7 +382,7 @@ const cita = f => 'TSJ, ' + (f.salaNombre || SALA_CORTA[f.sala] || f.sala) + ', 
 async function abrir(id) {
   vista('ficha');
   $('v-ficha').innerHTML = '<div class="vacio"><div class="giro"></div>Abriendo la sentencia…</div>';
-  textoActual = null;
+  textoActual = null; fichaRoles = null; textoPars = null;
   if (alertasData && alertasData.nuevas.some(a => a.id === id)) llamar('jurisAlertas', { accion: 'vista', id }).then(r => cargarAlertas(r)).catch(() => { });
   try {
     const r = await llamar('jurisFicha', { id });
@@ -376,6 +395,7 @@ async function abrir(id) {
       (f.partes ? '<dt>Partes</dt><dd>' + esc(f.partes) + '</dd>' : '') + '</dl>' +
       (f.decision ? '<div class="caja"><h4>📝 Resumen del TSJ</h4>' + esc(f.decision) + '</div>' : '') +
       (f.dispositiva ? '<div class="caja"><h4>⚖️ Parte dispositiva (lo que decidió la Sala)</h4>' + esc(f.dispositiva) + '</div>' : '') +
+      cajaCriterio(f) +
       (f.vigencia && f.vigencia.length ? '<div class="vig"><b>⚠️ Norma reformada.</b> Esta sentencia aplicó ' + f.vigencia.map(v => '<a href="#" onclick="verArticulo(\'' + esc(v.ley) + '\',' + (+v.num) + ',\'' + esc(f.fecha) + '\');return false"><b>art. ' + esc(v.num) + ' ' + esc(v.ley) + '</b></a> (versión de ' + esc(fechaVE(v.anterior.fecha)) + ', reformado el ' + esc(fechaVE(v.reforma.fecha)) + (v.equivalente ? '; hoy equivale al art. ' + esc(v.equivalente) : '') + ')').join(', ') + '. Revise el texto vigente antes de citar este criterio.</div>' : '') +
       (f.articulos && f.articulos.length ? '<div class="caja" style="background:#fff"><h4>📖 Artículos citados <span class="peq">(toque uno para ver su texto vigente y otras sentencias que lo citan)</span></h4>' +
         f.articulos.map(a => { const [l, n] = a.split(' '); return '<button class="art" title="' + esc((f.leyes || {})[l] || l) + '" onclick="verArticulo(\'' + esc(l) + '\',' + (+n) + ',\'' + esc(f.fecha) + '\')">Art. ' + esc(n) + ' ' + esc(l) + '</button>'; }).join('') + '</div>' : '') +
@@ -392,18 +412,50 @@ async function abrir(id) {
       '<div id="f-texto-zona"></div>';
   } catch (e) { $('v-ficha').innerHTML = '<button class="btn btn-l btn-s" onclick="vista(vistaAnterior)">← Volver</button><div class="err on">' + esc(msgErr(e)) + '</div>'; }
 }
+const SALA_NOMBRE_L = { scon: 'Sala Constitucional', scp: 'Sala de Casación Penal', splena: 'Sala Plena', spa: 'Sala Político-Administrativa', scc: 'Sala de Casación Civil', scs: 'Sala de Casación Social', se: 'Sala Electoral' };
+function cajaCriterio(f) {
+  const enlace = p => p.id ? '<a href="#" onclick="abrir(\'' + esc(p.id) + '\');return false">' : '';
+  const sent = p => enlace(p) + esc((SALA_NOMBRE_L[p.sala] || p.sala) + ' N° ' + p.numero + ' del ' + fechaVE(p.fecha)) + (p.id ? '</a>' : '') + (p.vinculante ? ' <span class="vinc">vinculante</span>' : '');
+  const c = f.criterio || {};
+  const car = f.vinculante ? '<p><span class="vinc">⚖️ Criterio vinculante</span> La Sala Constitucional fijó una interpretación vinculante (art. 335 CRBV).' + (f.vinculanteFrase ? '<br><i class="peq">«' + esc(f.vinculanteFrase) + '»</i>' : '') + '</p>'
+    : '<p class="peq">' + (f.sala === 'scon' ? 'Sala Constitucional: no declara carácter vinculante en esta sentencia.' : 'Doctrina de la Sala de Casación Penal: no es vinculante (solo la Sala Constitucional fija criterios vinculantes, art. 335 CRBV).') + '</p>';
+  const est = c.estado === 'cambio' ? '<p><span class="crit cambio">🆕 Posible cambio o nuevo criterio</span></p>' : c.estado === 'reiterado' ? '<p><span class="crit">🔁 Criterio reiterado</span></p>' : c.estado ? '<p class="peq">La Sala no cita precedentes propios en su razonamiento.</p>' : '';
+  const pre = (c.precedentes || []).length ? '<div class="peq" style="margin-top:6px"><b>Sentencias que cita la Sala:</b><ul style="margin:4px 0 0 18px;padding:0">' + c.precedentes.map(p => '<li>' + sent(p) + '</li>').join('') + '</ul></div>' : '';
+  const rei = (f.reiteradaPor || []).length ? '<div class="peq" style="margin-top:6px"><b>Sentencias posteriores de la base que la citan:</b><ul style="margin:4px 0 0 18px;padding:0">' + f.reiteradaPor.map(x => '<li><a href="#" onclick="abrir(\'' + esc(x.id) + '\');return false">' + esc((SALA_CORTA[x.s] || x.s) + ' N° ' + x.n + ' del ' + fechaVE(x.f)) + '</a></li>').join('') + '</ul></div>' : '';
+  return '<div class="caja" style="background:#fff"><h4>⚖️ Carácter del criterio</h4>' + car + est + (c.frase ? '<p class="peq"><i>«' + esc(c.frase) + '»</i></p>' : '') + pre + rei +
+    '<p class="peq" style="margin-top:6px">Detectado automáticamente a partir del texto de la sentencia. Verifique antes de citar.</p></div>';
+}
+let fichaRoles = null, textoPars = null;
 async function verTexto() {
   const z = $('f-texto-zona'); if (!fichaActual) return;
   z.innerHTML = '<div class="vacio"><div class="giro"></div>Cargando el texto completo…</div>';
   try {
-    if (!textoActual) textoActual = (await llamar('jurisFicha', { id: fichaActual.id, conTexto: true })).texto || '';
+    if (!textoActual) { const rr = await llamar('jurisFicha', { id: fichaActual.id, conTexto: true }); textoActual = rr.texto || ''; fichaRoles = rr.ficha.roles || null; fichaActual.etiquetas = rr.ficha.etiquetas; }
     const terms = vistaAnterior === 'buscar' && busquedaActual ? busquedaActual.terminos : [];
     z.innerHTML = '<div class="acc"><button class="btn btn-l btn-s" onclick="descargar()">⬇️ Descargar (.txt)</button><button class="btn btn-l btn-s" onclick="copiar(textoActual)">📋 Copiar todo</button>' +
       '<button class="btn btn-img btn-s" onclick="imagenDeSeleccion()">🖼️ Imagen del párrafo seleccionado</button></div>' +
       '<div class="peq" style="margin-bottom:8px">Para hacer una imagen de un párrafo: manténgalo presionado para seleccionarlo y toque <b>🖼️ Imagen del párrafo seleccionado</b>.</div>' +
-      '<div class="texto">' + (textoActual ? resaltar(textoActual, terms) : 'El texto no está disponible.') + '</div>';
+      (fichaRoles ? '<div class="peq" style="margin-bottom:8px">🏛️ Las etiquetas azules marcan el razonamiento de la Sala; las grises, lo que dicen las partes, el tribunal de instancia o los antecedentes.</div>' : '') +
+      '<div class="texto">' + (textoActual ? textoConSecciones(textoActual, terms) : 'El texto no está disponible.') + '</div>';
     const m = z.querySelector('mark'); (m || z).scrollIntoView({ behavior: 'smooth', block: m ? 'center' : 'start' });
   } catch (e) { z.innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
+}
+function textoConSecciones(t, terms) {
+  textoPars = String(t).split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if (!fichaRoles || fichaRoles.length !== textoPars.length) { textoPars = null; return resaltar(t, terms); }
+  const et = fichaActual.etiquetas || {};
+  const grupo = r => r === 'titulo' ? null : ETQ_SALA.has(r) ? (r === 'dispositiva' ? 'disp' : 'sala') : (r === 'desconocido' ? null : 'otra:' + (r === 'encabezado' ? 'antecedentes' : r.replace(/^cita/, '').toLowerCase()));
+  let out = '', previo = null;
+  textoPars.forEach((p, k) => {
+    const r = fichaRoles[k], g = grupo(r);
+    if (g && g !== previo) {
+      const txt = g === 'sala' ? '🏛️ Razonamiento de la Sala' : g === 'disp' ? '⚖️ Dispositiva' : '⚠️ ' + (et[r] || '');
+      out += '<span class="sec ' + (g === 'sala' ? 'sala' : g === 'disp' ? 'disp' : 'otra') + '">' + esc(txt) + '</span>\n';
+      previo = g;
+    }
+    out += (g && g.startsWith('otra') ? '<span class="p-otra">' + resaltar(p, terms) + '</span>' : resaltar(p, terms)) + '\n\n';
+  });
+  return out;
 }
 async function copiar(t) {
   try { await navigator.clipboard.writeText(t); toast('📋 Copiado'); }
@@ -412,7 +464,7 @@ async function copiar(t) {
 function copiarExtracto(id) {
   const x = (busquedaActual && busquedaActual.resultados || []).find(r => r.id === id); if (!x) return;
   const f = { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po };
-  copiar(x.fragmentos.map(t => '«' + t + '»').join('\n\n') + '\n\n(' + cita(f).replace(/\.$/, '') + ')');
+  copiar(x.fragmentos.map((t, i) => { const rol = (x.fragRoles || [])[i]; return (rol && rol !== 'desconocido' ? (ETQ_SALA.has(rol) ? 'Extracto de la Sala: ' : 'Alegatos o decisión de instancia citados en la sentencia (no es criterio de la Sala): ') : '') + '«' + t + '»'; }).join('\n\n') + '\n\n(' + cita(f).replace(/\.$/, '') + ')');
 }
 function compartir() {
   const f = fichaActual; if (!f) return;
@@ -471,7 +523,7 @@ function mdIA(t, fuentes, leyes, k) {
 function pintarChat() {
   $('ia-ctx').innerHTML = chat.sentencia ? '<div class="aviso">📄 Conversación sobre la <b>' + esc(chat.titulo) + '</b>. El asistente tiene el texto completo. <a href="#" onclick="chat.sentencia=null;chat.titulo=\'\';guardarChat();pintarChat();return false">Quitar</a></div>' : '';
   $('ia-chat').innerHTML = chat.mensajes.length ? chat.mensajes.map((m, k) => m.rol === 'user' ? '<div class="burb yo">' + esc(m.texto) + '</div>'
-    : '<div class="burb ia">' + mdIA(m.texto, m.fuentes, m.leyes, k) + '<div class="acc" style="margin-bottom:0"><button class="btn btn-l btn-s" onclick="copiar(chat.mensajes[' + k + '].texto)">📋 Copiar</button></div></div>').join('')
+    : '<div class="burb ia">' + (m.calculo ? avisoCalculo(m.calculo) : '') + mdIA(m.texto, m.fuentes, m.leyes, k) + '<div class="acc" style="margin-bottom:0"><button class="btn btn-l btn-s" onclick="copiar(chat.mensajes[' + k + '].texto)">📋 Copiar</button></div></div>').join('')
     : '<div class="vacio" style="padding:16px">🤖 Pregúntele al asistente sobre la jurisprudencia de la Sala de Casación Penal y la Sala Constitucional.<br><br>Ejemplos:<br><i>«¿Qué ha dicho la Sala sobre la flagrancia cuando no hay orden judicial?»</i><br><i>«¿Procede el avocamiento por retardo procesal?»</i></div>';
 }
 function nuevaConversacion() { chat = { mensajes: [], sentencia: null, titulo: '' }; guardarChat(); pintarChat(); }
@@ -491,7 +543,7 @@ async function preguntarIA() {
   $('ia-pensando').scrollIntoView({ behavior: 'smooth', block: 'center' });
   try {
     const r = await llamar('jurisChat', { mensajes: chat.mensajes.map(m => ({ rol: m.rol, texto: m.texto })), sentencia: chat.sentencia });
-    chat.mensajes.push({ rol: 'ia', texto: r.respuesta, fuentes: r.fuentes, leyes: r.leyes });
+    chat.mensajes.push({ rol: 'ia', texto: r.respuesta, fuentes: r.fuentes, leyes: r.leyes, calculo: r.calculo || null });
     iaSaldo = r.saldo; $('ia-saldo').textContent = iaSaldo;
   } catch (e) {
     chat.mensajes.pop(); $('ia-q').value = q;
@@ -597,17 +649,23 @@ function abrirImagen(texto, f) {
 function cerrarImg() { $('modal-img').classList.remove('on'); }
 function imagenDeFicha() {
   const f = fichaActual; if (!f) return;
-  abrirImagen(f.dispositiva || f.decision || '', { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento });
+  abrirImagen(f.dispositiva || f.decision || '', { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta: f.dispositiva ? 'Dispositiva' : '', vinculante: f.vinculante });
 }
 function imagenDeBusqueda(id) {
   const x = (busquedaActual && busquedaActual.resultados || []).find(r => r.id === id); if (!x) return;
-  abrirImagen(x.fragmentos.join(' (…) '), { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, procedimiento: x.p });
+  // Para la imagen se prefieren los extractos de la Sala
+  const roles = x.fragRoles || [], deSala = x.fragmentos.filter((t, i) => ETQ_SALA.has(roles[i]));
+  const usar = deSala.length ? deSala : x.fragmentos;
+  abrirImagen(usar.join(' (…) '), { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, procedimiento: x.p, etiqueta: deSala.length ? 'Extracto de la Sala' : '', vinculante: x.v });
 }
 function imagenDeSeleccion() {
   const sel = String(window.getSelection ? window.getSelection() : '').trim();
   const f = fichaActual; if (!f) return;
   if (sel.length < 20) return toast('Primero seleccione el párrafo: manténgalo presionado y arrastre.');
-  abrirImagen(sel, { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento });
+  // ¿El párrafo seleccionado es razonamiento de la Sala?
+  let etiqueta = '';
+  if (fichaRoles && textoPars) { const k = textoPars.findIndex(t => t.includes(sel.slice(0, 60)) || sel.includes(t.slice(0, 60))); if (k >= 0 && ETQ_SALA.has(fichaRoles[k])) etiqueta = fichaRoles[k] === 'dispositiva' ? 'Dispositiva' : 'Extracto de la Sala'; }
+  abrirImagen(sel, { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta, vinculante: f.vinculante });
 }
 function lineas(ctx, texto, ancho) {
   const out = []; let l = '';
@@ -637,6 +695,11 @@ async function dibujarImg() {
   y += est ? 40 : 30;
   x.fillStyle = '#d9b877'; x.fillRect(w / 2 - 70, y, 140, 4);
   // Extracto: el tamaño de letra se ajusta al espacio disponible
+  if (f.etiqueta || f.vinculante) {
+    y += est ? 70 : 46;
+    x.fillStyle = '#d9b877'; x.font = '700 ' + (est ? 30 : 24) + 'px system-ui, sans-serif';
+    x.fillText([f.etiqueta, f.vinculante ? 'Criterio vinculante' : ''].filter(Boolean).join(' · ').toUpperCase(), w / 2, y);
+  }
   const pie = est ? 330 : 200, top = y + (est ? 80 : 50), alto = h - pie - top;
   let texto = $('img-texto').value.replace(/\s+/g, ' ').trim() || '(Escriba el extracto)';
   let tam = est ? 54 : 44, ls;
