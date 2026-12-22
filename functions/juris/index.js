@@ -14,6 +14,7 @@ const esAdmin = ctx => !!(ctx.auth && ctx.auth.token && ctx.auth.token.rol === '
 // Las páginas de diagnóstico son públicas del TSJ: se pueden leer con este token fijo.
 const TOKEN_DIAG = 'tsj-diag-publico';
 const MAX_BYTES = 6 * 1024 * 1024;
+const BUCKET = 'privadosayuda-f01f1.firebasestorage.app';
 
 // Genera (o reemplaza) la clave del recolector. Solo el administrador.
 exports.jurisClaveRecolector = F.https.onCall(async (data, context) => {
@@ -52,7 +53,7 @@ exports.jurisRecibir = F.runWith({ memory: '512MB', timeoutSeconds: 120 }).https
       if (!nombre) return res.status(400).json({ error: 'Falta el nombre' });
       if (Buffer.byteLength(contenido) > MAX_BYTES) return res.status(413).json({ error: 'Archivo muy grande' });
       const url = String(b.url || '').slice(0, 500);
-      await admin.storage().bucket().file('juris/diag/' + nombre).save(contenido, {
+      await admin.storage().bucket(BUCKET).file('juris/diag/' + nombre).save(contenido, {
         resumable: false,
         contentType: 'text/plain; charset=utf-8',
         metadata: { metadata: { firebaseStorageDownloadTokens: TOKEN_DIAG, origen: url } }

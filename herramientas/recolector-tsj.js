@@ -7,7 +7,7 @@
 // Uso:   node tsj.js diag     -> diagnóstico (para estudiar cómo publica el TSJ)
 //        node tsj.js clave    -> cambiar la clave guardada
 'use strict';
-const https = require('https'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline');
+const https = require('https'), http = require('http'), dns = require('dns'), crypto = require('crypto'), fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline');
 
 const URL_FN = process.env.RECOLECTOR_FN || 'https://us-central1-privadosayuda-f01f1.cloudfunctions.net/jurisRecibir';
 const ARCH_CLAVE = path.join(os.homedir(), '.tsj-clave');
@@ -28,30 +28,98 @@ async function obtenerClave(forzar) {
   return c;
 }
 
+// Cómo llegar a cada servidor del TSJ (se descubre en el diagnóstico):
+// { ip: dirección fija, legado: TLS antiguo, http: sin cifrado }
+const RUTA = {};
+
 // Descarga con redirecciones. Los certificados del TSJ a veces vienen incompletos:
 // solo para *.tsj.gob.ve (páginas públicas) se acepta el certificado tal cual.
-function bajar(url, saltos = 5) {
+function bajar(url, saltos = 5, o) {
   return new Promise(resolve => {
     let u;
     try { u = new URL(url); } catch (e) { return resolve({ url, error: 'dirección inválida' }); }
+    o = o || RUTA[u.hostname] || {};
+    if (o.http && u.protocol === 'https:') u.protocol = 'http:';
     const mod = u.protocol === 'http:' ? http : https;
-    const req = mod.get(u, {
+    const opts = {
       headers: { 'User-Agent': AGENTE, 'Accept': 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'es-VE,es;q=0.9' },
       rejectUnauthorized: !esTSJ(u.hostname),
-      timeout: 60000
-    }, res => {
+      timeout: o.timeout || 60000
+    };
+    if (o.ip) opts.lookup = (h, op, cb) => {
+      if (typeof op === 'function') { cb = op; op = {}; }
+      return op && op.all ? cb(null, [{ address: o.ip, family: 4 }]) : cb(null, o.ip, 4);
+    };
+    if (o.legado && mod === https) {
+      opts.secureOptions = crypto.constants.SSL_OP_LEGACY_SERVER_CONNECT;
+      opts.ciphers = 'DEFAULT@SECLEVEL=0';
+      opts.minVersion = 'TLSv1';
+    }
+    const req = mod.get(u, opts, res => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && saltos > 0) {
         res.resume();
-        return resolve(bajar(new URL(res.headers.location, u).toString(), saltos - 1));
+        const nueva = new URL(res.headers.location, u);
+        // Si el servidor manda de http a https no se fuerza otra vez http (evita bucles)
+        const sig = nueva.hostname === u.hostname ? Object.assign({}, o, nueva.protocol === 'https:' && u.protocol === 'http:' ? { http: false } : {}) : undefined;
+        return resolve(bajar(nueva.toString(), saltos - 1, sig));
       }
       const partes = [];
       res.on('data', d => partes.push(d));
-      res.on('end', () => resolve({ url, status: res.statusCode, headers: res.headers, buf: Buffer.concat(partes) }));
-      res.on('error', e => resolve({ url, error: e.message }));
+      res.on('end', () => resolve({ url: u.toString(), status: res.statusCode, headers: res.headers, buf: Buffer.concat(partes) }));
+      res.on('error', e => resolve({ url: u.toString(), error: e.code || e.message }));
     });
-    req.on('timeout', () => req.destroy(new Error('tardó demasiado (más de 60 s)')));
-    req.on('error', e => resolve({ url, error: e.code || e.message }));
+    req.on('timeout', () => req.destroy(new Error('tardó demasiado')));
+    req.on('error', e => resolve({ url: u.toString(), error: (e.code ? e.code + ' ' : '') + (e.message || '') }));
   });
+}
+
+// Termux busca direcciones con DNS de Google; el TSJ a veces solo responde a DNS venezolanos.
+function resolver4(host, servidores) {
+  const r = new dns.promises.Resolver({ timeout: 8000, tries: 1 });
+  r.setServers(servidores);
+  return r.resolve4(host);
+}
+async function buscarIPs(host, log) {
+  const ips = new Set();
+  const intentar = async (nombre, fn) => {
+    try { const a = await fn(); log('DNS ' + host + ' vía ' + nombre + ': ' + a.join(', ')); a.forEach(x => ips.add(x)); }
+    catch (e) { log('DNS ' + host + ' vía ' + nombre + ': ERROR ' + (e.code || e.message)); }
+  };
+  await intentar('sistema', async () => (await dns.promises.lookup(host, { all: true, family: 4 })).map(x => x.address));
+  await intentar('CANTV', () => resolver4(host, ['200.44.32.12', '200.11.248.12']));
+  let ns = [];
+  for (const srv of [['8.8.8.8'], ['1.1.1.1'], ['200.44.32.12']]) {
+    try { const r = new dns.promises.Resolver({ timeout: 8000, tries: 1 }); r.setServers(srv); ns = await r.resolveNs('tsj.gob.ve'); if (ns.length) break; } catch (e) { }
+  }
+  log('NS de tsj.gob.ve: ' + (ns.join(', ') || 'ninguno'));
+  const nsIps = [];
+  for (const n of ns) {
+    try { (await resolver4(n, ['8.8.8.8', '1.1.1.1'])).forEach(x => nsIps.push(x)); }
+    catch (e) { try { (await dns.promises.lookup(n, { all: true, family: 4 })).forEach(x => nsIps.push(x.address)); } catch (e2) { } }
+  }
+  if (nsIps.length) await intentar('autoritativo ' + nsIps.join('/'), () => resolver4(host, nsIps));
+  await intentar('Google', () => resolver4(host, ['8.8.8.8']));
+  await intentar('Cloudflare', () => resolver4(host, ['1.1.1.1']));
+  return [...ips].slice(0, 4);
+}
+// Prueba varias formas de conectarse hasta que una funcione y la recuerda para ese servidor.
+async function descubrir(url, log) {
+  const host = new URL(url).hostname;
+  console.log('   🔍 Buscando cómo llegar a ' + host + '…');
+  const ips = await buscarIPs(host, log);
+  const variantes = [{}];
+  ips.forEach(ip => variantes.push({ ip }, { ip, legado: true }));
+  variantes.push({ legado: true }, { http: true });
+  ips.forEach(ip => variantes.push({ ip, http: true }));
+  let ultimo = null;
+  for (const v of variantes) {
+    const r = await bajar(url, 5, Object.assign({ timeout: 25000 }, v));
+    log('PRUEBA ' + url + ' ' + JSON.stringify(v) + ' -> ' + (r.error ? 'ERROR ' + r.error : 'HTTP ' + r.status + ' ' + (r.buf ? r.buf.length : 0) + ' bytes'));
+    ultimo = r;
+    if (!r.error && r.status < 500) { RUTA[host] = v; console.log('   ✔ Conectado a ' + host + ' (' + (v.ip ? 'IP ' + v.ip : 'normal') + (v.legado ? ', modo antiguo' : '') + (v.http ? ', sin cifrado' : '') + ')'); return r; }
+  }
+  console.log('   ✖ No se pudo conectar a ' + host);
+  return ultimo || { url, error: 'sin conexión' };
 }
 function texto(r) {
   if (!r.buf) return '';
@@ -115,13 +183,15 @@ async function diag() {
   };
 
   const PRINCIPAL = 'https://www.tsj.gob.ve/es/web/tsj/decisiones';
+  const MUESTRA = 'https://historico.tsj.gob.ve/decisiones/scp/diciembre/359082-746-141226-2026-E26-855.HTML';
+  const log = l => resumen.push(l);
   console.log('Descargando del TSJ (use datos móviles venezolanos)…');
-  const rp = await bajar(PRINCIPAL);
+  const rp = await descubrir(PRINCIPAL, log);
   const htmlP = await subir('decisiones.html', rp);
-  if (rp.error || rp.status >= 400) console.log('   💡 Si el TSJ no responde: apague el WiFi y use datos móviles venezolanos (Movistar, Digitel o Movilnet).');
+  await subir('muestra-scp-746.html', await descubrir(MUESTRA, log));
+  if (!RUTA['www.tsj.gob.ve'] && !RUTA['historico.tsj.gob.ve']) console.log('   💡 Si el TSJ no responde: apague el WiFi y use datos móviles venezolanos (Movistar, Digitel o Movilnet).');
   await subir('historico.html', await bajar('https://historico.tsj.gob.ve/'));
   await subir('scp-diciembre.html', await bajar('https://historico.tsj.gob.ve/decisiones/scp/diciembre/'));
-  await subir('muestra-scp-746.html', await bajar('https://historico.tsj.gob.ve/decisiones/scp/diciembre/359082-746-141226-2026-E26-855.HTML'));
 
   if (htmlP) {
     const todos = enlaces(htmlP, rp.url);
@@ -136,7 +206,9 @@ async function diag() {
       await subir('extra-' + String(i).padStart(2, '0') + '.txt', await bajar(u), 'URL: ' + u + '\n\n');
     }
   }
-  await enviar(clave, { tipo: 'diag', nombre: 'resumen.txt', url: '', contenido: new Date().toISOString() + '\n' + resumen.join('\n') });
+  resumen.push('\nNode ' + process.version + ' · ' + os.platform() + ' ' + os.arch());
+  const fin = await enviar(clave, { tipo: 'diag', nombre: 'resumen.txt', url: '', contenido: new Date().toISOString() + '\n' + resumen.join('\n') });
+  if (fin.status !== 200) { console.log('\n❌ No se pudo enviar el resumen a Firebase: ' + (fin.error || fin.status)); process.exit(1); }
   console.log('\n✅ Diagnóstico enviado. Avísele a Claude que ya terminó.');
 }
 
