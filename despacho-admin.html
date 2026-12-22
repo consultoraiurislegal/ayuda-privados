@@ -98,7 +98,7 @@ async function cargar() {
   catch (e) { $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
   const t = datos.config.tasa;
   $('resumen').textContent = 'Tasa BCV: ' + (t ? 'Bs ' + fmtBs(t.valor) + ' (' + fechaD(t.fecha) + (t.fecha === datos.hoy ? ', hoy' : ' — actualícela') + ')' : 'sin cargar') + (datos.config.tasaCop ? ' · TRM: ' + fmtBs(datos.config.tasaCop.valor) : '') + ' · Fundadores: ' + datos.fundadores + ' de ' + datos.maxFundadores;
-  if (vista === 'datos') return pintarDatos();
+  if (vista === 'datos') { pintarDatos(); return estadoTSJ(); }
   const l = datos.pagos;
   if (!l.length) { $('contenido').innerHTML = '<div class="vacio">' + (vista === 'pendiente' ? 'No hay pagos por confirmar. 🎉' : 'Nada por aquí todavía.') + '</div>'; return; }
   $('contenido').innerHTML = (vista === 'pendiente' && (!t || t.fecha !== datos.hoy) ? '<div class="tarj"><b>⚠️ La tasa BCV no es de hoy.</b> <span class="peq">Actualícela en ⚙️ Datos de cobro para que los montos en bolívares salgan bien.</span></div>' : '') + l.map(tarjeta).join('');
@@ -184,6 +184,9 @@ function pintarDatos() {
   const c = datos.config || {}, pm = c.pagoMovil || {}, tr = c.transferencia || {}, z = c.zelle || {}, bi = c.binance || {}, bb = c.breb || {};
   const opts = sel => BANCOS.map(b => '<option' + (b === sel ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
   $('contenido').innerHTML =
+    '<div class="tarj"><h2>📚 Recolector TSJ (jurisprudencia)</h2><p class="peq">El TSJ solo abre con conexión venezolana. Su teléfono (Termux, con datos móviles) descarga las sentencias y las envía con esta clave. Si genera una nueva, la anterior deja de funcionar.</p>' +
+    '<div id="tsj-estado" class="peq">Consultando…</div>' +
+    '<div class="btns"><button class="btn btn-n" onclick="claveTSJ(this)">🔑 Generar clave del recolector</button></div><div id="m-tsj"></div></div>' +
     '<div class="tarj"><h2>💱 Tasa BCV del día</h2><p class="peq">Con ella se calcula el monto en bolívares que ven los abogados. Actualícela cada día hábil.</p>' +
     '<label for="d-tasa">Bs por dólar</label><input id="d-tasa" inputmode="decimal" placeholder="Ej.: 254,35" value="' + (c.tasa ? String(c.tasa.valor).replace('.', ',') : '') + '">' +
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasa\',this)">Guardar tasa de hoy</button></div><div id="m-tasa"></div>' +
@@ -204,6 +207,26 @@ function pintarDatos() {
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'breb\',this)">Guardar Bre-B</button></div><div id="m-breb"></div>' +
     '<label for="d-cop">Pesos colombianos por dólar' + (c.tasaCop ? ' (actual: ' + fmtBs(c.tasaCop.valor) + ', ' + fechaD(c.tasaCop.fecha) + ')' : '') + '</label><input id="d-cop" inputmode="decimal" placeholder="Ej.: 3445,69" value="' + (c.tasaCop ? String(c.tasaCop.valor).replace('.', ',') : '') + '">' +
     '<div class="btns"><button class="btn btn-n" onclick="guardar(\'tasaCop\',this)">Guardar tasa en pesos</button></div><div id="m-tasaCop"></div></div>';
+}
+function estadoTSJ() {
+  llamar('jurisEstadoRecolector', {}).then(r => {
+    const el = $('tsj-estado'); if (!el) return;
+    el.innerHTML = (r.tieneClave ? '🔑 Clave creada el ' + esc(new Date(r.creada).toLocaleString('es-VE')) + '.' : '⚠️ Todavía no hay clave.') +
+      (r.ultimo ? ' Último envío: ' + esc(new Date(r.ultimo.t).toLocaleString('es-VE')) + ' (' + esc(r.ultimo.nombre) + ').' : ' El recolector aún no ha enviado nada.');
+  }).catch(() => { const el = $('tsj-estado'); if (el) el.textContent = 'La función de jurisprudencia aún no está publicada.'; });
+}
+async function claveTSJ(b) {
+  if (!confirm('¿Generar una clave nueva para el recolector? La anterior dejará de funcionar.')) return;
+  b.disabled = true;
+  try {
+    const r = await llamar('jurisClaveRecolector', {});
+    window._claveTSJ = r.clave;
+    $('m-tsj').innerHTML = '<div class="ok-msg">Clave nueva: <b style="user-select:all;word-break:break-all">' + esc(r.clave) + '</b></div>' +
+      '<div class="btns"><button class="btn btn-l" onclick="navigator.clipboard.writeText(window._claveTSJ).then(()=>{this.textContent=\'✅ Copiada\'})">📋 Copiar clave</button></div>' +
+      '<p class="peq">Péguela en Termux cuando el recolector la pida. No la comparta: con ella se pueden enviar sentencias a su app.</p>';
+    estadoTSJ();
+  } catch (e) { $('m-tsj').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false;
 }
 async function buscarTasas(b) {
   b.disabled = true; b.textContent = '⏳ Buscando…';
