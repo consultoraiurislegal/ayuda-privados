@@ -5,6 +5,7 @@
 // (Jurisprudencia Iuris). No lee nada más del teléfono.
 //
 // Uso:   node tsj.js diag     -> diagnóstico (para estudiar cómo publica el TSJ)
+//        node tsj.js diag2    -> diagnóstico del servicio del calendario
 //        node tsj.js clave    -> cambiar la clave guardada
 'use strict';
 const https = require('https'), http = require('http'), dns = require('dns'), crypto = require('crypto'), fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline');
@@ -30,7 +31,7 @@ async function obtenerClave(forzar) {
 
 // Cómo llegar a cada servidor del TSJ (se descubre en el diagnóstico):
 // { ip: dirección fija, legado: TLS antiguo, http: sin cifrado }
-const RUTA = {};
+const RUTA = process.env.TSJ_RUTA_PRUEBA ? JSON.parse(process.env.TSJ_RUTA_PRUEBA) : {};
 
 // Descarga con redirecciones. Los certificados del TSJ a veces vienen incompletos:
 // solo para *.tsj.gob.ve (páginas públicas) se acepta el certificado tal cual.
@@ -38,14 +39,17 @@ function bajar(url, saltos = 5, o) {
   return new Promise(resolve => {
     let u;
     try { u = new URL(url); } catch (e) { return resolve({ url, error: 'dirección inválida' }); }
-    o = o || RUTA[u.hostname] || {};
+    o = Object.assign({}, RUTA[u.hostname] || {}, o || {});
     if (o.http && u.protocol === 'https:') u.protocol = 'http:';
     const mod = u.protocol === 'http:' ? http : https;
     const opts = {
-      headers: { 'User-Agent': AGENTE, 'Accept': 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'es-VE,es;q=0.9' },
+      method: o.metodo || 'GET',
+      headers: Object.assign({ 'User-Agent': AGENTE, 'Accept': 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'es-VE,es;q=0.9' },
+        GALLETAS[u.hostname] ? { Cookie: GALLETAS[u.hostname] } : {}, o.cabeceras || {}),
       rejectUnauthorized: !esTSJ(u.hostname),
       timeout: o.timeout || 60000
     };
+    if (o.cuerpo) opts.headers['Content-Length'] = Buffer.byteLength(o.cuerpo);
     if (o.ip) opts.lookup = (h, op, cb) => {
       if (typeof op === 'function') { cb = op; op = {}; }
       return op && op.all ? cb(null, [{ address: o.ip, family: 4 }]) : cb(null, o.ip, 4);
@@ -55,13 +59,14 @@ function bajar(url, saltos = 5, o) {
       opts.ciphers = 'DEFAULT@SECLEVEL=0';
       opts.minVersion = 'TLSv1';
     }
-    const req = mod.get(u, opts, res => {
+    const req = mod.request(u, opts, res => {
+      guardarGalletas(u.hostname, res.headers['set-cookie']);
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && saltos > 0) {
         res.resume();
         const nueva = new URL(res.headers.location, u);
         // Si el servidor manda de http a https no se fuerza otra vez http (evita bucles)
         const sig = nueva.hostname === u.hostname ? Object.assign({}, o, nueva.protocol === 'https:' && u.protocol === 'http:' ? { http: false } : {}) : undefined;
-        return resolve(bajar(nueva.toString(), saltos - 1, sig));
+        return resolve(bajar(nueva.toString(), saltos - 1, sig && Object.assign({}, sig, { metodo: 'GET', cuerpo: null })));
       }
       const partes = [];
       res.on('data', d => partes.push(d));
@@ -70,7 +75,16 @@ function bajar(url, saltos = 5, o) {
     });
     req.on('timeout', () => req.destroy(new Error('tardó demasiado')));
     req.on('error', e => resolve({ url: u.toString(), error: (e.code ? e.code + ' ' : '') + (e.message || '') }));
+    req.end(o.cuerpo || undefined);
   });
+}
+const GALLETAS = {};
+function guardarGalletas(host, sc) {
+  if (!sc) return;
+  const m = {};
+  String(GALLETAS[host] || '').split('; ').filter(Boolean).forEach(c => { const i = c.indexOf('='); m[c.slice(0, i)] = c.slice(i + 1); });
+  [].concat(sc).forEach(c => { const par = c.split(';')[0]; const i = par.indexOf('='); if (i > 0) m[par.slice(0, i).trim()] = par.slice(i + 1).trim(); });
+  GALLETAS[host] = Object.entries(m).map(([k, v]) => k + '=' + v).join('; ');
 }
 
 // Termux busca direcciones con DNS de Google; el TSJ a veces solo responde a DNS venezolanos.
@@ -105,6 +119,7 @@ async function buscarIPs(host, log) {
 // Prueba varias formas de conectarse hasta que una funcione y la recuerda para ese servidor.
 async function descubrir(url, log) {
   const host = new URL(url).hostname;
+  if (RUTA[host]) return bajar(url);
   console.log('   🔍 Buscando cómo llegar a ' + host + '…');
   const ips = await buscarIPs(host, log);
   const variantes = [{}];
@@ -212,9 +227,98 @@ async function diag() {
   console.log('\n✅ Diagnóstico enviado. Avísele a Claude que ya terminó.');
 }
 
+// ---------- Diagnóstico 2: el servicio WSDecision del calendario ----------
+const RECURSO = pid => 'https://www.tsj.gob.ve/es/decisiones?p_p_id=' + pid + '_WAR_NoticiasTsjPorlet612&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&p_p_col_id=_118_INSTANCE_C808K7b2myu1__column-2&p_p_col_count=2';
+const EP = '/services/WSDecision.HTTPEndpoint';
+// Distintas formas de pedirle datos al servicio; se queda con la primera que responda JSON.
+function formas(metodo, params) {
+  const enc = encodeURIComponent, q = o => Object.entries(o).map(([k, v]) => enc(k) + '=' + enc(typeof v === 'string' ? v : JSON.stringify(v))).join('&');
+  const form = { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, text/javascript, */*' };
+  const json = { 'Content-Type': 'application/json; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, text/javascript, */*' };
+  const pid = 'senderSentencias';
+  return [
+    ['A form server+params JSON', RECURSO(pid), { metodo: 'POST', cabeceras: form, cuerpo: q({ server: { endpoint: EP, method: metodo }, params }) }],
+    ['B form plano', RECURSO(pid), { metodo: 'POST', cabeceras: form, cuerpo: q(Object.assign({ endpoint: EP, method: metodo }, params)) }],
+    ['C json', RECURSO(pid), { metodo: 'POST', cabeceras: json, cuerpo: JSON.stringify({ server: { endpoint: EP, method: metodo }, params }) }],
+    ['D form data=JSON', RECURSO(pid), { metodo: 'POST', cabeceras: form, cuerpo: q({ data: { server: { endpoint: EP, method: metodo }, params } }) }],
+    ['E GET plano', RECURSO(pid) + '&' + q(Object.assign({ endpoint: EP, method: metodo }, params)), { cabeceras: form }],
+    ['F directo GET', 'https://www.tsj.gob.ve' + EP + metodo + (Object.keys(params).length ? '?' + q(params) : ''), { cabeceras: json }],
+    ['G directo POST json', 'https://www.tsj.gob.ve' + EP + metodo, { metodo: 'POST', cabeceras: json, cuerpo: JSON.stringify(params) }],
+    ['H directo POST form', 'https://www.tsj.gob.ve' + EP + metodo, { metodo: 'POST', cabeceras: form, cuerpo: q(params) }]
+  ];
+}
+function comoJSON(t) { try { const j = JSON.parse(t.trim()); return j && typeof j === 'object' ? j : null; } catch (e) { return null; } }
+async function diag2() {
+  const clave = await obtenerClave();
+  const p = await enviar(clave, { tipo: 'ping' });
+  if (p.status !== 200) { console.log('❌ Firebase no aceptó la conexión: ' + (p.error || p.status)); process.exit(1); }
+  const res = [];
+  const log = l => { res.push(l); };
+  const subirT = async (nombre, url, t) => { const e = await enviar(clave, { tipo: 'diag', nombre, url, contenido: t }); if (e.status !== 200) console.log('   (no se pudo enviar ' + nombre + ': ' + (e.error || e.status) + ')'); };
+  console.log('Descargando del TSJ (use datos móviles venezolanos)…');
+  const pag = await descubrir('https://www.tsj.gob.ve/es/web/tsj/decisiones', log);
+  if (pag.error || pag.status >= 400) { console.log('❌ El TSJ no respondió. ¿Tiene el WiFi apagado?'); }
+  const html = texto(pag);
+  // Archivos de JavaScript propios del portal (ahí está getDataFromServer)
+  const js = enlaces(html, pag.url).filter(u => /NoticiasTsj|TemaPortalTSJ-1\.0\.0\/js\/(main|scripts)|barebone/i.test(u) && /\.js|\.jsp/i.test(u)).slice(0, 6);
+  let i = 0;
+  for (const u of js) {
+    i++; const r = await bajar(u); log('JS ' + u + ' -> ' + (r.error || r.status));
+    console.log('📄 js-' + i + ' → ' + (r.error || 'HTTP ' + r.status));
+    if (r.buf) await subirT('js-' + i + '.txt', u, 'URL: ' + u + '\n\n' + texto(r));
+  }
+  const rh = await bajar('https://historico.tsj.gob.ve/decisiones/');
+  log('historico/decisiones -> ' + (rh.error || rh.status));
+  if (rh.buf) await subirT('historico-decisiones.html', rh.url, texto(rh));
+
+  // Probar el servicio
+  console.log('🔌 Probando el servicio de decisiones del TSJ…');
+  let forma = null, salas = null;
+  for (const [nombre, url, o] of formas('/listSala', {})) {
+    const r = await bajar(url, 2, Object.assign({ timeout: 30000 }, o));
+    const t = texto(r), j = comoJSON(t);
+    log('FORMA ' + nombre + ' -> ' + (r.error || r.status) + ' ' + (t || '').slice(0, 300).replace(/\s+/g, ' '));
+    if (j && j.coleccion) { forma = nombre; salas = j; console.log('   ✔ Respondió con la forma ' + nombre); break; }
+  }
+  if (!forma) console.log('   ✖ Ninguna forma respondió (lo estudiaré con el JavaScript descargado).');
+  if (salas) {
+    await subirT('ws-listSala.json', '', JSON.stringify(salas, null, 1));
+    const lista = [].concat(salas.coleccion.SALA || []);
+    const buscar = re => lista.find(x => re.test(String(x.SSALADESCRIPCIONCORTO || '') + ' ' + String(x.SSALADESCRIPCION || '')));
+    const usar = async (metodo, params) => {
+      const f = formas(metodo, params).find(x => x[0] === forma);
+      const r = await bajar(f[1], 2, Object.assign({ timeout: 30000 }, f[2]));
+      const j = comoJSON(texto(r)); log(metodo + ' ' + JSON.stringify(params) + ' -> ' + (r.error || r.status) + (j ? ' JSON' : ' ' + texto(r).slice(0, 200)));
+      return j;
+    };
+    for (const [corto, re] of [['scp', /casaci[oó]n penal/i], ['scon', /constitucional/i]]) {
+      const sala = buscar(re);
+      if (!sala) { log('No encontré la sala ' + corto); continue; }
+      const anos = await usar('/listAnoBySala', { SSALAID: sala.SSALAID });
+      if (anos) await subirT('ws-' + corto + '-anos.json', '', JSON.stringify(anos, null, 1));
+      const dias = await usar('/listDayByAnoSala', { SALA: sala.SSALAID, ANO: '2026' });
+      if (dias) {
+        await subirT('ws-' + corto + '-dias2026.json', '', JSON.stringify(dias, null, 1));
+        const d = [].concat((dias.coleccion || {}).DIA || []);
+        const ultimo = d[d.length - 1];
+        if (ultimo) {
+          const dec = await usar('/listDecisionByFechaSala', { FECHA: ultimo.FECHA, SALA: sala.SSALAID });
+          if (dec) await subirT('ws-' + corto + '-decisiones.json', '', JSON.stringify(dec, null, 1));
+        }
+      }
+      console.log('   📚 ' + corto + ': listo');
+    }
+  }
+  res.push('\nNode ' + process.version + ' · galletas: ' + Object.keys(GALLETAS).join(','));
+  const fin = await enviar(clave, { tipo: 'diag', nombre: 'resumen2.txt', url: '', contenido: new Date().toISOString() + '\n' + res.join('\n') });
+  if (fin.status !== 200) { console.log('\n❌ No se pudo enviar el resumen: ' + (fin.error || fin.status)); process.exit(1); }
+  console.log('\n✅ Diagnóstico 2 enviado. Avísele a Claude que ya terminó.');
+}
+
 (async () => {
   const modo = (process.argv[2] || 'diag').toLowerCase();
   if (modo === 'clave') { await obtenerClave(true); console.log('✅ Clave guardada.'); return; }
   if (modo === 'diag') return diag();
+  if (modo === 'diag2') return diag2();
   console.log('Modo desconocido. Use: node tsj.js diag');
 })().catch(e => { console.log('❌ Error: ' + (e && e.message || e)); process.exit(1); });
