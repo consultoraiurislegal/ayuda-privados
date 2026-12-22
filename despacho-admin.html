@@ -212,7 +212,8 @@ function estadoTSJ() {
   llamar('jurisEstadoRecolector', {}).then(r => {
     const el = $('tsj-estado'); if (!el) return;
     el.innerHTML = (r.tieneClave ? '🔑 Clave creada el ' + esc(new Date(r.creada).toLocaleString('es-VE')) + '.' : '⚠️ Todavía no hay clave.') +
-      (r.ultimo ? ' Último envío: ' + esc(new Date(r.ultimo.t).toLocaleString('es-VE')) + ' (' + esc(r.ultimo.nombre) + ').' : ' El recolector aún no ha enviado nada.');
+      (r.recoleccion ? ' Última recolección: ' + esc(new Date(r.recoleccion.t).toLocaleString('es-VE')) + '.' : (r.ultimo ? ' Último diagnóstico: ' + esc(new Date(r.ultimo.t).toLocaleString('es-VE')) + '.' : ' El recolector aún no ha enviado nada.')) +
+      (r.conteo && (r.conteo.scp || r.conteo.scon) ? '<br>📚 Sentencias guardadas: Casación Penal ' + (r.conteo.scp || 0) + ' · Constitucional ' + (r.conteo.scon || 0) + '.' : '');
   }).catch(() => { const el = $('tsj-estado'); if (el) el.textContent = 'La función de jurisprudencia aún no está publicada.'; });
 }
 async function claveTSJ(b) {

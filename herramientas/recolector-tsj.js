@@ -4,11 +4,13 @@
 // Este programa descarga páginas PÚBLICAS del TSJ y las envía a Firebase
 // (Jurisprudencia Iuris). No lee nada más del teléfono.
 //
-// Uso:   node tsj.js diag     -> diagnóstico (para estudiar cómo publica el TSJ)
+// Uso:   node tsj.js          -> descarga las sentencias nuevas (máx. 150 por vez)
+//        node tsj.js 400      -> igual, con otro máximo
+//        node tsj.js diag     -> diagnóstico (para estudiar cómo publica el TSJ)
 //        node tsj.js diag2    -> diagnóstico del servicio del calendario
 //        node tsj.js clave    -> cambiar la clave guardada
 'use strict';
-const https = require('https'), http = require('http'), dns = require('dns'), crypto = require('crypto'), fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline');
+const https = require('https'), http = require('http'), zlib = require('zlib'), dns = require('dns'), crypto = require('crypto'), fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline');
 
 const URL_FN = process.env.RECOLECTOR_FN || 'https://us-central1-privadosayuda-f01f1.cloudfunctions.net/jurisRecibir';
 const ARCH_CLAVE = path.join(os.homedir(), '.tsj-clave');
@@ -44,7 +46,7 @@ function bajar(url, saltos = 5, o) {
     const mod = u.protocol === 'http:' ? http : https;
     const opts = {
       method: o.metodo || 'GET',
-      headers: Object.assign({ 'User-Agent': AGENTE, 'Accept': 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'es-VE,es;q=0.9' },
+      headers: Object.assign({ 'User-Agent': AGENTE, 'Accept': 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'es-VE,es;q=0.9', 'Accept-Encoding': 'gzip, deflate' },
         GALLETAS[u.hostname] ? { Cookie: GALLETAS[u.hostname] } : {}, o.cabeceras || {}),
       rejectUnauthorized: !esTSJ(u.hostname),
       timeout: o.timeout || 60000
@@ -70,7 +72,12 @@ function bajar(url, saltos = 5, o) {
       }
       const partes = [];
       res.on('data', d => partes.push(d));
-      res.on('end', () => resolve({ url: u.toString(), status: res.statusCode, headers: res.headers, buf: Buffer.concat(partes) }));
+      res.on('end', () => {
+        let buf = Buffer.concat(partes);
+        const ce = String(res.headers['content-encoding'] || '').toLowerCase();
+        try { if (ce.includes('gzip')) buf = zlib.gunzipSync(buf); else if (ce.includes('deflate')) buf = zlib.inflateSync(buf); } catch (e) { }
+        resolve({ url: u.toString(), status: res.statusCode, headers: res.headers, buf });
+      });
       res.on('error', e => resolve({ url: u.toString(), error: e.code || e.message }));
     });
     req.on('timeout', () => req.destroy(new Error('tardó demasiado')));
@@ -315,10 +322,117 @@ async function diag2() {
   console.log('\n✅ Diagnóstico 2 enviado. Avísele a Claude que ya terminó.');
 }
 
+// ---------- Recolección diaria: Casación Penal y Sala Constitucional desde 2026 ----------
+const P = 'https://www.tsj.gob.ve/es/decisiones?p_p_id=';
+const PORTLET = {
+  '/listSala': P + 'senderSentencias_WAR_NoticiasTsjPorlet612&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&p_p_col_id=_118_INSTANCE_C808K7b2myu1__column-1&p_p_col_count=1',
+  '/listAnoBySala': P + 'receiverSentencia_WAR_NoticiasTsjPorlet612&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&p_p_col_id=_118_INSTANCE_C808K7b2myu1__column-2&p_p_col_count=2',
+  '/listDayByAnoSala': P + 'displaySentencias_WAR_NoticiasTsjPorlet612&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&p_p_col_id=_118_INSTANCE_C808K7b2myu1__column-2&p_p_col_pos=1&p_p_col_count=2',
+  '/listDecisionByFechaSala': P + 'displayListaDecision_WAR_NoticiasTsjPorlet612&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&p_p_col_id=column-1&p_p_col_pos=1&p_p_col_count=2'
+};
+const SALAS_TSJ = [['scp', /casaci[oó]n\s+penal/i, 'Sala de Casación Penal'], ['scon', /constitucional/i, 'Sala Constitucional']];
+const ANO_INICIO = 2026;
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const lista = x => x == null ? [] : [].concat(x);
+
+// Igual que la página del TSJ (jQuery): GET con server[endpoint], server[method] y los parámetros
+async function ws(metodo, params) {
+  const enc = encodeURIComponent;
+  const q = ['server%5Bendpoint%5D=' + enc(EP), 'server%5Bmethod%5D=' + enc(metodo)]
+    .concat(Object.entries(params || {}).map(([k, v]) => enc(k) + '=' + enc(v)), ['_=' + Date.now()]).join('&');
+  for (let intento = 1; intento <= 3; intento++) {
+    const r = await bajar(PORTLET[metodo] + '&' + q, 3, { cabeceras: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, text/javascript, */*; q=0.01', 'Referer': 'https://www.tsj.gob.ve/es/web/tsj/decisiones' }, timeout: 45000 });
+    const j = !r.error && r.status === 200 ? comoJSON(texto(r)) : null;
+    if (j && j.coleccion) return j.coleccion;
+    if (j && Object.keys(j).length === 0) return {};
+    if (intento === 3) throw new Error(metodo + ': ' + (r.error || 'HTTP ' + r.status + ' ' + texto(r).slice(0, 120).replace(/\s+/g, ' ')));
+    await espera(3000 * intento);
+  }
+}
+
+// HTML de Word -> texto plano con párrafos
+const ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', Uuml: 'Ü', ordm: 'º', ordf: 'ª', laquo: '«', raquo: '»', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', ndash: '–', mdash: '—', hellip: '…', deg: '°', sect: '§', iquest: '¿', iexcl: '¡', middot: '·', bull: '•', copy: '©', reg: '®', shy: '' };
+function aTexto(html) {
+  return String(html)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(head|script|style|xml)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|h\d|li|table|blockquote)>/gi, '\n')
+    .replace(/<\/t[dh]>/gi, '\t')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d))
+    .replace(/&([a-z]+);/gi, (m, n) => ENT[n] != null ? ENT[n] : m)
+    .replace(/\u00a0/g, ' ')
+    .split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
+
+async function recolectar(maximo) {
+  const clave = await obtenerClave();
+  const p = await enviar(clave, { tipo: 'ping' });
+  if (p.status !== 200) {
+    console.log('❌ Firebase no aceptó la conexión: ' + (p.error || p.status));
+    if (p.status === 403) { try { fs.unlinkSync(ARCH_CLAVE); } catch (e) { } console.log('   Vuelva a ejecutar y pegue la clave nueva del panel.'); }
+    process.exit(1);
+  }
+  console.log('✅ Firebase OK. Conectando con el TSJ…');
+  const pag = await descubrir('https://www.tsj.gob.ve/es/web/tsj/decisiones', () => { });
+  if (pag.error || pag.status >= 400) { console.log('❌ El TSJ no respondió. Apague el WiFi y use datos móviles venezolanos.'); process.exit(1); }
+
+  const salas = lista((await ws('/listSala', {})).SALA);
+  const anoActual = new Date().getFullYear();
+  let enviadas = 0, nuevas = 0, errores = 0, quedan = 0;
+  for (const [corto, re, nombre] of SALAS_TSJ) {
+    const sala = salas.find(x => re.test(String(x.SSALADESCRIPCIONCORTO || '') + ' ' + String(x.SSALADESCRIPCION || '')));
+    if (!sala) { console.log('⚠️  No encontré la ' + nombre + ' en el TSJ.'); errores++; continue; }
+    console.log('\n📚 ' + nombre);
+    let fechas = [];
+    for (let a = ANO_INICIO; a <= anoActual; a++) {
+      const dias = lista((await ws('/listDayByAnoSala', { SALA: sala.SSALAID, ANO: String(a) })).DIA);
+      fechas = fechas.concat(dias.map(d => String(d.FECHA || '').trim()).filter(Boolean));
+    }
+    // Las más recientes primero
+    const clave2 = f => f.split('/').reverse().join('');
+    fechas = [...new Set(fechas)].sort((x, y) => clave2(y).localeCompare(clave2(x)));
+    const pend = await enviar(clave, { tipo: 'pendientes', sala: corto, fechas });
+    const pendientes = pend.pendientes || [];
+    console.log('   ' + fechas.length + ' días con sentencias en ' + ANO_INICIO + (anoActual > ANO_INICIO ? '-' + anoActual : '') + '; faltan ' + pendientes.length + '.');
+    for (const fecha of pendientes) {
+      if (enviadas >= maximo) { quedan++; continue; }
+      let sents;
+      try { sents = lista((await ws('/listDecisionByFechaSala', { FECHA: fecha, SALA: sala.SSALAID })).SENTENCIA); }
+      catch (e) { console.log('   ⚠️  ' + fecha + ': ' + e.message); errores++; continue; }
+      let okDia = true;
+      for (const s of sents) {
+        const doc = String(s.SSENTNOMBREDOC || '').trim();
+        if (!doc || doc === 'null') continue;
+        const url = 'https://historico.tsj.gob.ve/decisiones/' + String(s.SSALADIR || corto).trim() + '/' + String(s.NOMBREMES || '').trim() + '/' + doc;
+        const r = await bajar(url, 3, { timeout: 90000 });
+        if (r.error || r.status !== 200) { console.log('   ⚠️  Sentencia ' + s.SSENTNUMERO + ': ' + (r.error || 'HTTP ' + r.status)); okDia = false; errores++; continue; }
+        const t = aTexto(texto(r));
+        const e = await enviar(clave, {
+          tipo: 'sentencia', sala: corto, texto: t,
+          meta: { doc, fecha: s.DSENTFECHA || fecha, numero: s.SSENTNUMERO, expediente: s.SSENTEXPEDIENTE, procedimiento: s.SPROCDESCRIPCION, partes: typeof s.SSENTPARTES === 'string' ? s.SSENTPARTES : '', decision: s.SSENTDECISION, ponente: s.SPONENOMBRE, dir: s.SSALADIR, mes: String(s.NOMBREMES || '').trim() }
+        });
+        if (e.status !== 200) { console.log('   ⚠️  No se pudo guardar la sentencia ' + s.SSENTNUMERO + ': ' + (e.error || e.status)); okDia = false; errores++; continue; }
+        enviadas++; if (e.nueva) nuevas++;
+        console.log('   ✔ ' + fecha + ' · Sent. ' + s.SSENTNUMERO + ' · ' + String(s.SPROCDESCRIPCION || '').slice(0, 40));
+        await espera(1200);
+      }
+      if (okDia) await enviar(clave, { tipo: 'diaListo', sala: corto, fecha, total: sents.length });
+    }
+  }
+  console.log('\n✅ Listo: ' + nuevas + ' sentencias nuevas (' + enviadas + ' enviadas).' + (errores ? ' ⚠️ ' + errores + ' con problemas (se reintentan la próxima vez).' : ''));
+  if (quedan) console.log('ℹ️  Quedan ' + quedan + ' días por descargar. Ejecute otra vez: node ~/tsj.js');
+}
+
 (async () => {
-  const modo = (process.argv[2] || 'diag').toLowerCase();
+  const modo = (process.argv[2] || 'recolectar').toLowerCase();
+  if (modo === 'recolectar' || /^\d+$/.test(modo)) return recolectar(/^\d+$/.test(modo) ? +modo : 150);
   if (modo === 'clave') { await obtenerClave(true); console.log('✅ Clave guardada.'); return; }
   if (modo === 'diag') return diag();
   if (modo === 'diag2') return diag2();
-  console.log('Modo desconocido. Use: node tsj.js diag');
+  console.log('Modo desconocido. Use: node tsj.js   (o: diag, diag2, clave)');
 })().catch(e => { console.log('❌ Error: ' + (e && e.message || e)); process.exit(1); });
