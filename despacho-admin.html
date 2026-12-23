@@ -40,6 +40,7 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}input,selec
     <button data-v="rechazado">❌ Rechazados</button>
     <button data-v="datos">⚙️ Datos de cobro y tasa</button>
     <button data-v="ia">🤖 IA y leyes</button>
+    <button data-v="calc">🧮 Calculadora</button>
   </div>
   <div id="contenido"><div class="vacio">Cargando…</div></div>
 </main>
@@ -82,7 +83,8 @@ auth.onAuthStateChanged(async u => {
     return;
   }
   $('bloqueo').remove();
-  cargar();
+  const ir = document.querySelector('#tabs button[data-v="' + (new URLSearchParams(location.search).get('ver') === 'calc' ? 'calc' : 'pendiente') + '"]');
+  ir.click();
 });
 
 $('tabs').onclick = e => {
@@ -96,6 +98,7 @@ async function cargar() {
   $('contenido').innerHTML = '<div class="vacio">Cargando…</div>';
   if (vista === 'registrados') return pintarRegistrados();
   if (vista === 'ia') return pintarIA();
+  if (vista === 'calc') return pintarCalc();
   const v0 = vista;
   try { datos = await llamar('diAdminPagos', { estado: vista === 'datos' ? 'pendiente' : vista }); }
   catch (e) { if (vista === v0) $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
@@ -399,6 +402,39 @@ async function cargarLey(b) {
       r.muestra.map(m => '<div class="peq"><b>Art. ' + m.num + ':</b> ' + esc(m.texto) + '</div>').join('');
     listarLeyes();
   } catch (e) { $('m-ley').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+  b.disabled = false;
+}
+// ===== Calculadora Penal: pagos únicos y accesos de cortesía =====
+async function pintarCalc() {
+  let r; try { r = await llamar('calcAdmin', { accion: 'listar' }); }
+  catch (e) { if (vista === 'calc') $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  if (vista !== 'calc') return;
+  $('contenido').innerHTML =
+    '<div class="tarj"><h2>🧮 Calculadora Penal</h2><dl class="dl"><dt>Personas que la han usado</dt><dd>' + r.usuarios + '</dd><dt>Con acceso de por vida</dt><dd>' + r.pagaron + '</dd><dt>Agotaron los gratis sin pagar</dt><dd>' + r.agotaron + '</dd></dl></div>' +
+    '<div class="tarj"><h2>🕐 Pagos por confirmar</h2>' + (r.pendientes.length ? r.pendientes.map(tarjetaCalc).join('') : '<div class="peq">No hay pagos por confirmar. 🎉</div>') + '</div>' +
+    '<div class="tarj"><h2>🎁 Dar o quitar acceso de por vida</h2><p class="peq">Para cortesías o suscriptores de la calculadora anterior. La persona debe haber abierto la calculadora una vez con ese correo.</p><label for="cc-email">Correo</label><input id="cc-email" type="email">' +
+    '<div class="btns"><button class="btn btn-n" onclick="accesoCalc(\'dar\',this)">Dar acceso</button><button class="btn btn-l" onclick="accesoCalc(\'quitar\',this)">Quitar acceso</button></div><div id="m-cc"></div></div>' +
+    (r.resueltos.length ? '<div class="tarj"><h2>Últimos resueltos</h2>' + r.resueltos.map(p => '<div class="peq" style="padding:6px 0;border-top:1px solid var(--linea)">' + (p.estado === 'confirmado' ? '✅ ' : '❌ ') + esc(p.nombre || p.email) + ' · ' + esc(MET[p.metodo] || p.metodo) + ' · Ref ' + esc(p.referencia) + ' · ' + fechaH(p.resuelto) + '</div>').join('') + '</div>' : '');
+}
+function tarjetaCalc(p) {
+  const enDol = p.metodo === 'binance' || p.metodo === 'zelle', enCop = p.metodo === 'breb';
+  const pagado = enCop ? 'COP ' + fmtCop(p.cop) : enDol ? '$' + p.usdt : 'Bs ' + fmtBs(p.bs);
+  const esperado = enCop ? (p.tasaCop ? 'COP ' + fmtCop(p.usd * p.tasaCop) : '') : enDol ? '$' + p.usd : (p.tasa ? 'Bs ' + fmtBs(p.usd * p.tasa) : '');
+  const filas = [['Abogado', (p.nombre ? p.nombre + ' · ' : '') + p.email], ['Pagó', pagado + (esperado ? ' (esperado ' + esperado + ')' : '')], ['Método', (MET[p.metodo] || p.metodo) + (enDol || enCop ? '' : ' · ' + p.bancoOrigen)], ['Teléfono', p.telefonoOrigen], ['Remitente', p.remitente], ['Referencia', p.referencia], ['Fecha', fechaD(p.fechaPago)], ['Reportado', fechaH(p.creado)]].filter(x => x[1]);
+  return '<div style="border-top:1px solid var(--linea);padding-top:10px;margin-top:10px">' + (p.adelantado ? '<span class="est prov">Acceso ya activo</span>' : '<span class="est dif">Sin acceso hasta confirmar</span>') +
+    '<dl class="dl">' + filas.map(f => '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' +
+    '<div class="btns"><button class="btn btn-ok" onclick="resolverCalc(\'' + p.id + '\',\'confirmar\',this)">✅ Confirmar</button><button class="btn btn-no" onclick="resolverCalc(\'' + p.id + '\',\'rechazar\',this)">❌ Rechazar</button></div></div>';
+}
+async function resolverCalc(id, accion, b) {
+  let motivo = '';
+  if (accion === 'rechazar') { motivo = prompt('Motivo del rechazo (lo verá el abogado):', 'No encontramos el pago con esa referencia.'); if (motivo === null) return; }
+  b.disabled = true;
+  try { await llamar('calcAdmin', { accion, id, motivo }); pintarCalc(); } catch (e) { alert(msg(e)); b.disabled = false; }
+}
+async function accesoCalc(accion, b) {
+  b.disabled = true;
+  try { const r = await llamar('calcAdmin', { accion, email: $('cc-email').value }); $('m-cc').innerHTML = '<div class="ok-msg">✅ ' + esc(r.nombre) + (accion === 'dar' ? ' ya tiene acceso de por vida.' : ' ya no tiene acceso de por vida.') + '</div>'; }
+  catch (e) { $('m-cc').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false;
 }
 async function buscarTasas(b) {

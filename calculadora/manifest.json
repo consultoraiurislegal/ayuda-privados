@@ -1,0 +1,17 @@
+{
+  "id": "/calculadora/",
+  "name": "Calculadora Penal Iuris",
+  "short_name": "Calculadora Penal",
+  "description": "Cómputo de pena con redenciones, dosimetría y prescripciones para abogados penalistas de Venezuela",
+  "start_url": "/calculadora/",
+  "scope": "/calculadora/",
+  "display": "standalone",
+  "background_color": "#0f1b3d",
+  "theme_color": "#0f1b3d",
+  "lang": "es",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

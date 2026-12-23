@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora Penal Iuris · Cómputo, dosimetría y prescripción</title>
+<meta name="description" content="Cómputo de pena con redenciones, dosimetría y prescripciones para abogados penalistas de Venezuela. 3 cálculos gratis.">
+<meta name="theme-color" content="#0f1b3d">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-title" content="Calculadora Penal">
+<link rel="manifest" href="manifest.json">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<style>
+:root{--n:#0f1b3d;--n2:#1a2a5c;--o:#8f6a24;--o2:#d9b877;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--ok:#1f7a4d;--err:#b3261e;--linea:#e0dacb;--caja:#f9f7f2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--n);line-height:1.2;margin:0 0 .5em}
+h2{font-size:22px}h3{font-size:17px}
+.cont{max-width:720px;margin:0 auto;padding:16px 14px 90px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;min-height:46px;padding:10px 16px;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:wait}.btn-o{background:var(--o);color:#fff}.btn-n{background:var(--n);color:#fff}.btn-l{background:#fff;color:var(--n);border:1px solid #cfc8b8}
+.ancho{width:100%}.peq{font-size:14px;color:var(--m)}
+:focus-visible{outline:3px solid var(--o2);outline-offset:2px}
+.err{background:#fdecea;color:var(--err);border-radius:10px;padding:12px 14px;margin:12px 0}
+.aviso{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+.bien{background:#e3f3e8;color:#175c3a;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.hero{background:linear-gradient(160deg,var(--n),var(--n2));color:#fff;padding:36px 18px 40px;text-align:center}
+.hero img{width:84px;height:84px;border-radius:20px}.hero h1{color:#fff;font-size:30px;margin:14px 0 8px}.hero p{max-width:480px;margin:0 auto 20px;color:#dfe3ef}
+.hero .btn-l{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+#g-btn{display:flex;justify-content:center;min-height:46px}
+.lista{margin:0;padding:0;list-style:none}.lista li{padding:14px 0;border-bottom:1px solid var(--linea)}.lista li:last-child{border:0}.lista b{color:var(--n);display:block}
+header{background:var(--n);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header b{flex:1;font-family:Georgia,serif;font-size:18px}header button{color:var(--o2);background:none;border:0;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;min-height:44px;padding:0 6px}
+#saldo{background:#fff;border-bottom:1px solid var(--linea);padding:8px 14px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+#saldo button{min-height:36px;padding:6px 12px;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:5}
+nav button{border:0;border-bottom:3px solid transparent;background:none;min-height:50px;font-weight:600;font-size:15px;font-family:inherit;color:var(--m);cursor:pointer;padding:0 2px}
+nav button[aria-selected=true]{color:var(--n);border-color:var(--o)}
+.bloque{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px;margin:0 0 14px}
+label,.et{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+h2+label{margin-top:0}
+input,select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #b9b19e;border-radius:10px;font-size:16px;background:#fff;color:var(--t);font-family:inherit}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3 label,.g2 label{margin-top:6px;font-weight:500}
+.g2>*,.g3>*{min-width:0}
+.si{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:14px 0 0;cursor:pointer;min-height:44px}
+.si input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--n)}
+.sub{background:var(--caja);border-radius:12px;padding:12px;margin:10px 0}
+.sub .cab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;color:var(--n)}
+.quitar{background:none;border:0;color:var(--err);font-weight:600;font-size:14px;font-family:inherit;min-height:44px;padding:0 4px;cursor:pointer}
+.fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.fila .btn{flex:1;min-width:140px}
+.res{border:2px solid var(--n);scroll-margin-top:60px}
+.dato{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--linea)}.dato span{color:var(--m)}.dato span{flex:1}.dato b{max-width:55%;text-align:right;word-break:break-word}
+.dato.tot b{color:var(--n);font-size:18px}
+.grande{font-family:Georgia,serif;font-size:26px;line-height:1.25;color:var(--n);font-weight:700}
+.ben{padding:12px 0;border-bottom:1px solid var(--linea)}.ben:last-child{border:0}.ben h4{margin:0 0 6px;font-size:16px;color:var(--n)}
+.ben .g2 div{font-size:14px;color:var(--m)}.ben strong{display:block;font-size:18px;color:var(--t);font-variant-numeric:tabular-nums}.ben .ya{color:var(--ok)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--caja);border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin:8px 0 0}
+summary{cursor:pointer;font-weight:600;color:var(--n);min-height:44px;display:flex;align-items:center}
+.opc{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--linea);padding:12px;font-size:15px;font-family:inherit;color:var(--t);cursor:pointer}
+.opc small{display:block;color:var(--m);font-size:13px}.ops{border:1px solid #b9b19e;border-radius:10px;overflow:auto;max-height:290px;margin-top:6px}
+.enl{background:none;border:0;color:var(--n2);text-decoration:underline;font-weight:600;font-size:14px;font-family:inherit;padding:0;min-height:44px;cursor:pointer}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#e9e4d8;border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{border:0;border-radius:9px;background:none;min-height:44px;font-weight:600;font-size:14px;font-family:inherit;color:var(--t);cursor:pointer}.seg button[aria-pressed=true]{background:#fff;color:var(--n)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid #cfc8b8;background:#fff;border-radius:999px;padding:0 14px;min-height:44px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;color:var(--n)}.chip[aria-pressed=true]{background:var(--n);color:#fff}
+dialog{border:0;border-radius:16px;padding:20px;max-width:440px;width:calc(100% - 28px);max-height:88vh;overflow:auto;color:var(--t)}dialog::backdrop{background:rgba(10,16,36,.6)}
+dialog ol{padding-left:20px}dialog li{margin:8px 0}
+.pie{font-size:13px;color:var(--m);text-align:center;margin-top:24px}.pie a{color:var(--n2)}
+#membrete{display:none}
+@media print{header,nav,#saldo,.no-imp,.pie,dialog{display:none!important}body{background:#fff}.cont{padding:0;max-width:none}.bloque:not(.res){display:none}.res{border:0;padding:0}#membrete{display:block;border-bottom:2px solid #000;margin-bottom:12px;padding-bottom:8px}.ben,.dato{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div id="s-carga" class="cont" style="text-align:center;padding-top:80px;color:var(--m)">Cargando…</div>
+
+<div id="s-entrada" hidden>
+  <div class="hero">
+    <img src="icono-192.png" alt="">
+    <h1>Calculadora Penal</h1>
+    <p>Cómputo de pena con redenciones, dosimetría y prescripciones. Resultado con fechas y fundamento, listo para copiar o imprimir.</p>
+    <div id="g-btn"></div>
+    <button class="btn" style="background:#fff;color:#1f1f1f" id="btn-google" hidden>Continuar con Google</button>
+    <p class="peq" style="color:#dfe3ef;margin:12px auto 0">3 cálculos gratis. Después, un pago único de $5 y es suya de por vida.</p>
+    <button class="btn btn-l instalar" style="margin-top:18px">📲 Instalar la app</button>
+    <div id="err-entrada" class="err" role="alert" hidden></div>
+  </div>
+  <div class="cont"><ul class="lista">
+    <li><b>Cómputo de pena</b>Tiempo físico, varios períodos de detención, redenciones por trabajo o estudio y fechas de cada beneficio.</li>
+    <li><b>Dosimetría</b>Agravantes y atenuantes, tentativa y frustración, participación, concurso y admisión de los hechos.</li>
+    <li><b>Prescripciones</b>De la acción penal, ordinaria y judicial, y de la pena.</li>
+  </ul>
+  <p class="pie">Un servicio de <a href="/">Consultora Iuris</a>. No guardamos expedientes ni los datos de sus cálculos.</p></div>
+</div>
+
+<div id="s-app" hidden>
+  <header><b>Calculadora Penal</b><button class="instalar">📲 Instalar</button><button id="btn-salir">Salir</button></header>
+  <div id="saldo"></div>
+  <nav role="tablist"><button role="tab" data-v="computo">Cómputo</button><button role="tab" data-v="dosimetria">Dosimetría</button><button role="tab" data-v="presc">Prescripción</button></nav>
+  <main class="cont">
+
+    <section id="v-computo">
+      <div class="bloque">
+        <h2>Condena y detención</h2>
+        <label for="c-nom">Nombre o expediente (opcional)</label><input id="c-nom" maxlength="120" autocomplete="off">
+        <div class="peq">Solo para identificar la hoja que imprima. No sale de su equipo.</div>
+        <div class="et">Pena impuesta</div><div class="g3" data-lapso="c-pena"></div>
+        <label class="si"><input type="checkbox" id="c-acum"> Estuvo detenido en varios períodos</label>
+        <div id="c-periodos" hidden><div id="l-periodos"></div><button class="btn btn-l ancho" id="mas-periodo">+ Agregar período anterior</button></div>
+        <label for="c-det" id="et-det">Fecha de detención</label><input type="date" id="c-det">
+        <label for="c-corte">Calcular a la fecha</label><input type="date" id="c-corte">
+      </div>
+      <div class="bloque">
+        <h2>Redenciones</h2>
+        <p class="peq" style="margin:0">Agregue cada período de trabajo o estudio y la app calcula lo redimido, o escriba el tiempo si el tribunal ya lo reconoció.</p>
+        <div id="l-red"></div>
+        <div class="fila"><button class="btn btn-l" id="mas-labor">+ Calcular por trabajo o estudio</button><button class="btn btn-l" id="mas-manual">+ Ya reconocida</button></div>
+      </div>
+      <div class="err" role="alert" hidden></div>
+      <button class="btn btn-o ancho calcular" data-t="computo">Calcular cómputo</button>
+      <div class="salida" style="margin-top:14px"></div>
+    </section>
+
+    <section id="v-dosimetria" hidden>
+      <div id="l-delitos"></div>
+      <button class="btn btn-l ancho" id="mas-delito" style="margin-bottom:14px">+ Agregar otro delito</button>
+      <div class="bloque" id="b-concurso" hidden>
+        <h2>Concurso</h2>
+        <label for="d-conc">Regla a aplicar</label>
+        <select id="d-conc"><option value="Real">Concurso real: la más grave + mitad de las otras</option><option value="Ideal">Concurso ideal o delito continuado: la más grave + fracción</option><option value="SinConcurso">Suma aritmética de todas</option></select>
+        <div id="d-ideal" hidden><label for="d-frac">Fracción de aumento (vacío = sin aumento)</label><input id="d-frac" placeholder="1/6" inputmode="text"></div>
+      </div>
+      <div class="bloque" id="b-adm">
+        <label class="si" style="margin:0"><input type="checkbox" id="d-adm"> Admisión de los hechos sobre la pena total</label>
+        <div id="d-adm-f" hidden><label for="d-adm-v">Rebaja</label><input id="d-adm-v" value="1/3"></div>
+      </div>
+      <div class="err" role="alert" hidden></div>
+      <button class="btn btn-o ancho calcular" data-t="dosimetria">Calcular pena</button>
+      <div class="salida" style="margin-top:14px"></div>
+    </section>
+
+    <section id="v-presc" hidden>
+      <div class="seg"><button data-p="accion" aria-pressed="true">De la acción penal</button><button data-p="pena" aria-pressed="false">De la pena</button></div>
+      <div id="p-accion">
+        <div class="bloque"><h2>Delito</h2><div id="p-delito"></div></div>
+        <div class="bloque"><h2>Hecho</h2>
+          <label for="p-ejec">Grado de ejecución</label><select id="p-ejec"><option value="Consumado">Consumado</option><option value="Frustrado">Frustrado (rebaja de 1/3)</option><option value="Tentativa">Tentativa (rebaja de 1/2 a 2/3)</option></select>
+          <div id="p-ejec-f" hidden><label for="p-ejec-v">Fracción de rebaja</label><input id="p-ejec-v"></div>
+          <label for="p-int">Grado de intervención</label><select id="p-int"><option value="Perpetrador">Autor, coautor o cooperador inmediato</option><option value="Complice">Cómplice o facilitador (rebaja de 1/2)</option></select>
+          <label for="p-hecho">Fecha del hecho, último acto, cese o interrupción</label><input type="date" id="p-hecho">
+          <label class="si"><input type="checkbox" id="p-susp"> El lapso estuvo suspendido</label>
+          <div id="p-susp-f" class="g2" hidden><div><label for="p-s1">Desde</label><input type="date" id="p-s1"></div><div><label for="p-s2">Hasta</label><input type="date" id="p-s2"></div></div>
+        </div>
+        <div class="err" role="alert" hidden></div>
+        <button class="btn btn-o ancho calcular" data-t="accion">Calcular prescripción</button>
+        <div class="salida" style="margin-top:14px"></div>
+      </div>
+      <div id="p-pena" hidden>
+        <div class="bloque"><h2>Pena firme (art. 112 CP)</h2>
+          <div class="et">Pena impuesta, o lo que falte por cumplir según el último cómputo</div><div class="g3" data-lapso="n-pena"></div>
+          <label for="n-tipo">Tipo de sanción</label><select id="n-tipo"><option value="Prisión">Prisión (+ 1/2)</option><option value="Presidio">Presidio (+ 1/2)</option><option value="Arresto">Arresto (+ 1/2)</option><option value="Relegación">Relegación (+ 1/3)</option><option value="Confinamiento">Confinamiento (+ 1/3)</option></select>
+          <label for="n-ini">Fecha de la sentencia firme o del quebrantamiento</label><input type="date" id="n-ini">
+          <label class="si"><input type="checkbox" id="n-conc"> Sentencia por varios delitos (+ 1/4)</label>
+        </div>
+        <div class="err" role="alert" hidden></div>
+        <button class="btn btn-o ancho calcular" data-t="pena">Calcular prescripción de la pena</button>
+        <div class="salida" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <p class="pie">Resultado orientativo: verifíquelo antes de presentarlo. No se guardan expedientes.<br><a href="https://wa.me/584247640846?text=Hola%2C%20tengo%20una%20consulta%20sobre%20la%20Calculadora%20Penal." target="_blank" rel="noopener">Ayuda por WhatsApp</a> · <a href="/">Consultora Iuris</a></p>
+  </main>
+</div>
+
+<dialog id="m-pago" aria-label="Acceso de por vida"><div id="pago"></div></dialog>
+<dialog id="m-inst" aria-label="Instalar la app"><h2>Instalar la Calculadora Penal</h2><div id="inst"></div><button class="btn btn-n ancho" onclick="this.closest('dialog').close()">Entendido</button></dialog>
+
+<script>
+const app = firebase.initializeApp({
+  apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
+  authDomain: "privadosayuda-f01f1.firebaseapp.com",
+  databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
+  projectId: "privadosayuda-f01f1",
+  messagingSenderId: "137166482903",
+  appId: "1:137166482903:web:1221fa92f4ed9fa5902f92"
+}, 'di');   // misma sesión de Google que Despacho Iuris
+const auth = app.auth(), fns = app.functions('us-central1');
+auth.languageCode = 'es';
+if (location.hostname === 'localhost') { auth.useEmulator('http://localhost:9099'); fns.useEmulator('localhost', 5001); }   // solo pruebas locales
+const llamar = (n, d) => fns.httpsCallable(n, { timeout: 60000 })(d || {}).then(r => r.data);
+const $ = id => document.getElementById(id), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+const msgErr = e => !navigator.onLine ? 'No hay conexión a internet. Los cálculos se hacen en línea.' : (e && e.code === 'internal') ? 'No pudimos conectar con el servidor. Intente de nuevo; si falló, no se descontó ningún cálculo.' : (e && e.message) || 'Ocurrió un error. Intente de nuevo.';
+let acceso = null, sinCupo = () => acceso && !acceso.pagado && !acceso.quedan;
+
+// ===== Entrada con Google =====
+function errEntrada(e) { const x = $('err-entrada'); x.textContent = 'No se pudo entrar con Google: ' + msgErr(e); x.hidden = false; }
+$('btn-google').onclick = async () => {
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await auth.signInWithPopup(p); } catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') { try { return await auth.signInWithRedirect(p); } catch (e2) { e = e2; } }
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') errEntrada(e);
+  }
+};
+auth.getRedirectResult().catch(errEntrada);
+let gis = false;
+function respaldoGoogle() { if (!gis) { $('g-btn').hidden = true; $('btn-google').hidden = false; } }
+function iniciarGIS() {
+  try {
+    google.accounts.id.initialize({ client_id: '137166482903-jgvtlml0bb9g4jkq99iuqj60s2dpal54.apps.googleusercontent.com', callback: r => auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(errEntrada), use_fedcm_for_button: true, itp_support: true, context: 'signin', ux_mode: 'popup' });
+    google.accounts.id.renderButton($('g-btn'), { type: 'standard', theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es', width: Math.min(320, Math.max(220, innerWidth - 60)) });
+    gis = true;
+  } catch (e) { respaldoGoogle(); }
+}
+setTimeout(respaldoGoogle, 8000);
+$('btn-salir').onclick = () => auth.signOut();
+function pantalla(id) { ['s-carga', 's-entrada', 's-app'].forEach(x => $(x).hidden = x !== id); }
+auth.onAuthStateChanged(async u => {
+  if (!u) { acceso = null; $$('.salida').forEach(s => s.innerHTML = ''); return pantalla('s-entrada'); }
+  pantalla('s-app'); pintarSaldo();
+  try { acceso = await llamar('calcEstado'); pintarSaldo(); }
+  catch (e) { $('saldo').innerHTML = '<span style="color:var(--err)">' + esc(msgErr(e)) + '</span><button class="btn btn-l" onclick="location.reload()">Reintentar</button>'; }
+});
+function pintarSaldo() {
+  const s = $('saldo'), a = acceso;
+  if (!a) { s.textContent = 'Consultando su acceso…'; return; }
+  s.hidden = a.pagado && !a.provisional;
+  s.innerHTML = a.pagado ? '✅ Acceso activo. Estamos confirmando su pago.' :
+    '<span>' + (a.quedan ? 'Le ' + (a.quedan === 1 ? 'queda <b>1</b> cálculo gratis' : 'quedan <b>' + a.quedan + '</b> cálculos gratis') : 'Ya usó sus cálculos gratis') + '</span><button class="btn btn-o" onclick="abrirPago()">De por vida por $' + a.precio + '</button>';
+}
+
+// ===== Formularios =====
+let serie = 0;
+const LAPSO = (p, nombre) => ['a|Años', 'm|Meses', 'd|Días'].map(x => { const [k, t] = x.split('|'), id = p + '-' + k; return '<div><label for="' + id + '">' + t + '</label><input id="' + id + '" data-k="' + k + '" type="number" inputmode="numeric" min="0" placeholder="0"></div>'; }).join('');
+const leerLapso = p => ({ a: $(p + '-a').value, m: $(p + '-m').value, d: $(p + '-d').value });
+$$('[data-lapso]').forEach(e => e.innerHTML = LAPSO(e.dataset.lapso));
+$('c-corte').value = hoy();
+$$('nav button').forEach(b => b.onclick = () => ver(b.dataset.v));
+function ver(v) { $$('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); ['computo', 'dosimetria', 'presc'].forEach(x => $('v-' + x).hidden = x !== v); scrollTo(0, 0); }
+ver('computo');
+$$('.seg button').forEach(b => b.onclick = () => { $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('p-accion').hidden = b.dataset.p !== 'accion'; $('p-pena').hidden = b.dataset.p !== 'pena'; });
+function sub(cont, titulo, html) {
+  const d = document.createElement('div'); d.className = 'sub'; d.innerHTML = '<div class="cab"><span>' + titulo + '</span><button class="quitar">Quitar</button></div>' + html;
+  d.querySelector('.quitar').onclick = () => d.remove(); cont.appendChild(d); return d;
+}
+
+// Cómputo: períodos y redenciones
+function masPeriodo() { const n = ++serie; sub($('l-periodos'), 'Período anterior', '<div class="g2"><div><label for="pi' + n + '">Desde</label><input type="date" class="ini" id="pi' + n + '"></div><div><label for="pf' + n + '">Hasta</label><input type="date" class="fin" id="pf' + n + '"></div></div>'); }
+$('mas-periodo').onclick = masPeriodo;
+$('c-acum').onchange = e => { $('c-periodos').hidden = !e.target.checked; $('et-det').textContent = e.target.checked ? 'Detención actual, desde' : 'Fecha de detención'; if (e.target.checked && !$('l-periodos').children.length) masPeriodo(); };
+$('mas-manual').onclick = () => { const p = 'rm' + ++serie, d = sub($('l-red'), 'Redención reconocida', '<div class="g3">' + LAPSO(p) + '</div>'); d.leer = () => Object.assign({ tipo: 'manual' }, leerLapso(p)); };
+$('mas-labor').onclick = () => {
+  const p = 'rl' + ++serie, d = sub($('l-red'), 'Trabajo o estudio', '<div class="g2"><div><label for="' + p + 'i">Inicio</label><input type="date" id="' + p + 'i"></div><div><label for="' + p + 'f">Fin</label><input type="date" id="' + p + 'f"></div><div><label for="' + p + 's">Días por semana</label><input type="number" inputmode="numeric" min="1" max="7" value="5" id="' + p + 's"></div><div><label for="' + p + 'h">Horas por día</label><input type="number" inputmode="numeric" min="1" max="24" value="8" id="' + p + 'h"></div></div><button class="btn btn-l ancho" style="margin-top:12px">Calcular esta redención</button><div class="prev" aria-live="polite"></div>');
+  d.leer = () => ({ tipo: 'labor', inicio: $(p + 'i').value, fin: $(p + 'f').value, diasSemana: $(p + 's').value, horasDia: $(p + 'h').value });
+  const prev = d.querySelector('.prev'), b = d.querySelector('.btn');
+  d.oninput = () => prev.innerHTML = '';
+  b.onclick = async () => {
+    if (sinCupo()) return abrirPago();
+    b.disabled = true;
+    try { const r = (await llamar('calcCalcular', { tipo: 'redencion', datos: d.leer() })).resultado; prev.innerHTML = '<div class="bien">Redime <b>' + esc(r.lapso) + '</b><br><span class="peq">' + r.diasTrabajados + ' días laborados (' + esc(r.lapsoLaborado) + '). Se suma al cómputo.</span></div>'; }
+    catch (e) { if (e.code === 'resource-exhausted') abrirPago(); else prev.innerHTML = '<div class="err">' + esc(msgErr(e)) + '</div>'; }
+    b.disabled = false;
+  };
+};
+
+// Buscador de delitos (el catálogo está en el servidor)
+function buscador(cont, alElegir, manual) {
+  const n = ++serie; let t, elegido = null, turno = 0;
+  cont.innerHTML = '<label for="q' + n + '">Buscar delito</label><input id="q' + n + '" type="search" placeholder="Ej.: robo agravado" autocomplete="off"><div class="ops" hidden></div><div class="info"></div>' + (manual || '');
+  const q = $('q' + n), ops = cont.querySelector('.ops'), info = cont.querySelector('.info');
+  const elegir = d => {
+    elegido = d; ops.hidden = true; q.value = d ? d.nombre : q.value;
+    info.innerHTML = d ? '<div class="sub"><b>' + esc(d.nombre) + '</b><br>' + esc([d.ley, d.articulo && 'art. ' + d.articulo].filter(Boolean).join(', ')) + '<br>' + esc(d.tipoSancion) + ' de ' + d.min + ' a ' + d.max + ' años · Término medio: <b>' + esc(d.medio) + '</b>' + (d.condicion === 'Imprescriptible' ? '<br><b>Imprescriptible</b>' : '') + '</div>' : '';
+    alElegir(d);
+  };
+  q.oninput = () => {
+    clearTimeout(t); if (elegido) elegir(null);
+    if (q.value.trim().length < 2) { ops.hidden = true; turno++; return; }
+    t = setTimeout(async () => {
+      const k = ++turno; ops.hidden = false; ops.innerHTML = '<div class="opc">Buscando…</div>';
+      try {
+        const r = await llamar('calcDelitos', { q: q.value }); if (k !== turno) return;
+        ops.innerHTML = r.delitos.length ? '' : '<div class="opc">No encontramos ese delito. ' + (manual ? 'Puede escribir los datos a mano.' : 'Escriba la pena base a mano.') + '</div>';
+        r.delitos.forEach(d => { const b = document.createElement('button'); b.className = 'opc'; b.innerHTML = esc(d.nombre) + '<small>' + esc([d.ley, d.articulo && 'art. ' + d.articulo].filter(Boolean).join(', ')) + '</small>'; b.onclick = () => elegir(d); ops.appendChild(b); });
+        if (r.total > r.delitos.length) ops.insertAdjacentHTML('beforeend', '<div class="opc peq">Hay ' + r.total + ' resultados. Escriba más palabras para acotar.</div>');
+      } catch (e) { if (k === turno) ops.innerHTML = '<div class="opc">' + esc(msgErr(e)) + '</div>'; }
+    }, 350);
+  };
+  return { elegido: () => elegido, texto: () => q.value.trim() };
+}
+
+// Dosimetría
+function masDelito() {
+  const n = ++serie, p = 'd' + n, d = document.createElement('div'); d.className = 'bloque delito';
+  d.innerHTML = '<div class="sub cabeza" style="background:none;padding:0;margin:0"><div class="cab"><h2 style="margin:0"></h2><button class="quitar">Quitar</button></div></div><div class="busca"></div>' +
+    '<div class="et">Pena base</div><div class="g3">' + LAPSO(p) + '</div><button class="enl medio" hidden>Usar el término medio</button><div class="mods"></div>' +
+    '<div class="g2"><div><label for="' + p + 'mt">Agravante o atenuante</label><select id="' + p + 'mt"><option value="Aumento">Aumentar</option><option value="Disminucion">Rebajar</option></select></div><div><label for="' + p + 'mf">Fracción (opcional)</label><input id="' + p + 'mf" placeholder="1/4"></div></div>' +
+    '<label for="' + p + 'e">Grado de ejecución</label><select id="' + p + 'e"><option value="Consumado">Consumado</option><option value="Frustrado">Frustrado (rebaja de 1/3)</option><option value="Tentativa">Tentativa</option></select><div hidden><label for="' + p + 'ef">Rebaja por tentativa (1/2 a 2/3)</label><input id="' + p + 'ef" value="1/2"></div>' +
+    '<label for="' + p + 'p">Participación</label><select id="' + p + 'p"><option value="Perpetrador">Autor o coautor</option><option value="Complice">Cómplice (rebaja de 1/2)</option><option value="Variable">Otra rebaja</option></select><div hidden><label for="' + p + 'pf">Fracción de rebaja</label><input id="' + p + 'pf" value="1/2"></div>' +
+    '<label class="si"><input type="checkbox" id="' + p + 'ad"> Admisión de los hechos solo en este delito</label><div hidden><label for="' + p + 'af">Rebaja</label><input id="' + p + 'af" value="1/3"></div>';
+  $('l-delitos').appendChild(d);
+  const medio = d.querySelector('.medio');
+  const bus = buscador(d.querySelector('.busca'), x => {
+    medio.hidden = !x; d.querySelector('.mods').innerHTML = x && x.modificadores.length ? '<div class="et">Circunstancias de la ley especial</div>' + x.modificadores.map((m, i) => '<label class="si" style="margin:0;font-weight:500"><input type="checkbox" class="mod" value="' + i + '"> ' + esc(m.nombre) + ' (' + (m.tipo === 'Aumento' ? '+' : '−') + esc(m.fraccion) + ')</label>').join('') : '';
+  });
+  medio.onclick = () => { const l = bus.elegido().medioLapso; ['a', 'm', 'd'].forEach(k => $(p + '-' + k).value = l[k] || ''); };
+  $(p + 'e').onchange = e => $(p + 'ef').parentElement.hidden = e.target.value !== 'Tentativa';
+  $(p + 'p').onchange = e => $(p + 'pf').parentElement.hidden = e.target.value !== 'Variable';
+  $(p + 'ad').onchange = e => { $(p + 'af').parentElement.hidden = !e.target.checked; ordenarDelitos(); };
+  d.querySelector('.quitar').onclick = () => { d.remove(); ordenarDelitos(); };
+  d.leer = () => { const x = bus.elegido(), v = s => $(p + s).value; return { delitoId: x ? x.id : '', nombre: x ? '' : bus.texto(), base: leerLapso(p), manualFrac: v('mf'), manualTipo: v('mt'), mods: $$('.mod:checked', d).map(c => +c.value), ejecucion: v('e'), fracTentativa: v('ef'), participacion: v('p'), fracPart: v('pf'), admision: $(p + 'ad').checked, fracAdmision: v('af') }; };
+  d.adm = () => $(p + 'ad').checked;
+  ordenarDelitos();
+}
+function ordenarDelitos() {
+  const l = $$('.delito'); l.forEach((d, i) => { d.querySelector('h2').textContent = l.length > 1 ? 'Delito ' + (i + 1) : 'Delito'; d.querySelector('.quitar').hidden = l.length < 2; });
+  $('b-concurso').hidden = l.length < 2;
+  const ind = l.some(d => d.adm()); $('b-adm').hidden = ind; if (ind) { $('d-adm').checked = false; $('d-adm-f').hidden = true; }   // la admisión individual excluye la global
+}
+$('mas-delito').onclick = masDelito; masDelito();
+$('d-conc').onchange = e => $('d-ideal').hidden = e.target.value !== 'Ideal';
+$('d-adm').onchange = e => $('d-adm-f').hidden = !e.target.checked;
+
+// Prescripción
+const busP = buscador($('p-delito'), d => { if (d) $('man').open = false; }, '<details id="man"><summary>No aparece: escribir los datos a mano</summary><div class="g2"><div><label for="x-min">Pena mínima (años)</label><input id="x-min" inputmode="decimal"></div><div><label for="x-max">Pena máxima (años)</label><input id="x-max" inputmode="decimal"></div></div><label for="x-tipo">Tipo de pena</label><select id="x-tipo"><option>Prisión</option><option>Presidio</option><option>Arresto</option><option>Relegación</option><option>Confinamiento</option><option>Expulsión</option><option>Multa</option><option>Suspensión</option></select></details>');
+$('p-ejec').onchange = e => { const v = e.target.value; $('p-ejec-f').hidden = v === 'Consumado'; $('p-ejec-v').value = v === 'Frustrado' ? '1/3' : v === 'Tentativa' ? '1/2' : ''; };
+$('p-susp').onchange = e => $('p-susp-f').hidden = !e.target.checked;
+
+const LEER = {
+  computo: () => ({ pena: leerLapso('c-pena'), acumulado: $('c-acum').checked, periodos: $('c-acum').checked ? $$('#l-periodos .sub').map(d => ({ inicio: d.querySelector('.ini').value, fin: d.querySelector('.fin').value })) : [], fDetencion: $('c-det').value, fCorte: $('c-corte').value, redenciones: $$('#l-red .sub').map(d => d.leer()) }),
+  dosimetria: () => ({ delitos: $$('.delito').map(d => d.leer()), concurso: $('d-conc').value, fracIdeal: $('d-frac').value, admisionGlobal: $('d-adm').checked, fracAdmision: $('d-adm-v').value }),
+  accion: () => { const d = busP.elegido(); return { delitoId: d ? d.id : '', manual: !d && $('man').open ? { nombre: busP.texto(), min: $('x-min').value, max: $('x-max').value, tipoSancion: $('x-tipo').value } : null, ejecucion: $('p-ejec').value, fracEjecucion: $('p-ejec-v').value, intervencion: $('p-int').value, fHecho: $('p-hecho').value, suspension: $('p-susp').checked, fSuspInicio: $('p-s1').value, fSuspFin: $('p-s2').value }; },
+  pena: () => ({ pena: leerLapso('n-pena'), tipo: $('n-tipo').value, fInicio: $('n-ini').value, concurso: $('n-conc').checked })
+};
+
+// ===== Resultados =====
+const dato = (a, b, c) => '<div class="dato ' + (c || '') + '"><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>';
+const fundamento = t => '<details open><summary>Fundamento del cálculo</summary><pre>' + esc(t) + '</pre></details>';
+const PINTAR = {
+  computo: r => '<h2>Cómputo al ' + r.corte + '</h2>' + r.avisos.map(a => '<div class="aviso">⚠️ ' + esc(a) + '</div>').join('') +
+    dato('Pena impuesta', r.pena) + dato('Tiempo físico', r.fisico) + dato('Tiempo redimido', r.redimido) + dato('Total cumplido', r.total, 'tot') + dato('Le falta', r.resta) +
+    '<details' + (r.detenciones.length + r.redenciones.length > 1 ? ' open' : '') + '><summary>Detalle de detenciones y redenciones</summary>' + r.detenciones.map(d => dato(d.nombre + ': ' + d.desde + ' al ' + d.hasta, d.lapso)).join('') +
+    r.redenciones.map(d => dato(d.tipo === 'labor' ? 'Redención por labor: ' + d.desde + ' al ' + d.hasta + ', ' + d.diasSemana + ' días por semana, ' + d.horasDia + ' h (' + d.diasTrabajados + ' días laborados)' : 'Redención reconocida', d.lapso)).join('') + '</details>' +
+    '<h3 style="margin-top:16px">Beneficios y cumplimiento</h3>' + r.beneficios.map(b => '<div class="ben"><h4>' + esc(b.nombre) + '</h4><div class="g2">' + [['Con redenciones', b.mixto], ['Solo tiempo físico', b.fisico]].map(([t, e]) => '<div>' + t + '<strong class="' + (e.cumplido ? 'ya' : '') + '">' + e.fecha + '</strong>' + (e.cumplido ? '✅ Cumplido' : 'Faltan ' + esc(e.falta)) + '</div>').join('') + '</div></div>').join(''),
+  dosimetria: r => '<h2>Pena estimada</h2><div class="grande">' + esc(r.pena) + '</div><p class="peq">Contada desde hoy (' + r.desde + ') se cumpliría el ' + r.fecha + '. Si ya estuvo detenido, use Cómputo.</p>' + (r.delitos.length > 1 ? r.delitos.map(d => dato(d.nombre, d.pena)).join('') : '') + fundamento(r.iter),
+  accion: r => r.imprescriptible ? '<h2>Acción penal</h2><div class="grande">Imprescriptible</div>' + fundamento(r.iter) :
+    '<h2>Prescripción de la acción penal</h2>' + [['Ordinaria', r.ordinaria], ['Judicial o extraordinaria', r.extraordinaria]].map(([t, e]) => '<div class="ben"><h4>' + t + '</h4><div class="grande">' + e.fecha + '</div><div class="peq">' + e.lapso + (r.suspendidos ? ' + ' + r.suspendidos + ' días de suspensión' : '') + ' · ' + (e.cumplida ? 'El lapso ya transcurrió' : 'Aún no se cumple') + '</div></div>').join('') + '<div class="aviso">Verifique si hubo actos que interrumpieron la prescripción (art. 110 CP).</div>' + fundamento(r.iter),
+  pena: r => '<h2>Prescripción de la pena</h2><div class="grande">' + r.fecha + '</div><p class="peq">' + esc(r.tiempo) + ' · ' + (r.cumplida ? 'El lapso ya transcurrió' : 'Aún no se cumple') + '</p>' + fundamento(r.iter) + '<div class="aviso">Si el delito es imprescriptible, verifique antes de aplicar este resultado.</div>'
+};
+$$('.calcular').forEach(b => {
+  const zona = b.parentElement, err = [...zona.children].find(x => x.classList.contains('err')), sal = [...zona.children].find(x => x.classList.contains('salida')), t = b.dataset.t, txt = b.textContent;
+  zona.addEventListener('input', () => { if (sal.innerHTML) sal.innerHTML = ''; });   // un resultado viejo no debe quedar junto a datos nuevos
+  b.onclick = async () => {
+    err.hidden = true; if (sinCupo()) return abrirPago();
+    b.disabled = true; b.textContent = 'Calculando…';
+    try {
+      const r = await llamar('calcCalcular', { tipo: t, datos: LEER[t]() }); acceso = r.acceso; pintarSaldo();
+      const nom = t === 'computo' ? $('c-nom').value.trim() : '';
+      sal.innerHTML = '<div class="bloque res" tabindex="-1"><div id="membrete"><b>Calculadora Penal Iuris</b></div>' + (nom ? '<p style="margin:0 0 6px"><b>' + esc(nom) + '</b></p>' : '') + PINTAR[t](r.resultado) + '<div class="fila no-imp"><button class="btn btn-n">📋 Copiar</button><button class="btn btn-l">🖨️ Imprimir o PDF</button></div></div>';
+      const [c, i] = $$('.no-imp .btn', sal);
+      c.onclick = () => navigator.clipboard.writeText(enTexto(sal)).then(() => { c.textContent = '✅ Copiado'; setTimeout(() => c.textContent = '📋 Copiar', 2000); }, () => { c.textContent = 'No se pudo copiar'; });
+      i.onclick = () => { $$('details', sal).forEach(d => d.open = true); print(); };
+      sal.firstChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      if (e.code === 'resource-exhausted') { if (acceso) { acceso.quedan = 0; pintarSaldo(); } abrirPago(); }
+      else { err.textContent = msgErr(e); err.hidden = false; err.scrollIntoView({ block: 'center' }); }
+    }
+    b.disabled = false; b.textContent = txt;
+  };
+});
+function enTexto(sal) {   // versión en texto para pegar en Word o WhatsApp
+  const c = sal.firstChild.cloneNode(true); $$('.no-imp,#membrete', c).forEach(x => x.remove());
+  $$('.dato', c).forEach(d => d.textContent = d.children[0].textContent + ': ' + d.children[1].textContent);
+  $$('.ben .g2 > div', c).forEach(d => { const s = d.querySelector('strong'); d.textContent = '  ' + d.firstChild.textContent + ': ' + s.textContent + ' (' + s.nextSibling.textContent + ')'; });
+  return $$('h2,h3,h4,p,.grande,.dato,.aviso,.peq,.ben .g2 > div,pre', c).map(x => (/^H[23]$/.test(x.tagName) ? '\n' : '') + x.textContent.trim().replace(/^(Con redenciones|Solo tiempo)/, '  $1')).join('\n').trim() + '\n\nCalculadora Penal Iuris';
+}
+
+// ===== Pago único =====
+const MET = { pagomovil: 'Pago móvil', transferencia: 'Transferencia', zelle: 'Zelle', binance: 'Binance', breb: 'Bre-B (Colombia)' };
+const fmt = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let pg = null, met = '';
+async function abrirPago() {
+  if (!$('m-pago').open) $('m-pago').showModal();
+  $('pago').innerHTML = '<p>Cargando los datos de pago…</p>';
+  try { pg = await llamar('calcEstado', { pago: true }); acceso = pg; pintarSaldo(); }
+  catch (e) { $('pago').innerHTML = '<div class="err">' + esc(msgErr(e)) + '</div><button class="btn btn-l ancho" onclick="$(\'m-pago\').close()">Cerrar</button>'; return; }
+  const l = Object.keys(MET).filter(k => pg.pago[k === 'pagomovil' ? 'pagoMovil' : k]); if (!l.includes(met)) met = l[0] || '';
+  pintarPago();
+}
+function pintarPago() {
+  const p = pg.pago, m = met, usd = pg.precio, cerrar = '<button class="enl ancho" onclick="$(\'m-pago\').close()">Cerrar</button>', x = p[m === 'pagomovil' ? 'pagoMovil' : m] || {};
+  const rev = pg.pagos.find(z => z.estado === 'pendiente'), rec = pg.pagos.find(z => z.estado === 'rechazado');
+  if (pg.pagado) { $('pago').innerHTML = '<h2>Su acceso está activo</h2><p>Puede hacer todos los cálculos que necesite.</p><button class="btn btn-n ancho" onclick="$(\'m-pago\').close()">Seguir calculando</button>'; return; }
+  if (rev) { $('pago').innerHTML = '<h2>Estamos revisando su pago</h2><p>Referencia ' + esc(rev.referencia) + '. Al confirmarlo se activa su acceso de por vida; vuelva a abrir la app para verlo.</p>' + cerrar; return; }
+  const enBs = m === 'pagomovil' || m === 'transferencia', tasa = enBs ? p.tasa : m === 'breb' ? p.tasaCop : { valor: 1 }, tot = tasa ? usd * tasa.valor : null;
+  const monto = enBs ? (tot ? 'Bs ' + fmt(tot) : '$' + usd + ' a la tasa BCV') : m === 'breb' ? (tot ? 'COP ' + Math.round(tot).toLocaleString('es-CO') : '$' + usd + ' en pesos') : m === 'binance' ? usd + ' USDT' : '$' + usd;
+  const F = { pagomovil: [['Banco', x.banco], ['Teléfono', x.telefono], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], transferencia: [['Banco', x.banco], ['Cuenta', x.numero], ['Tipo', x.tipo], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], zelle: [['Zelle', x.cuenta], ['Titular', x.titular]], binance: [['Binance ID', x.uid], ['Usuario', x.nombre]], breb: [['Llave Bre-B', x.llave], ['Titular', x.titular]] }[m] || [];
+  const campo = (id, t, a) => '<label for="' + id + '">' + t + '</label><input id="' + id + '" ' + (a || '') + '>';
+  $('pago').innerHTML = '<h2>De por vida por $' + usd + '</h2><p style="margin-top:0">' + (pg.quedan ? '' : 'Ya usó sus ' + pg.gratis + ' cálculos gratis. ') + 'Un solo pago, sin mensualidades: cómputo, dosimetría y prescripciones sin límite con su cuenta de Google.</p>' +
+    (rec ? '<div class="err">No pudimos confirmar su pago anterior (ref. ' + esc(rec.referencia) + ')' + (rec.motivo ? ': ' + esc(rec.motivo) : '.') + '</div>' : '') +
+    (!m ? '<div class="aviso">Escríbanos por WhatsApp para darle los datos de pago.</div><a class="btn btn-o ancho" target="_blank" rel="noopener" href="https://wa.me/584247640846?text=Hola%2C%20quiero%20pagar%20la%20Calculadora%20Penal.">Pagar por WhatsApp</a>' :
+      '<div class="chips">' + Object.keys(MET).filter(k => p[k === 'pagomovil' ? 'pagoMovil' : k]).map(k => '<button class="chip" aria-pressed="' + (k === m) + '" onclick="met=\'' + k + '\';pintarPago()">' + MET[k] + '</button>').join('') + '</div>' +
+      '<div class="sub">' + dato('Monto', monto, 'tot') + F.filter(f => f[1]).map(f => dato(f[0], f[1])).join('') + '</div><h3>Después de pagar, repórtelo aquí</h3>' +
+      (enBs ? '<label for="k-banco">Banco desde donde pagó</label><select id="k-banco"><option value="">Elija…</option>' + p.bancos.map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' : '') +
+      (m === 'pagomovil' ? campo('k-tel', 'Teléfono desde donde pagó', 'type="tel" placeholder="0414-1234567"') : '') + (m === 'zelle' || m === 'breb' ? campo('k-rem', 'Nombre de quien envió el pago') : '') +
+      campo('k-ref', m === 'binance' ? 'ID de la orden de Binance Pay' : 'Número de referencia', (m === 'zelle' || m === 'breb' ? '' : 'inputmode="numeric" ') + 'maxlength="32"') +
+      '<div class="g2"><div>' + campo('k-fec', 'Fecha del pago', 'type="date" value="' + hoy() + '" max="' + hoy() + '"') + '</div><div>' + campo('k-mon', 'Monto pagado', 'inputmode="decimal" value="' + (tot ? (enBs ? fmt(tot) : Math.round(tot)) : '') + '"') + '</div></div>' +
+      '<div class="err" id="k-err" role="alert" hidden></div><button class="btn btn-o ancho" style="margin-top:14px" id="k-ok" onclick="reportar()">Ya pagué: reportar pago</button>') + cerrar;
+}
+async function reportar() {
+  const v = i => $(i) ? $(i).value.trim() : '', b = $('k-ok'), e = $('k-err'); e.hidden = true; b.disabled = true;
+  try {
+    const r = await llamar('calcReportarPago', { metodo: met, bancoOrigen: v('k-banco'), telefonoOrigen: v('k-tel'), remitente: v('k-rem'), referencia: v('k-ref'), fechaPago: v('k-fec'), monto: v('k-mon') });
+    acceso = r.acceso; pintarSaldo();
+    $('pago').innerHTML = '<h2>Pago reportado</h2><p>' + (r.adelantado ? 'Su acceso ya está activo mientras confirmamos el pago. Puede seguir calculando.' : 'Lo revisaremos y, al confirmarlo, se activa su acceso de por vida.') + '</p><button class="btn btn-n ancho" onclick="$(\'m-pago\').close()">Entendido</button>';
+  } catch (x) { e.textContent = msgErr(x); e.hidden = false; b.disabled = false; }
+}
+
+// ===== Instalar como app =====
+let aviso = null;
+const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const verInst = () => $$('.instalar').forEach(b => b.hidden = instalada());
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; verInst(); });
+addEventListener('appinstalled', () => { aviso = null; $$('.instalar').forEach(b => b.hidden = true); });
+$$('.instalar').forEach(b => b.onclick = async () => {
+  if (aviso) { const a = aviso; aviso = null; a.prompt(); await a.userChoice; return; }
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), and = /Android/.test(navigator.userAgent);
+  $('inst').innerHTML = '<ol>' + (ios ? '<li>Abra esta página en <b>Safari</b>.</li><li>Toque <b>Compartir</b> (el cuadro con la flecha hacia arriba).</li><li>Elija <b>Agregar a inicio</b> y luego <b>Agregar</b>.</li>' : and ? '<li>Abra esta página en <b>Chrome</b>.</li><li>Toque el menú <b>⋮</b> arriba a la derecha.</li><li>Elija <b>Agregar a la pantalla principal</b> o <b>Instalar aplicación</b>.</li>' : '<li>Abra esta página en <b>Chrome</b> o <b>Edge</b>.</li><li>Haga clic en el icono de instalar, a la derecha de la barra de direcciones.</li><li>Confirme con <b>Instalar</b>.</li>') + '</ol>';
+  $('m-inst').showModal();
+});
+verInst();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
+</body>
+</html>
