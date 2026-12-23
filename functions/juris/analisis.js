@@ -24,6 +24,7 @@ const ROL = {
 // Cuánto pesa cada parte al buscar: lo que razona la Sala es lo que importa
 const PESO = { sala: 1, citaSala: 1, citaNorma: 0.55, dispositiva: 0.8, desconocido: 1, partes: 0.3, citaPartes: 0.3, recurrida: 0.3, citaRecurrida: 0.3, antecedentes: 0.25, encabezado: 0.2 };
 const DE_LA_SALA = new Set(['sala', 'citaSala', 'citaNorma', 'dispositiva']);
+const CONTEXTO = new Set(['partes', 'citaPartes', 'recurrida', 'citaRecurrida', 'antecedentes']);
 
 // Títulos de las secciones
 const T_DISP = /^(decision|dispositiva|dispositivo|decide|decisiones)$/;
@@ -106,6 +107,8 @@ function estructura(texto) {
       let c = claseCita(previo, p);
       if (!c) c = rol === 'sala' ? 'citaNorma' : rol === 'partes' ? 'citaPartes' : rol === 'recurrida' ? 'citaRecurrida' : rol;
       if (rol !== 'sala' && rol !== 'desconocido' && c === 'citaSala') c = rol === 'recurrida' ? 'citaRecurrida' : rol === 'partes' ? 'citaPartes' : 'antecedentes';
+      // En los alegatos o en la recurrida, lo transcrito es de la parte o del tribunal salvo que se anuncie claramente una norma
+      if ((rol === 'partes' || rol === 'recurrida') && c === 'citaNorma' && !/(establece|dispone|preve|preceptua|consagra|reza|contempla|textualmente|siguiente tenor)[^.]{0,50}$/.test(norm(previo).slice(-140)) && !/^\W*(\(…\)|\(\.\.\.\))?\s*\W*articulo \d/.test(norm(p))) c = rol === 'partes' ? 'citaPartes' : 'citaRecurrida';
       out.push({ t: p, rol: c });
       if (!cierraCita(p)) { enCita = c; citaLargo = 0; }
       continue;
@@ -123,8 +126,62 @@ function estructura(texto) {
   }
   // Sin estructura reconocible: no se distingue (todo cuenta igual)
   const reconocida = vioTitulo && vioSala;
-  if (!reconocida) for (const o of out) if (o.rol !== 'dispositiva' && o.rol !== 'titulo') o.rol = 'desconocido';
+  if (!reconocida) { for (const o of out) if (o.rol !== 'dispositiva' && o.rol !== 'titulo') o.rol = 'desconocido'; }
+  else detallar(out);
   return { parrafos: out, reconocida };
+}
+
+// Quién habla en lo que no es de la Sala: defensa, Fiscalía, víctima, imputado; Corte de Apelaciones o primera instancia
+const VERBO = '[^.;:]{0,160}?\\b(denunci|aleg|sostien|sostuv|senal|argument|solicit|plante|fundament|expres|esgrim|interpus|ejerci|formaliz|recurr|apel|acus|pid|requir|estim|consider|manifest|indic|adujo|aduce|refiri|refier|insist|contest)';
+const ACTOR = [
+  ['defensa', 'Escrito o alegato de la defensa', /\b(la defensa|defensa (tecnica|publica|privada)|defensor(a|es|as)?( publico| privado| publica| privada)?|abogad[oa]s? defensor)/],
+  ['fiscal', 'Escrito o alegato del Ministerio Público (Fiscalía)', /\b(ministerio publico|(la |el |los )?fiscal(es|ia)?\b|representacion fiscal|vindicta publica)/],
+  ['victima', 'Escrito o alegato de la víctima o querellante', /\b(victimas?|querellantes?|acusador(a)? privad[oa]|apoderad[oa]s? (judicial(es)? )?de la victima)\b/],
+  ['imputado', 'Alegato del imputado o penado', /\b(el |la |los )(imputad[oa]s?|acusad[oa]s?|penad[oa]s?|procesad[oa]s?|condenad[oa]s?)\b/],
+  ['solicitante', 'Alegato del solicitante o accionante', /\b(solicitantes?|accionantes?|presuntos? agraviad[oa]s?|quejosos?)\b/]
+];
+const ACTOR_V = ACTOR.map(([k, et, re]) => [k, et, new RegExp('(' + re.source + ')' + VERBO)]);
+const TRIB = [
+  ['corte', 'Motivación de la Corte de Apelaciones (no es criterio de la Sala)', /corte de apelaciones|\bla corte\b|\balzada\b|sala (n|numero|nro)?\s*[°º]?\s*\d+ de la corte|tribunal de (segunda instancia|alzada)/],
+  ['instancia', 'Motivación del tribunal de primera instancia (no es criterio de la Sala)', /primera instancia|en funciones? de (control|juicio|ejecucion)|juzgado [^.]{0,60}(control|juicio|ejecucion)|juez(a)? (de|en funciones de) (control|juicio|ejecucion)|tribunal (de|en funciones de) (control|juicio|ejecucion)|(tribunal|juzgado) (unipersonal|mixto)/]
+];
+const TRIB_ET = { otro: 'Decisión del tribunal de instancia (no es criterio de la Sala)' };
+const ACTOR_ET = { otro: 'Alegato de las partes (no es criterio de la Sala)' };
+function primero(lista, t) {
+  let mejor = null, pos = 1e9;
+  for (const [k, , re] of lista) { const m = re.exec(t); if (m && m.index < pos) { pos = m.index; mejor = k; } }
+  return mejor;
+}
+function ultimoDe(lista, t) {
+  let mejor = null, pos = -1;
+  for (const [k, , re] of lista) { const g = new RegExp(re.source, 'g'); let m; while ((m = g.exec(t))) if (m.index > pos) { pos = m.index; mejor = k; } }
+  return mejor;
+}
+function detallar(out) {
+  const etA = k => (ACTOR.find(x => x[0] === k) || [0, ACTOR_ET.otro])[1] + (k && k !== 'otro' ? ' (no es criterio de la Sala)' : '');
+  const etT = k => (TRIB.find(x => x[0] === k) || [0, TRIB_ET.otro])[1];
+  let actor = null, trib = null, seccion = null;
+  for (let k = 0; k < out.length; k++) {
+    const o = out[k];
+    if (o.rol === 'titulo') {
+      if (o.seccion) { seccion = o.seccion; actor = null; trib = null; const n = norm(o.t);
+        if (o.seccion === 'partes') actor = primero(ACTOR, n) || null;
+        if (o.seccion === 'recurrida') trib = primero(TRIB, n) || null; }
+      continue;
+    }
+    const n = norm(o.t).slice(0, 600);
+    const esCita = o.rol === 'citaPartes' || o.rol === 'citaRecurrida';
+    const previo = esCita && (k === 0 || out[k - 1].rol !== o.rol) ? norm(out.slice(Math.max(0, k - 2), k).map(x => x.t).join(' ')).slice(-500) : '';
+    if (o.rol === 'partes' || o.rol === 'citaPartes') {
+      const a = esCita ? (previo ? ultimoDe(ACTOR, previo) : null) : primero(ACTOR_V, n) || (/^\W*(en|como|con) (la |el )?\w+ (denuncia|delacion)/.test(n) ? null : primero(ACTOR, n.slice(0, 200)));
+      if (a) actor = a;
+      o.det = etA(actor || 'otro');
+    } else if (o.rol === 'recurrida' || o.rol === 'citaRecurrida') {
+      const t = esCita ? (previo ? ultimoDe(TRIB, previo) : null) : primero(TRIB, n.slice(0, 300));
+      if (t) trib = t;
+      o.det = etT(trib || 'otro');
+    } else if (o.rol === 'sala') { actor = seccion === 'partes' ? actor : null; }
+  }
 }
 
 // ¿La Sala Constitucional fijó un criterio vinculante?
@@ -215,4 +272,4 @@ function analizar(texto, ficha) {
   return { estructura: e.reconocida, vinculante: v.vinculante, vinculanteFrase: v.frase || null, criterio: c, roles };
 }
 
-module.exports = { norm, ROL, PESO, DE_LA_SALA, estructura, vinculante, criterio, analizar, claveSent, numN };
+module.exports = { CONTEXTO, norm, ROL, PESO, DE_LA_SALA, estructura, vinculante, criterio, analizar, claveSent, numN };

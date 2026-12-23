@@ -338,7 +338,15 @@ function pintarGuardadas() {
 // ===== Cálculos: la IA puede equivocarse con días y meses; el cálculo exacto lo hace la Calculadora Penal =====
 const avisoCalculo = url => '<div class="calc">🧮 <b>¿Necesita un cálculo?</b> Para cómputos de pena, redenciones y fechas de beneficios no confíe en la IA: puede cometer errores con días y meses. Use la <a href="' + esc(url) + '" target="_blank" rel="noopener">Calculadora Penal de Consultora Iuris</a>, que hace la cuenta exacta.</div>';
 const ETQ_SALA = new Set(['sala', 'citaSala', 'citaNorma', 'dispositiva']);
-const etiquetaFrag = (rol, et) => !rol || rol === 'desconocido' ? '' : '<span class="etq ' + (ETQ_SALA.has(rol) ? 'sala' : 'otra') + '">' + (ETQ_SALA.has(rol) ? '🏛️ ' : '⚠️ ') + esc((et || {})[rol] || '') + '</span>';
+const etiquetaFrag = (rol, et, det) => !rol || rol === 'desconocido' ? '' : '<span class="etq ' + (ETQ_SALA.has(rol) ? 'sala' : 'otra') + '">' + (ETQ_SALA.has(rol) ? '🏛️ ' : '⚠️ ') + esc(det || (et || {})[rol] || '') + '</span>';
+function verContexto(b) { const d = b.nextElementSibling, ab = d.style.display === 'none'; d.style.display = ab ? '' : 'none'; b.textContent = ab ? '📂 Ocultar contexto' : b.dataset.t; }
+function bloqueContexto(x, terms) {
+  if (!(x.contexto || []).length) return '';
+  const t = '📂 Ver contexto: alegatos y decisión de instancia (' + x.contexto.length + ')';
+  return '<div onclick="event.stopPropagation()"><button class="btn btn-l btn-s" style="margin-top:8px" data-t="' + esc(t) + '" onclick="verContexto(this)">' + esc(t) + '</button><div style="display:none">' +
+    '<div class="peq" style="margin-top:6px">Esto <b>no es criterio de la Sala</b>: es lo que alegaron las partes o lo que decidió el tribunal de instancia, según aparece transcrito en la sentencia. Sirve como referencia del caso.</div>' +
+    x.contexto.map(c => '<span class="etq otra">⚠️ ' + esc(c.et) + '</span><div class="frag otra">' + resaltar(c.t, terms) + '</div>').join('') + '</div></div>';
+}
 
 // ===== Buscador por caso =====
 function resaltar(t, terms) {
@@ -368,7 +376,7 @@ async function buscar() {
       '<div class="peq" style="margin:0 2px 8px">' + (r.total ? r.total + ' sentencias relacionadas (de ' + r.revisadas + ' revisadas). Las más pertinentes primero.' : 'Revisé ' + r.revisadas + ' sentencias.') + '</div>' +
       (r.resultados.length ? r.resultados.map(x => tarjeta(x,
         '<div class="peq" style="margin-top:6px">Coincide con el ' + x.cobertura + '% de sus palabras clave</div>' +
-        x.fragmentos.map((f, i) => { const rol = (x.fragRoles || [])[i]; return etiquetaFrag(rol, r.etiquetas) + '<div class="frag' + (rol && rol !== 'desconocido' && !ETQ_SALA.has(rol) ? ' otra' : '') + '">' + resaltar(f, r.terminos) + '</div>'; }).join('') +
+        x.fragmentos.map((f, i) => { const rol = (x.fragRoles || [])[i]; return etiquetaFrag(rol, r.etiquetas, (x.fragEt || [])[i]) + '<div class="frag' + (rol && rol !== 'desconocido' && !ETQ_SALA.has(rol) ? ' otra' : '') + '">' + resaltar(f, r.terminos) + '</div>'; }).join('') + bloqueContexto(x, r.terminos) +
         '<div class="acc" onclick="event.stopPropagation()"><button class="btn btn-l btn-s" onclick="copiarExtracto(\'' + esc(x.id) + '\')">📋 Copiar extracto y cita</button>' +
         '<button class="btn btn-img btn-s" onclick="imagenDeBusqueda(\'' + esc(x.id) + '\')">🖼️ Imagen para estado</button></div>')).join('')
         : '<div class="vacio">No encontré sentencias con esas palabras. Pruebe con menos palabras o sinónimos (por ejemplo: "aprehensión" en lugar de "detención").</div>');
@@ -425,12 +433,12 @@ function cajaCriterio(f) {
   return '<div class="caja" style="background:#fff"><h4>⚖️ Carácter del criterio</h4>' + car + est + (c.frase ? '<p class="peq"><i>«' + esc(c.frase) + '»</i></p>' : '') + pre + rei +
     '<p class="peq" style="margin-top:6px">Detectado automáticamente a partir del texto de la sentencia. Verifique antes de citar.</p></div>';
 }
-let fichaRoles = null, textoPars = null;
+let fichaRoles = null, fichaDet = null, textoPars = null;
 async function verTexto() {
   const z = $('f-texto-zona'); if (!fichaActual) return;
   z.innerHTML = '<div class="vacio"><div class="giro"></div>Cargando el texto completo…</div>';
   try {
-    if (!textoActual) { const rr = await llamar('jurisFicha', { id: fichaActual.id, conTexto: true }); textoActual = rr.texto || ''; fichaRoles = rr.ficha.roles || null; fichaActual.etiquetas = rr.ficha.etiquetas; }
+    if (!textoActual) { const rr = await llamar('jurisFicha', { id: fichaActual.id, conTexto: true }); textoActual = rr.texto || ''; fichaRoles = rr.ficha.roles || null; fichaDet = rr.ficha.detalles || null; fichaActual.etiquetas = rr.ficha.etiquetas; }
     const terms = vistaAnterior === 'buscar' && busquedaActual ? busquedaActual.terminos : [];
     z.innerHTML = '<div class="acc"><button class="btn btn-l btn-s" onclick="descargar()">⬇️ Descargar (.txt)</button><button class="btn btn-l btn-s" onclick="copiar(textoActual)">📋 Copiar todo</button>' +
       '<button class="btn btn-img btn-s" onclick="imagenDeSeleccion()">🖼️ Imagen del párrafo seleccionado</button></div>' +
@@ -447,9 +455,9 @@ function textoConSecciones(t, terms) {
   const grupo = r => r === 'titulo' ? null : ETQ_SALA.has(r) ? (r === 'dispositiva' ? 'disp' : 'sala') : (r === 'desconocido' ? null : 'otra:' + (r === 'encabezado' ? 'antecedentes' : r.replace(/^cita/, '').toLowerCase()));
   let out = '', previo = null;
   textoPars.forEach((p, k) => {
-    const r = fichaRoles[k], g = grupo(r);
+    const r = fichaRoles[k], d = (fichaDet || [])[k] || '', g0 = grupo(r), g = g0 && g0.startsWith('otra') && d ? 'otra:' + d : g0;
     if (g && g !== previo) {
-      const txt = g === 'sala' ? '🏛️ Razonamiento de la Sala' : g === 'disp' ? '⚖️ Dispositiva' : '⚠️ ' + (et[r] || '');
+      const txt = g === 'sala' ? '🏛️ Razonamiento de la Sala' : g === 'disp' ? '⚖️ Dispositiva' : '⚠️ ' + (d || et[r] || '');
       out += '<span class="sec ' + (g === 'sala' ? 'sala' : g === 'disp' ? 'disp' : 'otra') + '">' + esc(txt) + '</span>\n';
       previo = g;
     }
@@ -464,7 +472,7 @@ async function copiar(t) {
 function copiarExtracto(id) {
   const x = (busquedaActual && busquedaActual.resultados || []).find(r => r.id === id); if (!x) return;
   const f = { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po };
-  copiar(x.fragmentos.map((t, i) => { const rol = (x.fragRoles || [])[i]; return (rol && rol !== 'desconocido' ? (ETQ_SALA.has(rol) ? 'Extracto de la Sala: ' : 'Alegatos o decisión de instancia citados en la sentencia (no es criterio de la Sala): ') : '') + '«' + t + '»'; }).join('\n\n') + '\n\n(' + cita(f).replace(/\.$/, '') + ')');
+  copiar(x.fragmentos.map((t, i) => { const rol = (x.fragRoles || [])[i]; return (rol && rol !== 'desconocido' ? (ETQ_SALA.has(rol) ? 'Extracto de la Sala: ' : ((x.fragEt || [])[i] || 'Alegatos o decisión de instancia citados en la sentencia (no es criterio de la Sala)') + ': ') : '') + '«' + t + '»'; }).join('\n\n') + '\n\n(' + cita(f).replace(/\.$/, '') + ')');
 }
 function compartir() {
   const f = fichaActual; if (!f) return;

@@ -215,6 +215,7 @@ exports.jurisFicha = F.runWith({ memory: '512MB' }).https.onCall(async (data, co
     const e = A.estructura(texto);
     f.etiquetas = A.ROL;
     f.roles = e.reconocida ? e.parrafos.map(o => o.rol) : null;
+    f.detalles = e.reconocida ? e.parrafos.map(o => o.det || '') : null;
   }
   f.leyes = LEY_NOMBRE;
   try { f.vigencia = (await alertasVigencia(f)).map(a => ({ ley: a.ley, num: a.num, reforma: a.reforma, anterior: { gaceta: a.anterior.gaceta, fecha: a.anterior.fecha }, equivalente: a.equivalente ? a.equivalente.num : null })); } catch (e) { console.error('vigencia', e); }
@@ -386,7 +387,7 @@ const cacheTextos = new Map();   // id -> { parrafos, normal, arts }
 const prepararTexto = t => {
   const e = A.estructura(t);
   const ps = e.parrafos.filter(o => o.rol !== 'titulo' && o.t.length > 40);
-  return { parrafos: ps.map(o => o.t), roles: ps.map(o => o.rol), reconocida: e.reconocida, normal: ps.map(o => norm(o.t)), arts: articulosDe(t) };
+  return { parrafos: ps.map(o => o.t), roles: ps.map(o => o.rol), dets: ps.map(o => o.det || ''), reconocida: e.reconocida, normal: ps.map(o => norm(o.t)), arts: articulosDe(t) };
 };
 const pesoRol = (tx, i) => tx.reconocida ? (A.PESO[tx.roles[i]] || 0.5) : 1;
 async function textosDe(lista) {
@@ -425,8 +426,16 @@ function puntuar(tx, meta, q, idf) {
   let orden = marcas.map((m, i) => ({ i, s: m.reduce((a, c) => a + peso(c), 0) * pesoRol(tx, i) + (i === mejorI || i === mejorI + 1 ? 0.5 : 0) }))
     .filter(o => o.s > 0.5);
   if (!orden.length && articulos.length) orden = tx.normal.map((pn, i) => ({ i, s: articulos.some(a => new RegExp('\\bart(iculos?|s?\\.)\\s*' + a.n + '\\b').test(pn)) ? 1 : 0 })).filter(o => o.s);
+  // Con estructura reconocida, los extractos principales son de la Sala; lo demás va a "Ver contexto"
+  const deSala = i => !tx.reconocida || A.DE_LA_SALA.has(tx.roles[i]);
+  if (tx.reconocida && orden.some(o => deSala(o.i))) orden = orden.filter(o => deSala(o.i));
   orden = orden.sort((a, b) => b.s - a.s).slice(0, 2).sort((a, b) => a.i - b.i);
-  return { puntos, cobertura, frag: orden.map(o => tx.parrafos[o.i].slice(0, 900)), fragRol: orden.map(o => tx.reconocida ? tx.roles[o.i] : 'desconocido') };
+  const usados = new Set(orden.map(o => o.i));
+  const ctx = !tx.reconocida ? [] : marcas.map((m, i) => ({ i, s: m.reduce((a, c) => a + peso(c), 0) }))
+    .filter(o => o.s > 0.5 && !usados.has(o.i) && A.CONTEXTO.has(tx.roles[o.i]))
+    .sort((a, b) => b.s - a.s).slice(0, 3).sort((a, b) => a.i - b.i)
+    .map(o => ({ t: tx.parrafos[o.i].slice(0, 900), et: tx.dets[o.i] || A.ROL[tx.roles[o.i]] }));
+  return { puntos, cobertura, frag: orden.map(o => tx.parrafos[o.i].slice(0, 900)), fragRol: orden.map(o => tx.reconocida ? tx.roles[o.i] : 'desconocido'), fragEt: orden.map(o => tx.reconocida ? (tx.dets[o.i] || A.ROL[tx.roles[o.i]]) : ''), ctx };
 }
 
 exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.onCall(async (data, context) => {
@@ -453,7 +462,7 @@ exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.on
   return {
     total: res.length, revisadas: lista.length, terminos: resaltar,
     entendido: q.conceptos.map(c => c.alts.length > 1 ? c.k + ' (y sinónimos)' : c.k).concat(q.articulos.map(a => 'art. ' + a.n + (a.ley ? ' ' + a.ley : ''))),
-    resultados: res.slice(0, 25).map(o => { const { pr, ...x } = o.x; return Object.assign(x, { cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag, fragRoles: o.fragRol }); }),
+    resultados: res.slice(0, 25).map(o => { const { pr, ...x } = o.x; return Object.assign(x, { cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag, fragRoles: o.fragRol, fragEt: o.fragEt, contexto: o.ctx }); }),
     etiquetas: A.ROL, calculo: pideCalculo(data.q) ? CALCULADORA : null
   };
 });
@@ -850,7 +859,8 @@ REGLAS OBLIGATORIAS
 7. No garantice resultados. Si algo es crítico, recomiende verificar en el texto completo de la sentencia.
 8. CRITERIO DE LA SALA: solo es criterio de la Sala lo que la Sala razona (los extractos marcados "de la Sala" y, en el texto completo, las secciones marcadas [RAZONAMIENTO DE LA SALA]). Los alegatos de las partes, la decisión del tribunal de instancia y los antecedentes NO son criterio de la Sala: nunca los presente como tal; si los menciona, diga de quién son.
 9. CARÁCTER VINCULANTE: solo la Sala Constitucional fija interpretaciones vinculantes (art. 335 CRBV). Indique "vinculante" únicamente cuando la fuente diga "Carácter: VINCULANTE". La doctrina de la Sala de Casación Penal no es vinculante. Si la fuente dice que el criterio es reiterado o que hubo un cambio de criterio, dígalo y nombre las sentencias citadas.
-10. CÁLCULOS: NO haga cuentas de penas, fechas, cómputos, redenciones ni plazos para beneficios: los modelos de IA se equivocan con días y meses. Explique la regla y los requisitos con sus fuentes y remita al abogado a la Calculadora Penal de Consultora Iuris para el cálculo exacto.`;
+10. CÁLCULOS: NO haga cuentas de penas, fechas, cómputos, redenciones ni plazos para beneficios: los modelos de IA se equivocan con días y meses. Explique la regla y los requisitos con sus fuentes y remita al abogado a la Calculadora Penal de Consultora Iuris para el cálculo exacto.
+11. PERTINENCIA: mencione solo las sentencias que tengan relación con la pregunta. No haga listas de sentencias de otros temas. Si ninguna es pertinente, dígalo en una frase.`;
 
 const claveGemini = () => String(process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_BASE = () => process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta';
@@ -1092,7 +1102,7 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
       const e = A.estructura(crudo);
       const MARCA = { sala: 'RAZONAMIENTO DE LA SALA', citaSala: 'RAZONAMIENTO DE LA SALA (cita su jurisprudencia)', citaNorma: 'RAZONAMIENTO DE LA SALA (transcribe normas)', partes: 'ALEGATOS DE LAS PARTES — no es criterio de la Sala', citaPartes: 'ALEGATOS DE LAS PARTES — no es criterio de la Sala', recurrida: 'DECISIÓN DEL TRIBUNAL DE INSTANCIA — no es criterio de la Sala', citaRecurrida: 'DECISIÓN DEL TRIBUNAL DE INSTANCIA — no es criterio de la Sala', antecedentes: 'ANTECEDENTES', encabezado: 'ANTECEDENTES', dispositiva: 'DISPOSITIVA' };
       let tx = '', previa = '';
-      for (const o of e.parrafos) { const m = e.reconocida && o.rol !== 'titulo' ? MARCA[o.rol] : ''; if (m && m !== previa) { tx += '\n[' + m + ']\n'; previa = m; } tx += o.t + '\n'; }
+      for (const o of e.parrafos) { const m = e.reconocida && o.rol !== 'titulo' ? (o.det ? o.det.replace(' (no es criterio de la Sala)', '').toUpperCase() + ' — no es criterio de la Sala' : MARCA[o.rol]) : ''; if (m && m !== previa) { tx += '\n[' + m + ']\n'; previa = m; } tx += o.t + '\n'; }
       tx = tx.slice(0, 230000);
       fuentes.push({ ref: 'S1', id: sid, sala: principal.sala, numero: principal.numero, fecha: principal.fecha });
       bloque += cab('S1', principal) + '\nSENTENCIA QUE EL ABOGADO PIDE ANALIZAR (texto completo):\n' + tx + '\n\n';
@@ -1133,7 +1143,7 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
       for (const al of await alertasVigencia(f)) alertas.push('La sentencia [' + ref + '] (' + f.fecha.split('-').reverse().join('/') + ') aplicó el artículo ' + al.num + ' del ' + (LEY_NOMBRE[al.ley] || al.ley) + ' en su versión de ' + al.anterior.fecha.split('-').reverse().join('/') + ' (Gaceta ' + al.anterior.gaceta + '), que fue reformado por la Gaceta ' + al.reforma.gaceta + ' del ' + al.reforma.fecha.split('-').reverse().join('/') + '.' + (al.equivalente ? ' Su contenido equivale hoy al artículo ' + al.equivalente.num + '.' : ''));
     }
     const fuentesTxt = 'FUENTES\n\n== SENTENCIAS ==\n' + (bloque || '(No se encontraron sentencias pertinentes en la base.)\n') +
-      '\n== LEYES ==\n' + (leyesTxt.length ? leyesTxt.join('\n\n') : '(Ningún artículo pertinente cargado.)') +
+      '\n== LEYES ==\n' + (leyesTxt.length ? leyesTxt.join('\n\n') : '(Para esta consulta no se adjuntaron artículos: ni la pregunta ni las sentencias encontradas citan un artículo concreto. Esto NO significa que la ley no esté cargada: no diga que no está cargada; puede mencionar los artículos que conozca indicando que el abogado debe verificar su texto vigente.)') +
       (sinCargar.size ? '\nLeyes citadas que AÚN NO están cargadas en la base: ' + [...sinCargar].join(', ') + '.' : '') +
       '\n\n== ALERTAS DE VIGENCIA DEL SISTEMA ==\n' + (alertas.length ? alertas.join('\n') : '(Ninguna detectada.)');
     const contents = msgs.slice(0, -1).map(m => ({ role: m.rol === 'ia' ? 'model' : 'user', parts: [{ text: m.texto }] }));
