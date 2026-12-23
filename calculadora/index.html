@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora Penal Iuris · Cómputo, dosimetría y prescripción</title>
-<meta name="description" content="Cómputo de pena con redenciones, dosimetría y prescripciones para abogados penalistas de Venezuela. 3 cálculos gratis.">
+<meta name="description" content="Cómputo de pena con redenciones, dosimetría y prescripciones para abogados penalistas de Venezuela. 1 cálculo gratis cada 48 horas.">
 <meta name="theme-color" content="#0f1b3d">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -57,7 +57,7 @@ input,select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #b9b1
 .dato.tot b{color:var(--n);font-size:18px}
 .grande{font-family:Georgia,serif;font-size:26px;line-height:1.25;color:var(--n);font-weight:700}
 .ben{padding:12px 0;border-bottom:1px solid var(--linea)}.ben:last-child{border:0}.ben h4{margin:0 0 6px;font-size:16px;color:var(--n)}
-.ben .g2 div{font-size:14px;color:var(--m)}.ben strong{display:block;font-size:18px;color:var(--t);font-variant-numeric:tabular-nums}.ben .ya{color:var(--ok)}
+.ben .meta{margin:0 0 8px;font-size:15px}.ben .g2 div{font-size:14px;color:var(--m)}.ben strong{display:block;font-size:18px;color:var(--t);font-variant-numeric:tabular-nums}.ben .ya{color:var(--ok)}
 pre{white-space:pre-wrap;word-break:break-word;background:var(--caja);border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin:8px 0 0}
 summary{cursor:pointer;font-weight:600;color:var(--n);min-height:44px;display:flex;align-items:center}
 .opc{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--linea);padding:12px;font-size:15px;font-family:inherit;color:var(--t);cursor:pointer}
@@ -84,7 +84,7 @@ dialog ol{padding-left:20px}dialog li{margin:8px 0}
     <p>Cómputo de pena con redenciones, dosimetría y prescripciones. Resultado con fechas y fundamento, listo para copiar o imprimir.</p>
     <div id="g-btn"></div>
     <button class="btn" style="background:#fff;color:#1f1f1f" id="btn-google" hidden>Continuar con Google</button>
-    <p class="peq" style="color:#dfe3ef;margin:12px auto 0">3 cálculos gratis. Después, un pago único de $5 y es suya de por vida.</p>
+    <p class="peq" style="color:#dfe3ef;margin:12px auto 0">1 cálculo gratis cada 48 horas. Con un pago único de $5, sin límites y de por vida.</p>
     <button class="btn btn-l instalar" style="margin-top:18px">📲 Instalar la app</button>
     <div id="err-entrada" class="err" role="alert" hidden></div>
   </div>
@@ -107,17 +107,17 @@ dialog ol{padding-left:20px}dialog li{margin:8px 0}
         <h2>Condena y detención</h2>
         <label for="c-nom">Nombre o expediente (opcional)</label><input id="c-nom" maxlength="120" autocomplete="off">
         <div class="peq">Solo para identificar la hoja que imprima. No sale de su equipo.</div>
-        <div class="et">Pena impuesta</div><div class="g3" data-lapso="c-pena"></div>
-        <label class="si"><input type="checkbox" id="c-acum"> Estuvo detenido en varios períodos</label>
-        <div id="c-periodos" hidden><div id="l-periodos"></div><button class="btn btn-l ancho" id="mas-periodo">+ Agregar período anterior</button></div>
+        <div class="et">Pena impuesta (si hay acumulación, la pena ya acumulada)</div><div class="g3" data-lapso="c-pena"></div>
+        <label class="si"><input type="checkbox" id="c-acum"> Estuvo detenido más de una vez</label>
+        <div id="c-periodos" hidden><p class="peq" style="margin:0">Agregue cada detención anterior, desde que entró hasta que salió. Todas se suman a la detención actual.</p><div id="l-periodos"></div><button class="btn btn-l ancho" id="mas-periodo">+ Agregar otra detención anterior</button></div>
         <label for="c-det" id="et-det">Fecha de detención</label><input type="date" id="c-det">
         <label for="c-corte">Calcular a la fecha</label><input type="date" id="c-corte">
       </div>
       <div class="bloque">
         <h2>Redenciones</h2>
-        <p class="peq" style="margin:0">Agregue cada período de trabajo o estudio y la app calcula lo redimido, o escriba el tiempo si el tribunal ya lo reconoció.</p>
+        <p class="peq" style="margin:0">Agregue cada período de trabajo o estudio y la app calcula lo redimido, o escriba el tiempo si el tribunal ya la decretó.</p>
         <div id="l-red"></div>
-        <div class="fila"><button class="btn btn-l" id="mas-labor">+ Calcular por trabajo o estudio</button><button class="btn btn-l" id="mas-manual">+ Ya reconocida</button></div>
+        <div class="fila"><button class="btn btn-l" id="mas-labor">+ Calcular por trabajo o estudio</button><button class="btn btn-l" id="mas-manual">+ Ya decretada por el tribunal</button></div>
       </div>
       <div class="err" role="alert" hidden></div>
       <button class="btn btn-o ancho calcular" data-t="computo">Calcular cómputo</button>
@@ -195,7 +195,9 @@ const $ = id => document.getElementById(id), $$ = (s, r) => [...(r || document).
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
 const msgErr = e => !navigator.onLine ? 'No hay conexión a internet. Los cálculos se hacen en línea.' : (e && e.code === 'internal') ? 'No pudimos conectar con el servidor. Intente de nuevo; si falló, no se descontó ningún cálculo.' : (e && e.message) || 'Ocurrió un error. Intente de nuevo.';
-let acceso = null, sinCupo = () => acceso && !acceso.pagado && !acceso.quedan;
+const cuando = t => new Date(t).toLocaleString('es-VE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+let acceso = null, sinCupo = () => acceso && !acceso.pagado && !acceso.quedan && acceso.proximo > Date.now();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && acceso) pintarSaldo(); });   // al volver a la app puede haber ya otro gratis
 
 // ===== Entrada con Google =====
 function errEntrada(e) { const x = $('err-entrada'); x.textContent = 'No se pudo entrar con Google: ' + msgErr(e); x.hidden = false; }
@@ -230,7 +232,7 @@ function pintarSaldo() {
   if (!a) { s.textContent = 'Consultando su acceso…'; return; }
   s.hidden = a.pagado && !a.provisional;
   s.innerHTML = a.pagado ? '✅ Acceso activo. Estamos confirmando su pago.' :
-    '<span>' + (a.quedan ? 'Le ' + (a.quedan === 1 ? 'queda <b>1</b> cálculo gratis' : 'quedan <b>' + a.quedan + '</b> cálculos gratis') : 'Ya usó sus cálculos gratis') + '</span><button class="btn btn-o" onclick="abrirPago()">De por vida por $' + a.precio + '</button>';
+    '<span>' + (sinCupo() ? 'Próximo cálculo gratis: <b>' + cuando(a.proximo) + '</b>' : 'Tiene <b>1</b> cálculo gratis') + '</span><button class="btn btn-o" onclick="abrirPago()">De por vida por $' + a.precio + '</button>';
 }
 
 // ===== Formularios =====
@@ -249,17 +251,17 @@ function sub(cont, titulo, html) {
 }
 
 // Cómputo: períodos y redenciones
-function masPeriodo() { const n = ++serie; sub($('l-periodos'), 'Período anterior', '<div class="g2"><div><label for="pi' + n + '">Desde</label><input type="date" class="ini" id="pi' + n + '"></div><div><label for="pf' + n + '">Hasta</label><input type="date" class="fin" id="pf' + n + '"></div></div>'); }
+const numerar = () => $$('#l-periodos .cab span').forEach((s, i) => s.textContent = (i + 1) + 'ª detención');
+function masPeriodo() { const n = ++serie, d = sub($('l-periodos'), '', '<div class="g2"><div><label for="pi' + n + '">Desde (entró)</label><input type="date" class="ini" id="pi' + n + '"></div><div><label for="pf' + n + '">Hasta (salió)</label><input type="date" class="fin" id="pf' + n + '"></div></div>'); d.querySelector('.quitar').addEventListener('click', numerar); numerar(); }
 $('mas-periodo').onclick = masPeriodo;
-$('c-acum').onchange = e => { $('c-periodos').hidden = !e.target.checked; $('et-det').textContent = e.target.checked ? 'Detención actual, desde' : 'Fecha de detención'; if (e.target.checked && !$('l-periodos').children.length) masPeriodo(); };
-$('mas-manual').onclick = () => { const p = 'rm' + ++serie, d = sub($('l-red'), 'Redención reconocida', '<div class="g3">' + LAPSO(p) + '</div>'); d.leer = () => Object.assign({ tipo: 'manual' }, leerLapso(p)); };
+$('c-acum').onchange = e => { $('c-periodos').hidden = !e.target.checked; $('et-det').textContent = e.target.checked ? 'Detención actual: fecha en que volvió a quedar detenido' : 'Fecha de detención'; if (e.target.checked && !$('l-periodos').children.length) masPeriodo(); };
+$('mas-manual').onclick = () => { const p = 'rm' + ++serie, d = sub($('l-red'), 'Redención ya decretada por el tribunal', '<div class="g3">' + LAPSO(p) + '</div>'); d.leer = () => Object.assign({ tipo: 'manual' }, leerLapso(p)); };
 $('mas-labor').onclick = () => {
   const p = 'rl' + ++serie, d = sub($('l-red'), 'Trabajo o estudio', '<div class="g2"><div><label for="' + p + 'i">Inicio</label><input type="date" id="' + p + 'i"></div><div><label for="' + p + 'f">Fin</label><input type="date" id="' + p + 'f"></div><div><label for="' + p + 's">Días por semana</label><input type="number" inputmode="numeric" min="1" max="7" value="5" id="' + p + 's"></div><div><label for="' + p + 'h">Horas por día</label><input type="number" inputmode="numeric" min="1" max="24" value="8" id="' + p + 'h"></div></div><button class="btn btn-l ancho" style="margin-top:12px">Calcular esta redención</button><div class="prev" aria-live="polite"></div>');
   d.leer = () => ({ tipo: 'labor', inicio: $(p + 'i').value, fin: $(p + 'f').value, diasSemana: $(p + 's').value, horasDia: $(p + 'h').value });
   const prev = d.querySelector('.prev'), b = d.querySelector('.btn');
   d.oninput = () => prev.innerHTML = '';
   b.onclick = async () => {
-    if (sinCupo()) return abrirPago();
     b.disabled = true;
     try { const r = (await llamar('calcCalcular', { tipo: 'redencion', datos: d.leer() })).resultado; prev.innerHTML = '<div class="bien">Redime <b>' + esc(r.lapso) + '</b><br><span class="peq">' + r.diasTrabajados + ' días laborados (' + esc(r.lapsoLaborado) + '). Se suma al cómputo.</span></div>'; }
     catch (e) { if (e.code === 'resource-exhausted') abrirPago(); else prev.innerHTML = '<div class="err">' + esc(msgErr(e)) + '</div>'; }
@@ -274,7 +276,7 @@ function buscador(cont, alElegir, manual) {
   const q = $('q' + n), ops = cont.querySelector('.ops'), info = cont.querySelector('.info');
   const elegir = d => {
     elegido = d; ops.hidden = true; q.value = d ? d.nombre : q.value;
-    info.innerHTML = d ? '<div class="sub"><b>' + esc(d.nombre) + '</b><br>' + esc([d.ley, d.articulo && 'art. ' + d.articulo].filter(Boolean).join(', ')) + '<br>' + esc(d.tipoSancion) + ' de ' + d.min + ' a ' + d.max + ' años · Término medio: <b>' + esc(d.medio) + '</b>' + (d.condicion === 'Imprescriptible' ? '<br><b>Imprescriptible</b>' : '') + '</div>' : '';
+    info.innerHTML = d ? '<div class="sub"><b>' + esc(d.nombre) + '</b><br>' + esc([d.ley, d.articulo && 'art. ' + d.articulo].filter(Boolean).join(', ')) + '<br>' + esc(d.tipoSancion) + ' ' + esc(d.rango) + ' · Término medio: <b>' + esc(d.medio) + '</b>' + (d.condicion === 'Imprescriptible' ? '<br><b>Imprescriptible</b>' : '') + '</div>' : '';
     alElegir(d);
   };
   q.oninput = () => {
@@ -326,14 +328,14 @@ $('d-conc').onchange = e => $('d-ideal').hidden = e.target.value !== 'Ideal';
 $('d-adm').onchange = e => $('d-adm-f').hidden = !e.target.checked;
 
 // Prescripción
-const busP = buscador($('p-delito'), d => { if (d) $('man').open = false; }, '<details id="man"><summary>No aparece: escribir los datos a mano</summary><div class="g2"><div><label for="x-min">Pena mínima (años)</label><input id="x-min" inputmode="decimal"></div><div><label for="x-max">Pena máxima (años)</label><input id="x-max" inputmode="decimal"></div></div><label for="x-tipo">Tipo de pena</label><select id="x-tipo"><option>Prisión</option><option>Presidio</option><option>Arresto</option><option>Relegación</option><option>Confinamiento</option><option>Expulsión</option><option>Multa</option><option>Suspensión</option></select></details>');
+const busP = buscador($('p-delito'), d => { if (d) $('man').open = false; }, '<details id="man"><summary>No aparece: escribir los datos a mano</summary><div class="et">Pena mínima</div><div class="g3">' + LAPSO('x-min') + '</div><div class="et">Pena máxima</div><div class="g3">' + LAPSO('x-max') + '</div><label for="x-tipo">Tipo de pena</label><select id="x-tipo"><option>Prisión</option><option>Presidio</option><option>Arresto</option><option>Relegación</option><option>Confinamiento</option><option>Expulsión</option><option>Multa</option><option>Suspensión</option></select></details>');
 $('p-ejec').onchange = e => { const v = e.target.value; $('p-ejec-f').hidden = v === 'Consumado'; $('p-ejec-v').value = v === 'Frustrado' ? '1/3' : v === 'Tentativa' ? '1/2' : ''; };
 $('p-susp').onchange = e => $('p-susp-f').hidden = !e.target.checked;
 
 const LEER = {
   computo: () => ({ pena: leerLapso('c-pena'), acumulado: $('c-acum').checked, periodos: $('c-acum').checked ? $$('#l-periodos .sub').map(d => ({ inicio: d.querySelector('.ini').value, fin: d.querySelector('.fin').value })) : [], fDetencion: $('c-det').value, fCorte: $('c-corte').value, redenciones: $$('#l-red .sub').map(d => d.leer()) }),
   dosimetria: () => ({ delitos: $$('.delito').map(d => d.leer()), concurso: $('d-conc').value, fracIdeal: $('d-frac').value, admisionGlobal: $('d-adm').checked, fracAdmision: $('d-adm-v').value }),
-  accion: () => { const d = busP.elegido(); return { delitoId: d ? d.id : '', manual: !d && $('man').open ? { nombre: busP.texto(), min: $('x-min').value, max: $('x-max').value, tipoSancion: $('x-tipo').value } : null, ejecucion: $('p-ejec').value, fracEjecucion: $('p-ejec-v').value, intervencion: $('p-int').value, fHecho: $('p-hecho').value, suspension: $('p-susp').checked, fSuspInicio: $('p-s1').value, fSuspFin: $('p-s2').value }; },
+  accion: () => { const d = busP.elegido(); return { delitoId: d ? d.id : '', manual: !d && $('man').open ? { nombre: busP.texto(), min: leerLapso('x-min'), max: leerLapso('x-max'), tipoSancion: $('x-tipo').value } : null, ejecucion: $('p-ejec').value, fracEjecucion: $('p-ejec-v').value, intervencion: $('p-int').value, fHecho: $('p-hecho').value, suspension: $('p-susp').checked, fSuspInicio: $('p-s1').value, fSuspFin: $('p-s2').value }; },
   pena: () => ({ pena: leerLapso('n-pena'), tipo: $('n-tipo').value, fInicio: $('n-ini').value, concurso: $('n-conc').checked })
 };
 
@@ -342,10 +344,10 @@ const dato = (a, b, c) => '<div class="dato ' + (c || '') + '"><span>' + esc(a) 
 const fundamento = t => '<details open><summary>Fundamento del cálculo</summary><pre>' + esc(t) + '</pre></details>';
 const PINTAR = {
   computo: r => '<h2>Cómputo al ' + r.corte + '</h2>' + r.avisos.map(a => '<div class="aviso">⚠️ ' + esc(a) + '</div>').join('') +
-    dato('Pena impuesta', r.pena) + dato('Tiempo físico', r.fisico) + dato('Tiempo redimido', r.redimido) + dato('Total cumplido', r.total, 'tot') + dato('Le falta', r.resta) +
-    '<details' + (r.detenciones.length + r.redenciones.length > 1 ? ' open' : '') + '><summary>Detalle de detenciones y redenciones</summary>' + r.detenciones.map(d => dato(d.nombre + ': ' + d.desde + ' al ' + d.hasta, d.lapso)).join('') +
-    r.redenciones.map(d => dato(d.tipo === 'labor' ? 'Redención por labor: ' + d.desde + ' al ' + d.hasta + ', ' + d.diasSemana + ' días por semana, ' + d.horasDia + ' h (' + d.diasTrabajados + ' días laborados)' : 'Redención reconocida', d.lapso)).join('') + '</details>' +
-    '<h3 style="margin-top:16px">Beneficios y cumplimiento</h3>' + r.beneficios.map(b => '<div class="ben"><h4>' + esc(b.nombre) + '</h4><div class="g2">' + [['Con redenciones', b.mixto], ['Solo tiempo físico', b.fisico]].map(([t, e]) => '<div>' + t + '<strong class="' + (e.cumplido ? 'ya' : '') + '">' + e.fecha + '</strong>' + (e.cumplido ? '✅ Cumplido' : 'Faltan ' + esc(e.falta)) + '</div>').join('') + '</div></div>').join(''),
+    dato('Pena impuesta', r.pena) + (r.detenciones.length > 1 ? r.detenciones.map(d => dato(d.nombre + ': ' + d.desde + ' al ' + d.hasta, d.lapso)).join('') : '') + dato(r.detenciones.length > 1 ? 'Tiempo físico (suma de las ' + r.detenciones.length + ' detenciones)' : 'Tiempo físico', r.fisico) + dato('Tiempo redimido', r.redimido) + dato('Total cumplido', r.total, 'tot') + dato('Le falta', r.resta) +
+    '<details' + (r.redenciones.length ? ' open' : '') + '><summary>Detalle de detención y redenciones</summary>' + (r.detenciones.length > 1 ? '' : r.detenciones.map(d => dato(d.nombre + ': ' + d.desde + ' al ' + d.hasta, d.lapso)).join('')) +
+    r.redenciones.map(d => dato(d.tipo === 'labor' ? 'Redención por labor: ' + d.desde + ' al ' + d.hasta + ', ' + d.diasSemana + ' días por semana, ' + d.horasDia + ' h (' + d.diasTrabajados + ' días laborados)' : 'Redención decretada por el tribunal', d.lapso)).join('') + '</details>' +
+    '<h3 style="margin-top:16px">Beneficios y cumplimiento</h3>' + r.beneficios.map(b => '<div class="ben"><h4>' + esc(b.nombre) + '</h4><p class="meta">' + esc(b.parte || 'Pena completa') + ': <b>' + esc(b.meta) + '</b></p><div class="g2">' + [['Con redenciones', b.mixto], ['Solo tiempo físico', b.fisico]].map(([t, e]) => '<div>' + t + '<strong class="' + (e.cumplido ? 'ya' : '') + '">' + e.fecha + '</strong>' + (e.cumplido ? '✅ Cumplido' : 'Faltan ' + esc(e.falta)) + '</div>').join('') + '</div></div>').join(''),
   dosimetria: r => '<h2>Pena estimada</h2><div class="grande">' + esc(r.pena) + '</div><p class="peq">Contada desde hoy (' + r.desde + ') se cumpliría el ' + r.fecha + '. Si ya estuvo detenido, use Cómputo.</p>' + (r.delitos.length > 1 ? r.delitos.map(d => dato(d.nombre, d.pena)).join('') : '') + fundamento(r.iter),
   accion: r => r.imprescriptible ? '<h2>Acción penal</h2><div class="grande">Imprescriptible</div>' + fundamento(r.iter) :
     '<h2>Prescripción de la acción penal</h2>' + [['Ordinaria', r.ordinaria], ['Judicial o extraordinaria', r.extraordinaria]].map(([t, e]) => '<div class="ben"><h4>' + t + '</h4><div class="grande">' + e.fecha + '</div><div class="peq">' + e.lapso + (r.suspendidos ? ' + ' + r.suspendidos + ' días de suspensión' : '') + ' · ' + (e.cumplida ? 'El lapso ya transcurrió' : 'Aún no se cumple') + '</div></div>').join('') + '<div class="aviso">Verifique si hubo actos que interrumpieron la prescripción (art. 110 CP).</div>' + fundamento(r.iter),
@@ -355,7 +357,7 @@ $$('.calcular').forEach(b => {
   const zona = b.parentElement, err = [...zona.children].find(x => x.classList.contains('err')), sal = [...zona.children].find(x => x.classList.contains('salida')), t = b.dataset.t, txt = b.textContent;
   zona.addEventListener('input', () => { if (sal.innerHTML) sal.innerHTML = ''; });   // un resultado viejo no debe quedar junto a datos nuevos
   b.onclick = async () => {
-    err.hidden = true; if (sinCupo()) return abrirPago();
+    err.hidden = true;
     b.disabled = true; b.textContent = 'Calculando…';
     try {
       const r = await llamar('calcCalcular', { tipo: t, datos: LEER[t]() }); acceso = r.acceso; pintarSaldo();
@@ -366,7 +368,7 @@ $$('.calcular').forEach(b => {
       i.onclick = () => { $$('details', sal).forEach(d => d.open = true); print(); };
       sal.firstChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
-      if (e.code === 'resource-exhausted') { if (acceso) { acceso.quedan = 0; pintarSaldo(); } abrirPago(); }
+      if (e.code === 'resource-exhausted') { abrirPago(); }
       else { err.textContent = msgErr(e); err.hidden = false; err.scrollIntoView({ block: 'center' }); }
     }
     b.disabled = false; b.textContent = txt;
@@ -400,7 +402,7 @@ function pintarPago() {
   const monto = enBs ? (tot ? 'Bs ' + fmt(tot) : '$' + usd + ' a la tasa BCV') : m === 'breb' ? (tot ? 'COP ' + Math.round(tot).toLocaleString('es-CO') : '$' + usd + ' en pesos') : m === 'binance' ? usd + ' USDT' : '$' + usd;
   const F = { pagomovil: [['Banco', x.banco], ['Teléfono', x.telefono], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], transferencia: [['Banco', x.banco], ['Cuenta', x.numero], ['Tipo', x.tipo], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], zelle: [['Zelle', x.cuenta], ['Titular', x.titular]], binance: [['Binance ID', x.uid], ['Usuario', x.nombre]], breb: [['Llave Bre-B', x.llave], ['Titular', x.titular]] }[m] || [];
   const campo = (id, t, a) => '<label for="' + id + '">' + t + '</label><input id="' + id + '" ' + (a || '') + '>';
-  $('pago').innerHTML = '<h2>De por vida por $' + usd + '</h2><p style="margin-top:0">' + (pg.quedan ? '' : 'Ya usó sus ' + pg.gratis + ' cálculos gratis. ') + 'Un solo pago, sin mensualidades: cómputo, dosimetría y prescripciones sin límite con su cuenta de Google.</p>' +
+  $('pago').innerHTML = '<h2>De por vida por $' + usd + '</h2><p style="margin-top:0">' + (pg.quedan ? '' : 'Ya usó su cálculo gratis; el próximo será el <b>' + cuando(pg.proximo) + '</b>. ') + 'Un solo pago, sin mensualidades: cómputo, dosimetría y prescripciones sin límite con su cuenta de Google.</p>' +
     (rec ? '<div class="err">No pudimos confirmar su pago anterior (ref. ' + esc(rec.referencia) + ')' + (rec.motivo ? ': ' + esc(rec.motivo) : '.') + '</div>' : '') +
     (!m ? '<div class="aviso">Escríbanos por WhatsApp para darle los datos de pago.</div><a class="btn btn-o ancho" target="_blank" rel="noopener" href="https://wa.me/584247640846?text=Hola%2C%20quiero%20pagar%20la%20Calculadora%20Penal.">Pagar por WhatsApp</a>' :
       '<div class="chips">' + Object.keys(MET).filter(k => p[k === 'pagomovil' ? 'pagoMovil' : k]).map(k => '<button class="chip" aria-pressed="' + (k === m) + '" onclick="met=\'' + k + '\';pintarPago()">' + MET[k] + '</button>').join('') + '</div>' +

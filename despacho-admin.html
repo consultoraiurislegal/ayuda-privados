@@ -410,7 +410,7 @@ async function pintarCalc() {
   catch (e) { if (vista === 'calc') $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
   if (vista !== 'calc') return;
   $('contenido').innerHTML =
-    '<div class="tarj"><h2>🧮 Calculadora Penal</h2><dl class="dl"><dt>Personas que la han usado</dt><dd>' + r.usuarios + '</dd><dt>Con acceso de por vida</dt><dd>' + r.pagaron + '</dd><dt>Agotaron los gratis sin pagar</dt><dd>' + r.agotaron + '</dd></dl></div>' +
+    '<div class="tarj"><h2>🧮 Calculadora Penal</h2><dl class="dl"><dt>Personas que la han usado</dt><dd>' + r.usuarios + '</dd><dt>Con acceso de por vida</dt><dd>' + r.pagaron + '</dd><dt>Cálculos hechos sin pagar o antes de pagar</dt><dd>' + (r.calculos || 0) + '</dd><dt>Volvieron por otro gratis</dt><dd>' + (r.volvieron || 0) + '</dd><dt>Esperando su próximo gratis</dt><dd>' + r.agotaron + '</dd></dl></div>' +
     '<div class="tarj"><h2>🕐 Pagos por confirmar</h2>' + (r.pendientes.length ? r.pendientes.map(tarjetaCalc).join('') : '<div class="peq">No hay pagos por confirmar. 🎉</div>') + '</div>' +
     '<div class="tarj"><h2>🎁 Dar o quitar acceso de por vida</h2><p class="peq">Para cortesías o suscriptores de la calculadora anterior. La persona debe haber abierto la calculadora una vez con ese correo.</p><label for="cc-email">Correo</label><input id="cc-email" type="email">' +
     '<div class="btns"><button class="btn btn-n" onclick="accesoCalc(\'dar\',this)">Dar acceso</button><button class="btn btn-l" onclick="accesoCalc(\'quitar\',this)">Quitar acceso</button></div><div id="m-cc"></div></div>' +
