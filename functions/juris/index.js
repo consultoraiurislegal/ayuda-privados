@@ -153,7 +153,7 @@ function dispositiva(t) {
 }
 
 // Análisis sin IA: estructura (qué dice la Sala), carácter vinculante y criterio reiterado/nuevo
-const ANAL = 1;
+const ANAL = 2;
 const CALCULADORA = 'https://consultoraiurislegal.github.io/calculadora-penal/';
 function camposAnalisis(texto, f) {
   const disp = dispositiva(texto);
@@ -1153,7 +1153,7 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
     const sNombre = s => NOMBRE_SALA[s] || s;
     const fechaT = d => String(d || '').split('-').reverse().join('/');
     const caracter = f => '\nCarácter: ' + (f.vinculante ? 'VINCULANTE (la Sala Constitucional lo declaró así: «' + String(f.vinculanteFrase || '').slice(0, 300) + '»)' : f.sala === 'scon' ? 'sin declaración de carácter vinculante' : 'doctrina de la Sala de Casación Penal (no vinculante)') +
-      (f.criterio ? '\nCriterio: ' + ({ reiterado: 'REITERADO', cambio: 'POSIBLE CAMBIO O NUEVO CRITERIO', sinPrecedentes: 'no cita precedentes propios' }[f.criterio.estado] || '') +
+      (f.criterio ? '\nCriterio: ' + ({ reiterado: 'REITERADO', cambio: 'POSIBLE CAMBIO O NUEVO CRITERIO', sinPrecedentes: 'no cita precedentes propios', citaPrecedentes: 'cita precedentes propios, sin declarar que reitera un criterio' }[f.criterio.estado] || '') +
         (f.criterio.frase ? ' («' + String(f.criterio.frase).slice(0, 300) + '»)' : '') +
         ((f.criterio.precedentes || []).length ? '. Sentencias que cita: ' + f.criterio.precedentes.slice(0, 10).map(p => (NOMBRE_SALA[p.sala] || p.sala) + ' N° ' + p.numero + ' del ' + fechaT(p.fecha) + (p.vinculante ? ' (vinculante)' : '')).join('; ') : '') : '');
     const cab = (ref, f) => '[' + ref + '] ' + sNombre(f.sala) + ', sentencia N° ' + f.numero + ' del ' + f.fecha.split('-').reverse().join('/') +

@@ -217,7 +217,10 @@ function vinculante(sala, dispositivaTxt, parrafos) {
 const R_FECHA_LETRAS = '(\\d{1,2})\\s*(?:°|º)?\\s+de\\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre)\\s+(?:de(?:l)?\\s+)?(?:ano\\s+)?(\\d\\.?\\d{3})';
 const R_FECHA_NUM = '(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{4})';
 const R_SENT = new RegExp('\\b(?:sentencias?|fallos?|decision(?:es)?|sent\\.)\\s+(?:(?:n|nro|num|numero|no)\\s*[°º.o]*\\s*)(\\d{1,2}\\.\\d{3}|\\d{1,4})(?:\\s*\\/\\s*\\d{2,4})?\\s*[,]?\\s*(?:de\\s+fecha|del?|dictada\\s+(?:el|en\\s+fecha)|publicada\\s+el|de)?\\s*(?:' + R_FECHA_LETRAS + '|' + R_FECHA_NUM + ')', 'g');
-const S_REITERA = /criterio (reiterado|pacifico|constante|sostenido)|reiterad[ao]s? (y pacifica )?(jurisprudencia|doctrina|criterio)|pacifica (y reiterada )?(jurisprudencia|doctrina)|jurisprudencia (pacifica|reiterada|constante|consolidada)|doctrina (pacifica|reiterada|constante)|ha sido (criterio )?reiterad|(esta|la) sala ha (sostenido|establecido|senalado|reiterado|dejado sentado|expresado|indicado|precisado|mantenido|asentado)|en (reiteradas|diversas|multiples|anteriores|varias) (oportunidades|decisiones|sentencias|ocasiones)|(ratifica|reitera|reiterar|ratificar|mantiene)(r)? (el|su|lo|este|tal|dicho|ese) (criterio|doctrina)|reitera lo (expuesto|establecido|sostenido)|criterio (que se reitera|que hoy se reitera|que se ratifica)/;
+// Frases que DECLARAN que se reitera un criterio (bastan por sí solas)
+const S_REITERA = /criterio (reiterado|pacifico|constante|sostenido)|reiterad[ao]s? (y pacifica )?(jurisprudencia|doctrina|criterio)|pacifica (y reiterada )?(jurisprudencia|doctrina)|jurisprudencia (pacifica|reiterada|constante|consolidada)|doctrina (pacifica|reiterada|constante)|ha sido (criterio )?reiterad|en (reiteradas|diversas|multiples|anteriores|varias) (oportunidades|decisiones|sentencias|ocasiones)|(ratifica|reitera|reiterar|ratificar|mantiene)(r)? (el|su|lo|este|tal|dicho|ese) (criterio|doctrina)|reitera lo (expuesto|establecido|sostenido)|criterio (que se reitera|que hoy se reitera|que se ratifica)|(esta|la) sala (ha reiterado|reitera)|de (manera|forma) (reiterada|pacifica|constante)|reiteradamente|pacificamente/;
+// Frases débiles: "esta Sala ha señalado…" es muy común; solo cuentan si además cita varios precedentes propios
+const S_REITERA_DEBIL = /(esta|la) sala ha (sostenido|establecido|senalado|dejado sentado|expresado|indicado|precisado|mantenido|asentado)/;
 const S_CAMBIA = /abandon(a|ar|o|e)\w* (el|su|dicho|tal|este|ese|aquel) (criterio|doctrina)|se aparta (del|de su|de ese|de dicho) criterio|apartarse del criterio|modific(a|ar|o)\w* (su|el|dicho|ese|tal) criterio|cambio de criterio|revis(a|ar|o) (su|el|dicho) criterio|nuevo criterio|(establece|fija|asienta|sienta) (un |el siguiente |este |como )?(nuevo )?criterio|a partir de la publicacion (del presente fallo|de (la presente|esta) (sentencia|decision))|deja sin efecto (el|la|dicho) (criterio|doctrina)|criterio (que|el cual) (se )?(abandona|modifica)|con efectos ex nunc|efectos pro futuro/;
 const NOMBRE_SALA_CITADA = [['scon', /sala constitucional/g], ['scp', /sala de casacion penal|casacion penal/g], ['splena', /sala plena/g], ['spa', /sala politico[\s-]*administrativa/g], ['scc', /sala de casacion civil|casacion civil/g], ['scs', /sala de casacion social|casacion social/g], ['se', /sala electoral/g], ['propia', /(esta|la misma|dicha|la) sala\b/g]];
 function salaCercana(t, i, propia) {
@@ -257,9 +260,12 @@ function criterio(sala, numeroPropio, fechaPropia, parrafos) {
     const vinc = s === 'scon' && /vinculante/.test(antes + ' ' + despues) && !/no (es|tiene|reviste) (caracter )?vinculante/.test(antes + ' ' + despues);
     precedentes.push({ sala: s, numero: m[1], fecha, vinculante: vinc });
   }
-  const cambio = fraseEn(orig, n, S_CAMBIA), reitera = fraseEn(orig, n, S_REITERA);
-  const propios = precedentes.filter(p => p.sala === sala).length;
-  const estado = cambio ? 'cambio' : (reitera || propios) ? 'reiterado' : 'sinPrecedentes';
+  const cambio = fraseEn(orig, n, S_CAMBIA), propios = precedentes.filter(p => p.sala === sala).length;
+  // "Reitera criterio" solo si la Sala lo dice expresamente, o si cita varios precedentes propios.
+  // Citar uno o dos precedentes (p. ej., para fundar la competencia) no es reiterar un criterio.
+  let reitera = fraseEn(orig, n, S_REITERA);
+  if (!reitera && propios >= 2) reitera = fraseEn(orig, n, S_REITERA_DEBIL);
+  const estado = cambio ? 'cambio' : (reitera || propios >= 3) ? 'reiterado' : propios ? 'citaPrecedentes' : 'sinPrecedentes';
   return { estado, frase: (cambio || reitera).slice(0, 400), precedentes };
 }
 
