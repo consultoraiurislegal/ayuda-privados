@@ -83,6 +83,15 @@
           }
         }
       },
+      "!pag": {
+        "$pag": {
+          "$dia": {
+            "$sid": {
+              ".write": "newData.exists() && ($pag === 'juris' || $pag === 'calc' || $pag === 'despacho' || $pag === 'portal' || $pag === 'index') && $dia.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
+            }
+          }
+        }
+      },
       "!solicitudes": {
         "$id": {
           ".write": "!data.exists() && newData.exists()"

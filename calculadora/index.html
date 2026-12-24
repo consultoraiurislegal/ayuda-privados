@@ -179,6 +179,8 @@ dialog ol{padding-left:20px}dialog li{margin:8px 0}
 <dialog id="m-inst" aria-label="Instalar la app"><h2>Instalar la Calculadora Penal</h2><div id="inst"></div><button class="btn btn-n ancho" onclick="this.closest('dialog').close()">Entendido</button></dialog>
 
 <script>
+const st = (e, d) => { try { window.iuStat && iuStat(e, d); } catch (x) { } };   // estadísticas (../stats.js)
+
 const app = firebase.initializeApp({
   apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
   authDomain: "privadosayuda-f01f1.firebaseapp.com",
@@ -222,7 +224,7 @@ function pantalla(id) { ['s-carga', 's-entrada', 's-app'].forEach(x => $(x).hidd
 auth.onAuthStateChanged(async u => {
   if (!u) { acceso = null; $$('.salida').forEach(s => s.innerHTML = ''); return pantalla('s-entrada'); }
   pantalla('s-app'); pintarSaldo();
-  try { acceso = await llamar('calcEstado'); pintarSaldo(); }
+  try { acceso = await llamar('calcEstado'); pintarSaldo(); st('entro', acceso && acceso.pagado ? 'con licencia' : 'gratis, quedan ' + (acceso && acceso.quedan)); }
   catch (e) { $('saldo').innerHTML = '<span style="color:var(--err)">' + esc(msgErr(e)) + '</span><button class="btn btn-l" onclick="location.reload()">Reintentar</button>'; }
 });
 function pintarSaldo() {
@@ -359,6 +361,7 @@ $$('.calcular').forEach(b => {
     b.disabled = true; b.textContent = 'Calculando…';
     try {
       const r = await llamar('calcCalcular', { tipo: t, datos: LEER[t]() }); acceso = r.acceso; pintarSaldo();
+      st('calculo', t + (acceso && acceso.pagado ? ' (con licencia)' : acceso && acceso.quedan != null ? ' (gratis, quedan ' + acceso.quedan + ')' : ''));
       const nom = t === 'computo' ? $('c-nom').value.trim() : '';
       sal.innerHTML = '<div class="bloque res" tabindex="-1"><div id="membrete"><b>Calculadora Penal Iuris</b></div>' + (nom ? '<p style="margin:0 0 6px"><b>' + esc(nom) + '</b></p>' : '') + PINTAR[t](r.resultado) + '<div class="fila no-imp"><button class="btn btn-n">📋 Copiar</button><button class="btn btn-l">🖨️ Imprimir o PDF</button></div></div>';
       const [c, i] = $$('.no-imp .btn', sal);
@@ -366,6 +369,7 @@ $$('.calcular').forEach(b => {
       i.onclick = () => { $$('details', sal).forEach(d => d.open = true); print(); };
       sal.firstChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
+      st(e.code === 'resource-exhausted' ? 'sin_cupo' : 'calculo_error', t);
       if (e.code === 'resource-exhausted') { if (acceso) { acceso.quedan = 0; pintarSaldo(); } abrirPago(); }
       else { err.textContent = msgErr(e); err.hidden = false; err.scrollIntoView({ block: 'center' }); }
     }
@@ -384,6 +388,7 @@ const MET = { pagomovil: 'Pago móvil', transferencia: 'Transferencia', zelle: '
 const fmt = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let pg = null, met = '';
 async function abrirPago() {
+  st('pago_ver');
   if (!$('m-pago').open) $('m-pago').showModal();
   $('pago').innerHTML = '<p>Cargando los datos de pago…</p>';
   try { pg = await llamar('calcEstado', { pago: true }); acceso = pg; pintarSaldo(); }
@@ -412,6 +417,7 @@ function pintarPago() {
       '<div class="err" id="k-err" role="alert" hidden></div><button class="btn btn-o ancho" style="margin-top:14px" id="k-ok" onclick="reportar()">Ya pagué: reportar pago</button>') + cerrar;
 }
 async function reportar() {
+  st('pago_reportar');
   const v = i => $(i) ? $(i).value.trim() : '', b = $('k-ok'), e = $('k-err'); e.hidden = true; b.disabled = true;
   try {
     const r = await llamar('calcReportarPago', { metodo: met, bancoOrigen: v('k-banco'), telefonoOrigen: v('k-tel'), remitente: v('k-rem'), referencia: v('k-ref'), fechaPago: v('k-fec'), monto: v('k-mon') });
@@ -425,7 +431,7 @@ let aviso = null;
 const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const verInst = () => $$('.instalar').forEach(b => b.hidden = instalada());
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; verInst(); });
-addEventListener('appinstalled', () => { aviso = null; $$('.instalar').forEach(b => b.hidden = true); });
+addEventListener('appinstalled', () => { st('instalada'); aviso = null; $$('.instalar').forEach(b => b.hidden = true); });
 $$('.instalar').forEach(b => b.onclick = async () => {
   if (aviso) { const a = aviso; aviso = null; a.prompt(); await a.userChoice; return; }
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), and = /Android/.test(navigator.userAgent);
@@ -436,5 +442,6 @@ verInst();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
+<script src="../stats.js" data-pag="calc" defer></script>
 </body>
 </html>

@@ -1070,13 +1070,18 @@ function leerFecha(t) {
     <h5 style="color: #2e7d32;">📊 Uso de la app: visitas y actividad</h5>
     <div class="vis-top">
         <div class="cq-chips" id="vis-chips">
+            <button class="cq-chip" data-v="resumen">📊 Resumen</button>
             <button class="cq-chip on" data-v="index">🌐 Index (público)</button>
+            <button class="cq-chip" data-v="juris">📚 Jurisprudencia</button>
+            <button class="cq-chip" data-v="calc">🧮 Calculadora</button>
+            <button class="cq-chip" data-v="despacho">📁 Despacho Iuris</button>
             <button class="cq-chip" data-v="portal">👤 Portal (usuarios)</button>
         </div>
         <button class="cq-sonido" type="button" onclick="cargarAnalitica()" title="Actualizar">🔄</button>
     </div>
     <div id="vis-index"><em style="color:#666;">Cargando actividad del index...</em></div>
     <div id="vis-portal" hidden><em style="color:#666;">Cargando visitas del portal...</em></div>
+    <div id="vis-pag" hidden><em style="color:#666;">Cargando...</em></div>
 </div>
         </div>
 
@@ -6580,6 +6585,12 @@ function cargarRegistroVisitasAdmin() {
         chips.querySelectorAll('.cq-chip').forEach(c => c.classList.toggle('on', c === b));
         document.getElementById('vis-index').hidden = visVista !== 'index';
         document.getElementById('vis-portal').hidden = visVista !== 'portal';
+        document.getElementById('vis-pag').hidden = visVista === 'index' || visVista === 'portal';
+        if (PAG_INFO[visVista] || visVista === 'resumen') cargarPag(visVista);
+    };
+    document.getElementById('vis-pag').onclick = e => {
+        const p = e.target.closest('[data-p]'); if (p) { visPeriodo = p.dataset.p; if (visPeriodo === '30') cargarPag(visVista, true); else renderPag(); return; }
+        const a = e.target.closest('[data-adm]'); if (a) { visIncluirAdmin = !visIncluirAdmin; renderPag(); }
     };
     document.getElementById('vis-index').onclick = e => {
         const p = e.target.closest('[data-p]'); if (p) { visPeriodo = p.dataset.p; renderAnalitica(); return; }
@@ -6600,9 +6611,10 @@ function cargarRegistroVisitasAdmin() {
 
 /* ---------- Index (público) ---------- */
 async function cargarAnalitica() {
+    if (PAG_INFO[visVista] || visVista === 'resumen') return cargarPag(visVista, true);
     if (anCargando) return; anCargando = true;
     try {
-        const s = await db.ref('visitas/!index').orderByKey().limitToLast(7).once('value');
+        const s = await db.ref('visitas/!index').orderByKey().limitToLast(30).once('value');
         const v = s.val() || {};
         anData = [];
         Object.keys(v).forEach(dia => { const ses = v[dia] || {}; Object.keys(ses).forEach(sid => { const x = ses[sid]; if (x && x.t) anData.push(Object.assign({ dia: dia, sid: sid }, x)); }); });
@@ -6621,7 +6633,7 @@ function renderAnalitica() {
     const box = document.getElementById('vis-index'); if (!box) return;
     if (anError) { box.innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer la actividad del index.<br><small>' + esc(anError) + '</small></div>'; return; }
     const hoy = claveDia(Date.now());
-    let ses = anData.filter(x => visPeriodo === 'hoy' ? x.dia === hoy : true);
+    let ses = anData.filter(x => enPeriodo(x.dia));
     const admins = ses.filter(x => x.rol === 'admin').length;
     if (!visIncluirAdmin) ses = ses.filter(x => x.rol !== 'admin');
     ses.sort((a, b) => b.t - a.t);
@@ -6630,7 +6642,7 @@ function renderAnalitica() {
     const medio = conDur.length ? conDur.reduce((a, x) => a + x.dur, 0) / conDur.length : 0;
     const cont = {}; ses.forEach(x => eventosDe(x).forEach(e => { cont[e.e] = (cont[e.e] || 0) + 1; }));
 
-    let h = '<div class="cq-chips"><button class="cq-chip' + (visPeriodo === 'hoy' ? ' on' : '') + '" data-p="hoy">Hoy</button><button class="cq-chip' + (visPeriodo === '7' ? ' on' : '') + '" data-p="7">Últimos 7 días</button>' +
+    let h = '<div class="cq-chips"><button class="cq-chip' + (visPeriodo === 'hoy' ? ' on' : '') + '" data-p="hoy">Hoy</button><button class="cq-chip' + (visPeriodo === '7' ? ' on' : '') + '" data-p="7">Últimos 7 días</button><button class="cq-chip' + (visPeriodo === '30' ? ' on' : '') + '" data-p="30">30 días</button>' +
         '<button class="cq-chip' + (visIncluirAdmin ? ' on' : '') + '" data-adm="1">' + (visIncluirAdmin ? '✔ ' : '') + 'Incluir mis visitas (' + admins + ')</button></div>';
     h += '<div class="vis-grid"><div class="vis-kpi"><b>' + ses.length + '</b><small>Visitas al index</small></div><div class="vis-kpi"><b>' + unicos + '</b><small>Visitantes distintos</small></div></div>';
     h += '<div class="vis-grid"><div class="vis-kpi"><b>' + fmtDur(medio) + '</b><small>Tiempo medio</small></div><div class="vis-kpi"><b>' + ses.filter(x => x.d === 'm').length + ' / ' + ses.filter(x => x.d !== 'm').length + '</b><small>Celular / computador</small></div></div>';
@@ -6659,6 +6671,144 @@ function renderAnalitica() {
         h += '</div>' + (ses.length > 60 ? '<div class="vis-nota">Mostrando las 60 más recientes de ' + ses.length + '.</div>' : '');
     }
     h += '<div class="vis-nota">Se cuentan visitas y acciones, sin guardar dirección IP ni datos personales. El tiempo es el que la persona tuvo la página abierta y visible.</div>';
+    box.innerHTML = h;
+}
+
+
+/* ---------- Páginas con stats.js: Jurisprudencia, Calculadora, Despacho Iuris ---------- */
+// visitas/!pag/{pagina}/{dia}/{sesion} = { t, vid, d, w, de, ref, desde, utm, ruta, app, rol, dur, ev: { e, d, t } }
+const PAG_INFO = { juris: '📚 Jurisprudencia', calc: '🧮 Calculadora Penal', despacho: '📁 Despacho Iuris' };
+const DE_INFO = {
+    index: ['🌐', 'Desde el index (botón de la página principal)'], interna: ['🔗', 'Desde otra página propia'],
+    directa: ['📎', 'Enlace directo (WhatsApp, QR, favorito, app instalada)'], google: ['🔎', 'Google'], whatsapp: ['📲', 'WhatsApp (web)'],
+    redes: ['📷', 'Redes sociales'], campana: ['📣', 'Enlace con campaña (?ref=)'], otro: ['🌍', 'Otro sitio']
+};
+const EVP = {
+    entro: ['🚪', 'Entró con su cuenta'], sin_registro: ['🚫', 'Sin registro (no pudo entrar)'], buscar: ['🔎', 'Buscó'], ficha: ['📄', 'Abrió una sentencia'],
+    ia_pregunta: ['🤖', 'Preguntó a la IA'], ia_criterio: ['🧭', 'Extrajo criterio con IA'], imagen: ['🖼️', 'Hizo imagen'], recarga_ver: ['💳', 'Vio recarga'],
+    promo_vista: ['📣', 'Vio un aviso'], promo_click: ['👆', 'Tocó un aviso'], calculo: ['🧮', 'Hizo un cálculo'], calculo_error: ['⚠️', 'Cálculo con error'],
+    sin_cupo: ['⛔', 'Se quedó sin cálculos gratis'], pago_ver: ['💳', 'Vio cómo pagar'], pago_reportar: ['✅', 'Reportó un pago'], instalada: ['📲', 'Instaló la app'],
+    toque: ['👆', 'Tocó un botón'], whatsapp: ['📲', 'WhatsApp'], redes: ['📷', 'Redes'], llamada: ['📞', 'Llamada']
+};
+const EMBUDO = {
+    juris: [['Visitas', null], ['Entraron con su cuenta', 'entro'], ['Buscaron', 'buscar'], ['Abrieron una sentencia', 'ficha'], ['Usaron la IA', ['ia_pregunta', 'ia_criterio']]],
+    calc: [['Visitas', null], ['Entraron con su cuenta', 'entro'], ['Hicieron un cálculo', 'calculo'], ['Se quedaron sin cálculos gratis', 'sin_cupo'], ['Vieron cómo pagar', 'pago_ver'], ['Reportaron un pago', 'pago_reportar']],
+    despacho: [['Visitas', null], ['Tocaron algún menú', 'toque']]
+};
+let pagData = {}, pagError = '', pagCargando = false;
+function enPeriodo(dia) {
+    const hoy = claveDia(Date.now());
+    if (visPeriodo === 'hoy') return dia === hoy;
+    const n = visPeriodo === '30' ? 30 : 7, desde = claveDia(Date.now() - (n - 1) * 86400000);
+    return dia >= desde;
+}
+async function leerPag(pag) {
+    const s = await db.ref(pag === 'index' ? 'visitas/!index' : 'visitas/!pag/' + pag).orderByKey().limitToLast(30).once('value');
+    const v = s.val() || {}, out = [];
+    Object.keys(v).forEach(dia => { const ses = v[dia] || {}; Object.keys(ses).forEach(sid => { const x = ses[sid]; if (x && x.t) out.push(Object.assign({ dia, sid, pag }, x)); }); });
+    return out;
+}
+async function cargarPag(pag, forzar) {
+    const box = document.getElementById('vis-pag'); if (!box) return;
+    const quiero = pag === 'resumen' ? ['index', 'juris', 'calc', 'despacho'] : [pag];
+    if (forzar || quiero.some(p => !pagData[p])) {
+        if (pagCargando) return; pagCargando = true;
+        if (!quiero.every(p => pagData[p])) box.innerHTML = '<em style="color:#666;">Cargando...</em>';
+        try { for (const p of quiero) pagData[p] = await leerPag(p); pagError = ''; } catch (e) { pagError = e.message || 'error'; }
+        pagCargando = false;
+    }
+    renderPag();
+}
+const barraVis = (n, mx, txt) => '<div style="margin:3px 0"><div style="display:flex;justify-content:space-between;font-size:.78em;color:#37474f"><span>' + txt + '</span><b>' + n + '</b></div><div style="background:#e0e0e0;border-radius:4px;height:7px"><div style="background:#5c6bc0;height:7px;border-radius:4px;width:' + Math.round(n * 100 / Math.max(1, mx)) + '%"></div></div></div>';
+function topDe(lista, n) { const c = {}; lista.forEach(x => { if (x) c[x] = (c[x] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n || 10); }
+function chipsPeriodo(admins) {
+    return '<div class="cq-chips"><button class="cq-chip' + (visPeriodo === 'hoy' ? ' on' : '') + '" data-p="hoy">Hoy</button><button class="cq-chip' + (visPeriodo === '7' ? ' on' : '') + '" data-p="7">7 días</button><button class="cq-chip' + (visPeriodo === '30' ? ' on' : '') + '" data-p="30">30 días</button>' +
+        '<button class="cq-chip' + (visIncluirAdmin ? ' on' : '') + '" data-adm="1">' + (visIncluirAdmin ? '✔ ' : '') + 'Incluir mis visitas (' + admins + ')</button></div>';
+}
+function sesionesDe(pag) {
+    let ses = (pagData[pag] || []).filter(x => enPeriodo(x.dia));
+    const admins = ses.filter(x => x.rol === 'admin').length;
+    if (!visIncluirAdmin) ses = ses.filter(x => x.rol !== 'admin');
+    return { ses: ses.sort((a, b) => b.t - a.t), admins };
+}
+function kpisVis(ses) {
+    const unicos = new Set(ses.map(x => x.vid)).size, conDur = ses.filter(x => x.dur > 0);
+    const total = conDur.reduce((a, x) => a + x.dur, 0), medio = conDur.length ? total / conDur.length : 0;
+    const porVid = {}; ses.forEach(x => { porVid[x.vid] = (porVid[x.vid] || 0) + 1; });
+    const volvieron = Object.values(porVid).filter(n => n > 1).length;
+    return '<div class="vis-grid"><div class="vis-kpi"><b>' + ses.length + '</b><small>Visitas</small></div><div class="vis-kpi"><b>' + unicos + '</b><small>Visitantes distintos</small></div></div>' +
+        '<div class="vis-grid3"><div class="vis-kpi"><b>' + fmtDur(medio) + '</b><small>Tiempo medio</small></div><div class="vis-kpi"><b>' + fmtDur(total) + '</b><small>Tiempo total</small></div><div class="vis-kpi"><b>' + volvieron + '</b><small>Volvieron (2+ visitas)</small></div></div>' +
+        '<div class="vis-grid"><div class="vis-kpi"><b>' + ses.filter(x => x.d === 'm').length + ' / ' + ses.filter(x => x.d !== 'm').length + '</b><small>Celular / computador</small></div><div class="vis-kpi"><b>' + ses.filter(x => x.app).length + '</b><small>Desde la app instalada</small></div></div>';
+}
+function renderPag() {
+    const box = document.getElementById('vis-pag'); if (!box || box.hidden) return;
+    if (pagError) { box.innerHTML = '<div class="cq-vacio">⚠️ No se pudo leer.<br><small>' + esc(pagError) + '</small></div>'; return; }
+    if (visVista === 'resumen') return renderResumen(box);
+    const pag = visVista, { ses, admins } = sesionesDe(pag);
+    const evs = []; ses.forEach(x => eventosDe(x).forEach(e => evs.push(Object.assign({ vid: x.vid, sid: x.sid }, e))));
+    const cont = {}; evs.forEach(e => { cont[e.e] = (cont[e.e] || 0) + 1; });
+    let h = chipsPeriodo(admins) + kpisVis(ses);
+    // Cómo llegaron
+    const de = topDe(ses.map(x => x.de || 'directa'), 10), mxDe = de.length ? de[0][1] : 1;
+    h += '<div class="vis-sub">¿Cómo llegaron?</div><div style="background:#fff;border-radius:10px;padding:8px 10px">' + (de.length ? de.map(([k, n]) => barraVis(n, mxDe, (DE_INFO[k] || ['•', k])[0] + ' ' + esc((DE_INFO[k] || ['', k])[1]))).join('') : '<small>Sin visitas.</small>') +
+        (ses.some(x => x.de === 'otro' || x.de === 'interna') ? '<div class="vis-nota">' + topDe(ses.filter(x => x.de === 'otro' || x.de === 'interna').map(x => x.desde || x.ref), 5).map(([k, n]) => esc(k) + ' (' + n + ')').join(' · ') + '</div>' : '') + '</div>';
+    // Embudo
+    const emb = EMBUDO[pag];
+    if (emb) {
+        const vids = k => new Set(ses.filter(x => k === null || eventosDe(x).some(e => [].concat(k).includes(e.e))).map(x => x.sid)).size;
+        const vals = emb.map(([t, k]) => [t, vids(k)]), mx = vals[0][1] || 1;
+        h += '<div class="vis-sub">Recorrido (cuántas visitas llegaron a cada paso)</div><div style="background:#fff;border-radius:10px;padding:8px 10px">' + vals.map(([t, n]) => barraVis(n, mx, esc(t))).join('') + '</div>';
+    }
+    // Qué hicieron
+    const ks = Object.keys(cont).sort((a, b) => cont[b] - cont[a]);
+    h += '<div class="vis-sub">¿Qué hicieron? <small style="font-weight:400">(veces)</small></div>' + (ks.length ? '<div class="vis-grid3">' + ks.map(k => '<div class="vis-kpi"><b>' + cont[k] + '</b><small>' + esc((EVP[k] || ['•', k])[0] + ' ' + (EVP[k] || ['', k])[1]) + '</small></div>').join('') + '</div>' : '<div class="cq-vacio">Sin acciones registradas.</div>');
+    const lista = (titulo, e, f) => { const t = topDe(evs.filter(x => x.e === e).map(x => f ? f(x.d) : x.d), 10); return t.length ? '<div class="vis-sub">' + titulo + '</div><div style="background:#fff;border-radius:10px;padding:8px 10px">' + t.map(([k, n]) => barraVis(n, t[0][1], esc(k))).join('') + '</div>' : ''; };
+    if (pag === 'juris') {
+        h += lista('🔎 Temas más buscados', 'buscar', d => String(d).split(' → ')[0] || '(sin tema)');
+        h += lista('📄 Sentencias más abiertas', 'ficha');
+        const pv = topDe(evs.filter(x => x.e === 'promo_vista').map(x => x.d)), pc = {}; evs.filter(x => x.e === 'promo_click').forEach(x => { pc[x.d] = (pc[x.d] || 0) + 1; });
+        if (pv.length) h += '<div class="vis-sub">📣 Avisos publicitarios: vistos → tocados</div><div style="background:#fff;border-radius:10px;padding:8px 10px">' + pv.map(([k, n]) => '<div style="font-size:.8em;margin:3px 0">' + esc(k) + ': <b>' + n + '</b> vistos → <b>' + (pc[k] || 0) + '</b> tocados (' + Math.round((pc[k] || 0) * 100 / n) + ' %)</div>').join('') + '</div>';
+    }
+    if (pag === 'calc') h += lista('🧮 Cálculos por tipo', 'calculo', d => String(d).split(' (')[0]);
+    h += lista('👆 Botones más tocados', 'toque');
+    // Por hora / día
+    if (visPeriodo === 'hoy') {
+        const hs = new Array(24).fill(0); ses.forEach(x => { hs[new Date(x.t).getHours()]++; }); const mx = Math.max(1, ...hs);
+        h += '<div class="vis-sub">Visitas por hora (hoy)</div><div class="vis-horas">' + hs.map((n, i) => '<i title="' + i + ':00 · ' + n + '" style="height:' + Math.round(n * 100 / mx) + '%"></i>').join('') + '</div><div class="vis-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>';
+    } else {
+        const dias = {}; ses.forEach(x => { dias[x.dia] = (dias[x.dia] || 0) + 1; });
+        h += '<div class="vis-sub">Visitas por día</div><div class="vis-dias">' + Object.keys(dias).sort().reverse().map(d => '<span><b>' + dias[d] + '</b> · ' + esc(d.slice(8) + '/' + d.slice(5, 7)) + '</span>').join('') + '</div>';
+    }
+    // Detalle
+    h += '<div class="vis-sub">Detalle de cada visita <small style="font-weight:400">(toque una fila)</small></div>';
+    if (!ses.length) h += '<div class="cq-vacio">Aún no hay visitas registradas en este período.<br><small>Se empiezan a contar desde que publique esta actualización.</small></div>';
+    else {
+        h += '<div class="vis-tabla"><div class="vis-th"><span>Fecha y hora</span><span></span><span>Tiempo</span><span style="text-align:right">Acciones</span></div>';
+        ses.slice(0, 60).forEach(x => {
+            const ev = eventosDe(x), iconos = ev.slice(0, 8).map(e => (EVP[e.e] || ['•'])[0]).join('') + (ev.length > 8 ? '…' : '');
+            h += '<details class="vis-row"><summary><span>' + esc(fmtFH(x.t)) + '</span><span>' + (x.d === 'm' ? '📱' : '💻') + '</span><span>' + esc(fmtDur(x.dur)) + '</span><span class="vis-a">' + (iconos || '—') + '</span></summary><div class="vis-ev">' +
+                '<div><small>' + (x.rol ? 'Sesión de ' + esc(x.rol) + ' · ' : '') + esc((DE_INFO[x.de] || ['', x.de || 'directa'])[1]) + (x.ref && x.de !== 'index' ? ' (' + esc(x.ref) + ')' : '') + (x.utm ? ' · campaña ' + esc(x.utm) : '') + (x.app ? ' · app instalada' : '') + ' · ' + esc(x.ruta || '') + '</small></div>' +
+                (ev.length ? ev.map(e => '<div>' + esc(fmtHM(e.t)) + ' · ' + esc((EVP[e.e] || ['•', e.e]).join(' ')) + (e.d ? ' <small>(' + esc(e.d) + ')</small>' : '') + '</div>').join('') : '<div><small>Sin acciones: solo vio la página.</small></div>') + '</div></details>';
+        });
+        h += '</div>' + (ses.length > 60 ? '<div class="vis-nota">Mostrando las 60 más recientes de ' + ses.length + '.</div>' : '');
+    }
+    h += '<div class="vis-nota">Sin IP ni datos personales: se guarda un número anónimo por teléfono, de dónde llegó, el tiempo con la página visible y el rótulo de los botones que toca (no lo que escribe). Los enlaces abiertos desde la app de WhatsApp suelen contar como "Enlace directo".</div>';
+    box.innerHTML = h;
+}
+function renderResumen(box) {
+    const filas = [['index', '🌐 Index']].concat(Object.entries(PAG_INFO)).map(([p, t]) => {
+        const ses = (pagData[p] || []).filter(x => enPeriodo(x.dia) && (visIncluirAdmin || x.rol !== 'admin'));
+        const conDur = ses.filter(x => x.dur > 0), medio = conDur.length ? conDur.reduce((a, x) => a + x.dur, 0) / conDur.length : 0;
+        return { p, t, ses, n: ses.length, u: new Set(ses.map(x => x.vid)).size, medio, desdeIndex: ses.filter(x => x.de === 'index').length };
+    });
+    const admins = Object.values(pagData).reduce((a, l) => a + l.filter(x => enPeriodo(x.dia) && x.rol === 'admin').length, 0);
+    let h = chipsPeriodo(admins) + '<div class="vis-tabla"><div class="vis-th" style="grid-template-columns:1.6fr .7fr .8fr .9fr 1fr"><span>Página</span><span>Visitas</span><span>Personas</span><span>Tiempo medio</span><span>Llegaron del index</span></div>' +
+        filas.map(f => '<div class="vis-th" style="grid-template-columns:1.6fr .7fr .8fr .9fr 1fr;background:#fff;font-weight:400;font-size:.8em"><span>' + f.t + '</span><b>' + f.n + '</b><span>' + f.u + '</span><span>' + fmtDur(f.medio) + '</span><span>' + (f.p === 'index' ? '—' : f.desdeIndex + ' (' + Math.round(f.desdeIndex * 100 / Math.max(1, f.n)) + ' %)') + '</span></div>').join('') + '</div>';
+    // Personas que pasaron por varias páginas (mismo teléfono)
+    const porVid = {}; filas.forEach(f => f.ses.forEach(x => { (porVid[x.vid] = porVid[x.vid] || new Set()).add(f.t); }));
+    const combos = topDe(Object.values(porVid).filter(s => s.size > 1).map(s => [...s].join(' + ')), 8);
+    h += '<div class="vis-sub">Personas que usaron varias páginas (mismo teléfono)</div><div style="background:#fff;border-radius:10px;padding:8px 10px">' + (combos.length ? combos.map(([k, n]) => barraVis(n, combos[0][1], esc(k))).join('') : '<small>Todavía nadie usó más de una página en este período.</small>') + '</div>';
+    h += '<div class="vis-nota">"Llegaron del index" = entraron tocando un botón de la página principal; el resto llegó por enlace directo, Google, redes o la app instalada.</div>';
     box.innerHTML = h;
 }
 
@@ -7465,6 +7615,7 @@ async function pushEnviarAdmin() {
   };
 })();
 </script>
+<script src="stats.js" data-pag="despacho" data-clics="nav" defer></script>
 <script>
 // ===== Despacho Iuris: abrir la sesión del despacho =====
 function diPantalla(html) {

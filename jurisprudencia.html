@@ -223,6 +223,7 @@ const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u030
 const fechaVE = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
 const SALA_CORTA = { scp: 'Casación Penal', scon: 'Constitucional' };
 const SALA_SIGLA = { scp: 'SCP', scon: 'SC' };
+const st = (e, d) => { try { window.iuStat && iuStat(e, d); } catch (x) { } };   // estadísticas (stats.js)
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
 function pant(id) { document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); }
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => e.style.display = 'none', 2600); }
@@ -277,14 +278,14 @@ auth.onAuthStateChanged(async u => {
     IDX = r.lista || [];
     ultimaVisita = LS.get('juris_visita', 0);
     LS.set('juris_visita', Date.now());
-    pant('s-app');
+    pant('s-app'); st('entro', IDX.length + ' sentencias');
     pintarChips(); pintarRecientes(); cargarAlertas();
     const p = new URLSearchParams(location.search).get('s');
     if (p) abrir(p);
     else if (new URLSearchParams(location.search).get('ver') === 'ia') vista('ia');
   } catch (e) {
     pant('s-entrada');
-    if (e && e.code === 'permission-denied' || /permission-denied/.test(String(e && e.code))) $('sin-registro').style.display = 'block';
+    if (e && e.code === 'permission-denied' || /permission-denied/.test(String(e && e.code))) { $('sin-registro').style.display = 'block'; st('sin_registro'); }
     else { $('err-entrada').textContent = msgErr(e); $('err-entrada').classList.add('on'); }
   }
 });
@@ -383,6 +384,7 @@ async function buscar() {
   try {
     const r = await llamar('jurisBuscar', { q, sala: salaB, soloVinculantes: $('b-vinc').checked });
     busquedaActual = r;
+    st('buscar', (r.entendido || []).slice(0, 4).join(', ').slice(0, 60) + ' → ' + r.total);
     const ent = r.entendido || [], pri = r.principal || ent.map(() => true);
     const temas = ent.filter((t, i) => pri[i]), apoyo = ent.filter((t, i) => !pri[i]);
     const tarjetaB = x => tarjeta(x,
@@ -409,7 +411,7 @@ async function buscar() {
 // ===== Publicidad propia: cada 3 búsquedas (la 2ª, 5ª, 8ª…), alternando Calculadora, Despacho Iuris y Asistente IA =====
 const PROMOS = [
   { ico: '🧮', t: 'Calculadora Penal', sub: 'Haga los cómputos en segundos y sin errores.',
-    pts: ['Cómputo de pena y fecha de cumplimiento', 'Redención por trabajo y estudio', 'Fechas para destacamento de trabajo, régimen abierto y libertad condicional'],
+    pts: ['Cómputo de pena con redención por trabajo o estudio', 'Fecha en que corresponde cada beneficio', 'Dosimetría de la pena y prescripción'],
     nota: '3 cálculos gratis · licencia de por vida por un pago único', btn: '🧮 Abrir la Calculadora Penal', ir: () => window.open(CALCULADORA_URL, '_blank', 'noopener') },
   { ico: '📁', t: 'Despacho Iuris', sub: 'Su despacho completo en el teléfono.',
     pts: ['Expedientes y actuaciones de cada caso', 'Agenda de audiencias y avisos de lapsos por vencer', 'Portal para que sus clientes vean el avance de su caso'],
@@ -418,7 +420,7 @@ const PROMOS = [
     pts: ['Lee las sentencias completas, no solo las palabras clave', 'Distingue el criterio de la Sala de los alegatos de las partes', 'Revisa si las normas citadas fueron reformadas y le da citas verificables'],
     nota: 'Cada pregunta usa 1 crédito', btn: '🤖 Preguntar al asistente', ir: () => { const q = $('b-q').value.trim(); vista('ia'); if (q) $('ia-q').value = q; } }
 ];
-const CALCULADORA_URL = 'https://consultoraiurislegal.github.io/calculadora-penal/';
+const CALCULADORA_URL = 'calculadora/';
 function tocaPromo() {
   const n = (LS.get('juris_busquedas', 0) || 0) + 1; LS.set('juris_busquedas', n);
   if (n % 3 !== 2) return;
@@ -429,9 +431,9 @@ function mostrarPromo(k) {
   const p = PROMOS[k];
   $('promo-caja').innerHTML = '<button class="x" aria-label="Cerrar" onclick="cerrarPromo()">×</button><div class="ico">' + p.ico + '</div><h3>' + esc(p.t) + '</h3><div>' + esc(p.sub) + '</div>' +
     '<ul>' + p.pts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="peq" style="margin-bottom:12px">' + esc(p.nota) + '</div>' +
-    '<button class="btn btn-o" style="width:100%" onclick="cerrarPromo();PROMOS[' + k + '].ir()">' + p.btn + '</button>' +
+    '<button class="btn btn-o" style="width:100%" data-nostat onclick="cerrarPromo();st(\'promo_click\',PROMOS[' + k + '].t);PROMOS[' + k + '].ir()">' + p.btn + '</button>' +
     '<button class="btn btn-l btn-s" style="margin-top:8px" onclick="cerrarPromo()">Ahora no</button>';
-  $('modal-promo').classList.add('on');
+  $('modal-promo').classList.add('on'); st('promo_vista', p.t);
 }
 function cerrarPromo() { $('modal-promo').classList.remove('on'); }
 
@@ -439,6 +441,7 @@ function cerrarPromo() { $('modal-promo').classList.remove('on'); }
 let fichaActual = null, textoActual = null;
 const cita = f => 'TSJ, ' + (f.salaNombre || SALA_CORTA[f.sala] || f.sala) + ', sentencia N° ' + f.numero + ' del ' + fechaVE(f.fecha) + (f.expediente ? ', expediente ' + f.expediente : '') + (f.ponente ? ', ponente ' + f.ponente : '') + '.';
 async function abrir(id) {
+  st('ficha', String(id).replace(/^(\w+?)_\d+-(\d+)-.*$/, '$1 N° $2'));
   vista('ficha');
   $('v-ficha').innerHTML = '<div class="vacio"><div class="giro"></div>Abriendo la sentencia…</div>';
   textoActual = null; fichaRoles = null; textoPars = null;
@@ -620,6 +623,7 @@ function extraerCriterioIA() {
 async function preguntarIA() {
   const q = $('ia-q').value.trim();
   if (q.length < 8) return toast('Escriba su pregunta con un poco más de detalle.');
+  st(/^Extraiga el criterio/.test(q) ? 'ia_criterio' : 'ia_pregunta', chat.sentencia ? 'sobre una sentencia' : 'general');
   if (iaSaldo !== null && iaSaldo < 1) return verRecarga();
   const b = $('ia-btn'); b.disabled = true; b.textContent = '⏳ Analizando la jurisprudencia…';
   chat.mensajes.push({ rol: 'user', texto: q }); guardarChat(); pintarChat(); $('ia-q').value = '';
@@ -643,6 +647,7 @@ const NOMBRE_MET = { pagomovil: 'Pago móvil', transferencia: 'Transferencia', z
 let rec = { paquete: '', metodo: '' };
 const fmtBs = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 async function verRecarga() {
+  st('recarga_ver');
   vista('ia'); $('ia-chat-zona').style.display = 'none'; const z = $('ia-recarga'); z.style.display = '';
   z.innerHTML = '<div class="vacio"><div class="giro"></div>Cargando…</div>';
   try { credData = await llamar('jurisCreditos'); iaSaldo = credData.saldo; $('ia-saldo').textContent = iaSaldo; } catch (e) { z.innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; return; }
@@ -724,6 +729,7 @@ const FORMATOS = { estado: { w: 1080, h: 1920, t: '📱 Estado / historia' }, cu
 let imgDatos = null, imgFormato = 'estado', imgBlob = null;
 const logoImg = new Image(); logoImg.src = 'logo-iuris.png';
 function abrirImagen(texto, f) {
+  if (!$('modal-img').classList.contains('on')) st('imagen', (f && f.etiqueta) || 'texto');
   imgDatos = { f };
   $('img-texto').value = String(texto || '').replace(/\s+/g, ' ').trim().slice(0, 900);
   $('img-formato').innerHTML = Object.entries(FORMATOS).map(([k, v]) => '<button class="chip' + (k === imgFormato ? ' on' : '') + '" onclick="imgFormato=\'' + k + '\';abrirImagen($(\'img-texto\').value, imgDatos.f)">' + v.t + '</button>').join('');
@@ -829,5 +835,6 @@ function descargarImg() {
 }
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
+<script src="stats.js" data-pag="juris" defer></script>
 </body>
 </html>

@@ -154,7 +154,7 @@ function dispositiva(t) {
 
 // Análisis sin IA: estructura (qué dice la Sala), carácter vinculante y criterio reiterado/nuevo
 const ANAL = 3;
-const CALCULADORA = 'https://consultoraiurislegal.github.io/calculadora-penal/';
+const CALCULADORA = 'https://consultoraiuris.web.app/calculadora/';
 function camposAnalisis(texto, f) {
   const disp = dispositiva(texto);
   const an = A.analizar(texto, { sala: f.sala, numero: f.numero, fecha: f.fecha, dispositiva: disp });

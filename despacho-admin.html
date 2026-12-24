@@ -62,6 +62,8 @@ if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {   
   const fn = firebase.app().functions.bind(firebase.app()); firebase.app().functions = r => { const f = fn(r); try { f.useEmulator('localhost', 5001); } catch (e) { } return f; };
 }
 const llamar = (n, d) => firebase.app().functions('us-central1').httpsCallable(n)(d || {}).then(r => r.data);
+// Para tareas pesadas (leer la Calculadora): espera hasta 9 minutos en vez de 70 s
+const llamarLargo = (n, d) => firebase.app().functions('us-central1').httpsCallable(n, { timeout: 540000 })(d || {}).then(r => r.data);
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtBs = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -73,7 +75,7 @@ const fmtCop = n => Math.round(+n || 0).toLocaleString('es-CO');
 const PROMO = { fundador: '🏅 Precio fundador', joven: '🎓 Abogado joven (verifique fecha de inscripción)', anual: '📆 Anual (10 meses = 12)' };
 const BANCOS = ['Banco de Venezuela', 'Banesco', 'Mercantil', 'Provincial (BBVA)', 'Bancaribe', 'Banco del Tesoro', 'Bicentenario', 'BNC (Nacional de Crédito)', 'Banco Exterior', 'Banco Plaza', 'Banco Caroní', 'Bancamiga', 'Banplus', 'Banco Activo', 'Venezolano de Crédito', 'Sofitasa', 'Banfanb', 'Banco Agrícola', 'Mi Banco', '100% Banco', 'Del Sur', 'Bancrecer', 'R4', 'Otro'];
 let vista = 'pendiente', datos = null;
-const msg = e => (e && e.message) || String(e);
+const msg = e => /deadline-exceeded/.test(String(e && (e.code || e.message))) ? 'El servidor tardó demasiado en responder. Toque el botón otra vez: la segunda vez suele ser más rápida.' : (e && e.message) || String(e);
 
 auth.onAuthStateChanged(async u => {
   let ok = false;
@@ -325,15 +327,17 @@ async function reanalizar(b) {
 let calcLeyes = [], leyesNombres = LEYES_N;
 const opcionesLey = (sel, conNueva) => '<option value="">— Elegir —</option>' + Object.entries(leyesNombres).map(([k, n]) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(n) + ' (' + k + ')</option>').join('') + (conNueva ? '<option value="NUEVA"' + (sel === 'NUEVA' ? ' selected' : '') + '>➕ Ley nueva (con el título de la Calculadora)</option>' : '');
 async function verCalc(b) {
-  b.disabled = true; b.textContent = '⏳ Leyendo la Calculadora…'; $('calc-lista').innerHTML = '';
+  b.disabled = true; b.textContent = '⏳ Leyendo la Calculadora…';
+  $('calc-lista').innerHTML = '<div class="peq" style="margin-top:8px">⏳ Leyendo las leyes de la Calculadora Penal y contando sus artículos. Puede tardar hasta 2 minutos; no cierre esta pantalla.</div>';
   try {
-    const r = await llamar('jurisAdminCalc', { accion: 'listar' });
+    const r = await llamarLargo('jurisAdminCalc', { accion: 'listar' });
     calcLeyes = r.leyes; leyesNombres = r.nombres || leyesNombres;
-    pintarCalc();
+    pintarLeyesCalc();
   } catch (e) { $('calc-lista').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false; b.textContent = '📚 Ver leyes de la Calculadora';
 }
-function pintarCalc() {
+// (nombre propio: "pintarCalc" es la lista de pagos de la Calculadora)
+function pintarLeyesCalc() {
   const n = calcLeyes.length;
   $('calc-lista').innerHTML = '<p class="peq">' + n + ' leyes en la Calculadora. Marque las que quiere traer, revise los datos y toque <b>Importar las marcadas</b>.</p>' +
     calcLeyes.map((l, i) => {
@@ -355,7 +359,7 @@ async function importarCalc(b) {
   for (const [k, i] of marcadas.entries()) {
     $('calc-m').innerHTML = '<div class="peq">Importando ' + (k + 1) + ' de ' + marcadas.length + ': ' + esc(calcLeyes[i].titulo) + '…</div>';
     try {
-      const r = await llamar('jurisAdminCalc', { accion: 'importar', id: calcLeyes[i].id, ley: $('cl-ley' + i).value, gaceta: $('cl-gac' + i).value, fecha: $('cl-fec' + i).value });
+      const r = await llamarLargo('jurisAdminCalc', { accion: 'importar', id: calcLeyes[i].id, ley: $('cl-ley' + i).value, gaceta: $('cl-gac' + i).value, fecha: $('cl-fec' + i).value });
       $('cl-m' + i).innerHTML = '<div class="ok-msg">✅ Importada como ' + esc(r.nombre) + ': ' + r.n + ' artículos' + (r.faltan ? ' (⚠️ faltan ' + r.faltan + ')' : '') + (r.nueva ? '. Se agregó como ley nueva y se revisaron ' + r.reanalisis.hechas + ' sentencias' + (r.reanalisis.faltan ? ' (quedan ' + r.reanalisis.faltan + ': toque 🔄 Reanalizar ahora)' : '') : '') + '.</div>';
       $('cl-ok' + i).checked = false; ok++;
     } catch (e) { $('cl-m' + i).innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; fallas++; }

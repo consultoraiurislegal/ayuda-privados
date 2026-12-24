@@ -92,6 +92,7 @@ cambiar('<link rel="manifest" href="manifest-portal.json">', '<link rel="manifes
 cambiar('📲 Instalar el portal en mi teléfono', '📲 Instalar Despacho Iuris en mi teléfono', 2)
 cambiar('primero instale el portal (Compartir', 'primero instale la app (Compartir')
 cambiar('</body>', '<script>\n' + PIE_DI + '\n</script>\n</body>')
+cambiar('data-pag="portal"', 'data-pag="despacho"')   # estadísticas: se cuenta como Despacho Iuris
 
 # ---------- 6. Nombre del despacho en lugar de "Consultora Iuris" dentro del código ----------
 NOMBRES = [('Consultora Iuris', 'NOMBRE_DESP'), ('Dr. Charles Reyes', 'NOMBRE_TITULAR'), ('584247640846', 'TEL_TITULAR')]
