@@ -79,6 +79,12 @@ mark{background:#ffe38a;color:inherit;padding:0 1px;border-radius:3px}
 .tema span{flex:1}
 .modal{position:fixed;inset:0;background:rgba(10,15,30,.72);z-index:30;display:none;overflow:auto;padding:14px}
 .modal.on{display:block}
+#modal-promo .caja-m{margin-top:12vh;text-align:center;position:relative;padding:22px 18px 16px}
+.promo .ico{font-size:44px;line-height:1}
+.promo h3{font-family:Georgia,serif;font-size:21px;margin:8px 0 6px;color:var(--azul,#0f1b3d)}
+.promo ul{text-align:left;margin:10px auto;padding-left:20px;max-width:400px}
+.promo li{margin-bottom:5px}
+.promo .x{position:absolute;top:8px;right:10px;background:none;border:0;font-size:24px;color:#888;cursor:pointer}
 .modal .caja-m{background:#fff;border-radius:16px;max-width:520px;margin:0 auto;padding:14px}
 .modal img{width:100%;border-radius:10px;border:1px solid var(--linea);display:block;margin:10px 0}
 .btn-img{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12}
@@ -179,6 +185,7 @@ label.f{display:block;font-weight:600;color:var(--n);margin:10px 0 4px;font-size
   </div>
 </section>
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal-promo" onclick="if(event.target===this)cerrarPromo()"><div class="caja-m promo" id="promo-caja"></div></div>
 <div class="modal" id="modal-art" onclick="if(event.target===this)this.classList.remove('on')"><div class="caja-m" id="art-caja"></div></div>
 <div class="modal" id="modal-img" onclick="if(event.target===this)cerrarImg()"><div class="caja-m">
   <div style="display:flex;align-items:center"><b style="flex:1;color:var(--n)">🖼️ Imagen para estados y redes</b><button class="btn btn-l btn-s" onclick="cerrarImg()">✕</button></div>
@@ -394,9 +401,39 @@ async function buscar() {
         : '<div class="vacio">No encontré sentencias que traten ese tema. Pruebe con otras palabras o sinónimos (por ejemplo: "aprehensión" en lugar de "detención").</div>') +
       (lej.length ? '<div style="margin-top:10px"><button class="btn btn-l btn-s" onclick="this.nextElementSibling.style.display=\'\';this.remove()">⚪ Ver ' + (r.totalLejanas || lej.length) + ' relacionada' + ((r.totalLejanas || lej.length) === 1 ? '' : 's') + ' de lejos</button><div style="display:none">' +
         '<div class="peq" style="margin:8px 2px">Estas mencionan algunas de sus palabras, pero no parecen tratar el tema a fondo.' + (r.totalLejanas > lej.length ? ' Se muestran las ' + lej.length + ' primeras.' : '') + '</div>' + lej.map(tarjetaB).join('') + '</div></div>' : '');
+    tocaPromo();
   } catch (e) { $('b-res').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
   b.disabled = false; b.textContent = '🔎 Buscar sentencias';
 }
+
+// ===== Publicidad propia: cada 3 búsquedas (la 2ª, 5ª, 8ª…), alternando Calculadora, Despacho Iuris y Asistente IA =====
+const PROMOS = [
+  { ico: '🧮', t: 'Calculadora Penal', sub: 'Haga los cómputos en segundos y sin errores.',
+    pts: ['Cómputo de pena y fecha de cumplimiento', 'Redención por trabajo y estudio', 'Fechas para destacamento de trabajo, régimen abierto y libertad condicional'],
+    nota: '3 cálculos gratis · licencia de por vida por un pago único', btn: '🧮 Abrir la Calculadora Penal', ir: () => window.open(CALCULADORA_URL, '_blank', 'noopener') },
+  { ico: '📁', t: 'Despacho Iuris', sub: 'Su despacho completo en el teléfono.',
+    pts: ['Expedientes y actuaciones de cada caso', 'Agenda de audiencias y avisos de lapsos por vencer', 'Portal para que sus clientes vean el avance de su caso'],
+    nota: 'Incluido con su cuenta', btn: '📁 Ir a Mis casos', ir: () => { location.href = 'despacho.html'; } },
+  { ico: '🤖', t: '¿Quiere mejores resultados?', sub: 'Cuéntele su caso al Asistente IA.',
+    pts: ['Lee las sentencias completas, no solo las palabras clave', 'Distingue el criterio de la Sala de los alegatos de las partes', 'Revisa si las normas citadas fueron reformadas y le da citas verificables'],
+    nota: 'Cada pregunta usa 1 crédito', btn: '🤖 Preguntar al asistente', ir: () => { const q = $('b-q').value.trim(); vista('ia'); if (q) $('ia-q').value = q; } }
+];
+const CALCULADORA_URL = 'https://consultoraiurislegal.github.io/calculadora-penal/';
+function tocaPromo() {
+  const n = (LS.get('juris_busquedas', 0) || 0) + 1; LS.set('juris_busquedas', n);
+  if (n % 3 !== 2) return;
+  const k = (LS.get('juris_promo', -1) + 1) % PROMOS.length; LS.set('juris_promo', k);
+  setTimeout(() => mostrarPromo(k), 1200);   // primero se ven los resultados
+}
+function mostrarPromo(k) {
+  const p = PROMOS[k];
+  $('promo-caja').innerHTML = '<button class="x" aria-label="Cerrar" onclick="cerrarPromo()">×</button><div class="ico">' + p.ico + '</div><h3>' + esc(p.t) + '</h3><div>' + esc(p.sub) + '</div>' +
+    '<ul>' + p.pts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="peq" style="margin-bottom:12px">' + esc(p.nota) + '</div>' +
+    '<button class="btn btn-o" style="width:100%" onclick="cerrarPromo();PROMOS[' + k + '].ir()">' + p.btn + '</button>' +
+    '<button class="btn btn-l btn-s" style="margin-top:8px" onclick="cerrarPromo()">Ahora no</button>';
+  $('modal-promo').classList.add('on');
+}
+function cerrarPromo() { $('modal-promo').classList.remove('on'); }
 
 // ===== Ficha =====
 let fichaActual = null, textoActual = null;
@@ -444,7 +481,7 @@ function cajaCriterioSala(f) {
     (cs.length ? '<ul style="margin:6px 0 0 18px;padding:0">' + cs.map(c => '<li style="margin-bottom:8px">«' + esc(c) + '»</li>').join('') + '</ul>' +
       '<p class="peq">Seleccionadas automáticamente, sin IA, entre las frases de la Sala con forma de regla general. Son textuales: verifique el contexto en la sentencia completa antes de citar.</p>'
       : '<p class="peq">No encontré en el razonamiento de la Sala frases con forma de regla general (suele pasar en decisiones de trámite: competencia, inadmisibilidad, desistimiento).</p>') +
-    '<div class="acc" style="margin-bottom:0">' + (cs.length ? '<button class="btn btn-l btn-s" onclick="copiarCriterio()">📋 Copiar criterio y cita</button>' : '') + btnIA + '</div></div>';
+    '<div class="acc" style="margin-bottom:0">' + (cs.length ? '<button class="btn btn-l btn-s" onclick="copiarCriterio()">📋 Copiar criterio y cita</button><button class="btn btn-img btn-s" onclick="imagenDeFicha()">🖼️ Imagen del criterio</button>' : '') + btnIA + '</div></div>';
 }
 const copiarCriterio = () => copiar(cita(fichaActual) + '\n\nCriterio de la Sala (textual):\n' + (fichaActual.criterioTextual || []).map(c => '«' + c + '»').join('\n'));
 function cajaCriterio(f) {
@@ -694,16 +731,19 @@ function abrirImagen(texto, f) {
   dibujarImg();
 }
 function cerrarImg() { $('modal-img').classList.remove('on'); }
+// La imagen lleva el criterio de la Sala; si la sentencia no tiene, la dispositiva
+const textoCriterio = cs => (cs || []).map(c => '• ' + c).join(' ');
 function imagenDeFicha() {
   const f = fichaActual; if (!f) return;
-  abrirImagen(f.dispositiva || f.decision || '', { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta: f.dispositiva ? 'Dispositiva' : '', vinculante: f.vinculante });
+  const cs = f.criterioTextual || [];
+  abrirImagen(cs.length ? textoCriterio(cs) : (f.dispositiva || f.decision || ''), { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta: cs.length ? 'Criterio de la Sala' : f.dispositiva ? 'Dispositiva' : '', vinculante: f.vinculante });
 }
 function imagenDeBusqueda(id) {
   const x = (busquedaActual ? (busquedaActual.resultados || []).concat(busquedaActual.lejanas || []) : []).find(r => r.id === id); if (!x) return;
   // Para la imagen se prefieren los extractos de la Sala
   const roles = x.fragRoles || [], deSala = x.fragmentos.filter((t, i) => ETQ_SALA.has(roles[i]));
-  const usar = deSala.length ? deSala : x.fragmentos;
-  abrirImagen(usar.join(' (…) '), { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, procedimiento: x.p, etiqueta: deSala.length ? 'Extracto de la Sala' : '', vinculante: x.v });
+  const usar = deSala.length ? deSala : x.fragmentos, cs = x.criterioTextual || [];
+  abrirImagen(cs.length ? textoCriterio(cs) : usar.join(' (…) '), { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, procedimiento: x.p, etiqueta: cs.length ? 'Criterio de la Sala' : deSala.length ? 'Extracto de la Sala' : '', vinculante: x.v });
 }
 function imagenDeSeleccion() {
   const sel = String(window.getSelection ? window.getSelection() : '').trim();

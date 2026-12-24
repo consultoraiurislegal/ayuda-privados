@@ -176,7 +176,8 @@ async function indice() {
     id: x.id, s: x.sala, f: x.fecha, n: x.numero || '', e: x.expediente || '', p: x.procedimiento || '',
     d: String(x.decision || '').slice(0, 420), po: x.ponente || '', pa: String(x.partes || '').slice(0, 160), r: x.recibida || 0,
     v: x.vinculante ? 1 : 0, c: x.criterio ? (x.criterio.estado === 'cambio' ? 'c' : x.criterio.estado === 'reiterado' ? 'r' : '') : '',
-    pr: x.criterio ? (x.criterio.precedentes || []).map(p => A.claveSent(p.sala, p.numero, p.fecha)) : []
+    pr: x.criterio ? (x.criterio.precedentes || []).map(p => A.claveSent(p.sala, p.numero, p.fecha)) : [],
+    ct: x.criterioTextual || null
   })).sort((a, b) => (b.f || '').localeCompare(a.f || '') || (+b.n || 0) - (+a.n || 0));
   cacheIndiceT = Date.now();
   return cacheIndice;
@@ -184,7 +185,7 @@ async function indice() {
 
 exports.jurisIndice = F.https.onCall(async (data, context) => {
   await lector(context);
-  const lista = (await indice()).map(({ pr, ...x }) => x);
+  const lista = (await indice()).map(({ pr, ct, ...x }) => x);
   return { lista, salas: NOMBRE_SALA, actualizado: ((await db.ref('juris/ultimaRecoleccion').once('value')).val() || {}).t || null };
 });
 
@@ -526,7 +527,7 @@ exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.on
   const res = rankear(lista, q);
   const buenas = res.filter(o => o.nivel !== 'baja'), lejanas = res.filter(o => o.nivel === 'baja');
   const resaltar = [].concat(...q.conceptos.map(c => c.alts)).concat(q.articulos.map(a => 'art' + '|' + a.n));
-  const salida = o => { const { pr, ...x } = o.x; return Object.assign(x, { nivel: o.nivel, cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag, fragRoles: o.fragRol, fragEt: o.fragEt, contexto: o.ctx }); };
+  const salida = o => { const { pr, ct, ...x } = o.x; return Object.assign(x, { criterioTextual: ct, nivel: o.nivel, cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag, fragRoles: o.fragRol, fragEt: o.fragEt, contexto: o.ctx }); };
   return {
     total: buenas.length, totalLejanas: lejanas.length, revisadas: lista.length, terminos: resaltar,
     entendido: q.conceptos.map(c => c.alts.length > 1 ? c.k + ' (y sinónimos)' : c.k).concat(q.articulos.map(a => 'art. ' + a.n + (a.ley ? ' ' + a.ley : ''))),
