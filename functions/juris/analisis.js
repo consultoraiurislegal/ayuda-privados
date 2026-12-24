@@ -269,13 +269,78 @@ function criterio(sala, numeroPropio, fechaPropia, parrafos) {
   return { estado, frase: (cambio || reitera).slice(0, 400), precedentes };
 }
 
+// ---------- Criterio de la Sala, sin IA: frases textuales con forma de regla general ----------
+// Se puntúa cada oración del razonamiento de la Sala: suben las que hablan en general ("el juez está en el deber…",
+// "no pueden…", "esta Sala considera que…") y bajan las que describen el caso concreto (nombres, fechas, folios).
+const C_REGLA = [
+  /\bno (puede|pueden|podra|podran|debe|deben|le esta dado|les esta dado|es posible|es dable|basta|resulta procedente)\b/,
+  /\b(esta|estan|estara) en el deber\b|\b(es|sera) deber\b|\btiene(n)? el deber\b|\bobligacion de\b|\bdeber juridico\b/,
+  /\bdebe(n|ra|ran)? (el|los|la|las) (juez|jueces|juzgador|tribunal|tribunales|ministerio publico|fiscal)/,
+  /\b(debe|deben) (entenderse|interpretarse|considerarse|tenerse|observarse|garantizarse|ordenar|acordar|respetar)/,
+  /\b(equivale|equivaldria) a\b|\bconstituye(n)? (una|un) (violacion|vulneracion|lesion|infraccion|garantia|requisito)/,
+  /\b(resulta|es) (contrario|violatorio|lesivo|improcedente|procedente|ajustado|necesario|indispensable|imperativo)\b/,
+  /\besta sala (considera|estima|aprecia|precisa|advierte|concluye|reitera|ratifica|establece|juzga|observa que)\b/,
+  /\b(una vez (que|comprobad|verificad|acreditad)|siempre que|en todo caso|toda vez que|cuando (el|la|los|las) )/,
+  /\b(de alli que|de modo que|de manera que|por lo tanto|por ende|en consecuencia|en tal sentido)\b/,
+  /\b(presuncion de|principio de|derecho a|garantia de|tutela judicial|debido proceso)\b/,
+  /\b(exige|exigen|requiere|requieren|presupone|comporta|impone|imponen) (que|la|el|los|las|al|a)\b/,
+  /\b(por lo menos|como minimo|al menos)\b|\bprocede(n)? (cuando|si|solo|unicamente)\b|\bsolo (procede|puede|pueden)\b/
+];
+const C_GENERAL = /\b(el juez|los jueces|el juzgador|los tribunales|los organos jurisdiccionales|el ministerio publico|toda persona|todo ciudadano|el imputado|la victima|el estado)\b/;
+const C_CASO = /\b(folios?|el ciudadano|la ciudadana|los ciudadanos|el accionante|la accionante|los accionantes|el recurrente|la recurrente|el solicitante|la solicitante|de autos|en el presente caso|en el caso de autos|en el caso bajo (examen|analisis)|cursante|expediente)\b/;
+const C_FECHA = /\b\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)( de \d{4})?\b/g;
+function oraciones(t) {
+  return String(t).replace(/\s+/g, ' ').split(/(?<=[.;])\s+(?=[«"“(]?[A-ZÁÉÍÓÚÑ¿¡])/).map(x => x.trim()).filter(Boolean);
+}
+function criterioTextual(parrafos, reconocida) {
+  const fuente = parrafos.map((o, i) => ({ o, i })).filter(({ o }) => (reconocida ? o.rol === 'sala' : o.rol === 'desconocido') && o.t.length >= 80);
+  if (!fuente.length) return [];
+  const total = parrafos.length || 1, cand = [];
+  for (const { o, i } of fuente) {
+    // Lo que va entre comillas es cita (norma, sentencia o alegato), no criterio propio: se quita antes de partir en oraciones
+    const propio = o.t.replace(/[“«"][^”»"]{40,}[”»"]/g, ' (…) ').replace(/[“«][^”»]{40,}$/, ' (…)');
+    for (const t of oraciones(propio)) {
+      if (/\(…\)/.test(t) && t.replace(/\(…\)/g, '').trim().length < 120) continue;
+      if (t.length < 90 || t.length > 900) continue;
+      const n = norm(t);
+      if (/^(asimismo|igualmente|ahora bien|ello asi|al respecto|visto|vistas|observa|aprecia)[,:]?$/.test(n)) continue;
+      let s = 0;
+      for (const re of C_REGLA) if (re.test(n)) s += 2;
+      if (C_GENERAL.test(n)) s += 1.5;
+      if (C_CASO.test(n)) s -= 2;
+      s -= Math.min(3, (n.match(C_FECHA) || []).length * 1.5);
+      s -= Math.min(3, (t.match(/\b[A-ZÁÉÍÓÚÑ]{3,}(?:\s+[A-ZÁÉÍÓÚÑ]{3,}){1,}/g) || []).length * 1.5);   // NOMBRES EN MAYÚSCULAS
+      if (/^(la|el) (defensa|recurrente|accionante|solicitante|representacion fiscal)\b.*\b(denuncia|alega|senala|aduce|arguye|sostiene)\b/.test(n)) s -= 4;
+      if (/\b(sentencia|decision) (n|nro|numero)\b/.test(n)) s -= 1;   // cita de precedentes: mejor el criterio propio
+      s += 1.2 * (i / total);                                            // las conclusiones suelen ir al final
+      if (t.length > 600) s -= 1;
+      if (/\(…\)/.test(t)) s -= 2;                                        // remite a una cita quitada
+      const citado = (t.match(/[“"«][^”"»]{40,}[”"»]/g) || []).reduce((a, x) => a + x.length, 0);
+      if (citado > t.length * 0.4) s -= 3;                               // casi todo es una transcripción
+      if (/\b(dispone|establece|preve|consagra|senala|expresa|preceptua|reza)\b[^.]{0,40}[“"«]/.test(n)) s -= 2.5;   // transcribe una norma
+      if ((t.match(/[“«]/g) || []).length !== (t.match(/[”»]/g) || []).length) s -= 2.5;                // cita que sigue en la próxima oración
+      if (s >= 3.5) cand.push({ t, s, i });
+    }
+  }
+  const elegidas = [], usadosP = new Map();
+  for (const c of cand.sort((a, b) => b.s - a.s)) {
+    if (elegidas.length >= 3) break;
+    if ((usadosP.get(c.i) || 0) >= 2) continue;
+    const w = new Set(norm(c.t).split(/[^a-z0-9ñ]+/).filter(x => x.length > 3));
+    if (elegidas.some(e => { let comun = 0; e.w.forEach(x => { if (w.has(x)) comun++; }); return comun / Math.max(1, Math.min(w.size, e.w.size)) > 0.6; })) continue;
+    c.w = w;
+    elegidas.push(c); usadosP.set(c.i, (usadosP.get(c.i) || 0) + 1);
+  }
+  return elegidas.sort((a, b) => a.i - b.i).map(c => c.t);
+}
+
 // Todo junto, para guardar en la ficha de la sentencia
 function analizar(texto, ficha) {
   const e = estructura(texto);
   const v = vinculante(ficha.sala, ficha.dispositiva || '', e.parrafos);
   const c = criterio(ficha.sala, ficha.numero, ficha.fecha, e.parrafos);
   const roles = {}; e.parrafos.forEach(o => { roles[o.rol] = (roles[o.rol] || 0) + 1; });
-  return { estructura: e.reconocida, vinculante: v.vinculante, vinculanteFrase: v.frase || null, criterio: c, roles };
+  return { estructura: e.reconocida, vinculante: v.vinculante, vinculanteFrase: v.frase || null, criterio: c, criterioTextual: criterioTextual(e.parrafos, e.reconocida), roles };
 }
 
-module.exports = { CONTEXTO, norm, ROL, PESO, DE_LA_SALA, estructura, vinculante, criterio, analizar, claveSent, numN };
+module.exports = { CONTEXTO, norm, ROL, PESO, DE_LA_SALA, estructura, vinculante, criterio, criterioTextual, analizar, claveSent, numN };

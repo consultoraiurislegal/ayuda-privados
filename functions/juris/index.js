@@ -153,14 +153,14 @@ function dispositiva(t) {
 }
 
 // Análisis sin IA: estructura (qué dice la Sala), carácter vinculante y criterio reiterado/nuevo
-const ANAL = 2;
+const ANAL = 3;
 const CALCULADORA = 'https://consultoraiurislegal.github.io/calculadora-penal/';
 function camposAnalisis(texto, f) {
   const disp = dispositiva(texto);
   const an = A.analizar(texto, { sala: f.sala, numero: f.numero, fecha: f.fecha, dispositiva: disp });
   return {
     dispositiva: disp, articulos: listaArticulos(articulosDe(texto)), dispositivaV: ARTV,
-    vinculante: an.vinculante, vinculanteFrase: an.vinculanteFrase, criterio: an.criterio, estructura: an.estructura, analisisV: ANAL
+    vinculante: an.vinculante, vinculanteFrase: an.vinculanteFrase, criterio: an.criterio, criterioTextual: an.criterioTextual.length ? an.criterioTextual : null, estructura: an.estructura, analisisV: ANAL
   };
 }
 const analisisViejo = f => f.dispositivaV !== ARTV || f.analisisV !== ANAL;

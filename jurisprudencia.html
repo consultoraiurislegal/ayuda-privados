@@ -51,6 +51,7 @@ textarea{min-height:110px;resize:vertical}
 .etq.sala{background:#e8eefc;color:#1d3b8a}.etq.otra{background:#f3f1ec;color:#7a6a4f}
 .frag.otra{background:#f7f6f3;border-left-color:#c9bfae;color:#5d5444}
 .vinc{background:#1d3b8a;color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+.crit-sala{background:#f3f7ff;border-color:#c9d7f2}
 .crit{background:#eef7f0;color:#1e6b3a;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
 .crit.cambio{background:#fff4e0;color:#8a5a00}
 .sec{font-family:system-ui,sans-serif;font-size:12.5px;font-weight:700;border-radius:8px;padding:4px 10px;margin:14px 0 6px;display:inline-block;white-space:normal}
@@ -416,6 +417,7 @@ async function abrir(id) {
       (f.partes ? '<dt>Partes</dt><dd>' + esc(f.partes) + '</dd>' : '') + '</dl>' +
       (f.decision ? '<div class="caja"><h4>📝 Resumen del TSJ</h4>' + esc(f.decision) + '</div>' : '') +
       (f.dispositiva ? '<div class="caja"><h4>⚖️ Parte dispositiva (lo que decidió la Sala)</h4>' + esc(f.dispositiva) + '</div>' : '') +
+      cajaCriterioSala(f) +
       cajaCriterio(f) +
       (f.vigencia && f.vigencia.length ? '<div class="vig"><b>⚠️ Norma reformada.</b> Esta sentencia aplicó ' + f.vigencia.map(v => '<a href="#" onclick="verArticulo(\'' + esc(v.ley) + '\',' + (+v.num) + ',\'' + esc(f.fecha) + '\');return false"><b>art. ' + esc(v.num) + ' ' + esc(v.ley) + '</b></a> (versión de ' + esc(fechaVE(v.anterior.fecha)) + ', reformado el ' + esc(fechaVE(v.reforma.fecha)) + (v.equivalente ? '; hoy equivale al art. ' + esc(v.equivalente) : '') + ')').join(', ') + '. Revise el texto vigente antes de citar este criterio.</div>' : '') +
       (f.articulos && f.articulos.length ? '<div class="caja" style="background:#fff"><h4>📖 Artículos citados <span class="peq">(toque uno para ver su texto vigente y otras sentencias que lo citan)</span></h4>' +
@@ -434,6 +436,17 @@ async function abrir(id) {
   } catch (e) { $('v-ficha').innerHTML = '<button class="btn btn-l btn-s" onclick="vista(vistaAnterior)">← Volver</button><div class="err on">' + esc(msgErr(e)) + '</div>'; }
 }
 const SALA_NOMBRE_L = { scon: 'Sala Constitucional', scp: 'Sala de Casación Penal', splena: 'Sala Plena', spa: 'Sala Político-Administrativa', scc: 'Sala de Casación Civil', scs: 'Sala de Casación Social', se: 'Sala Electoral' };
+// Criterio de la Sala sin IA: frases textuales del razonamiento con forma de regla general
+function cajaCriterioSala(f) {
+  const cs = f.criterioTextual || [];
+  const btnIA = '<button class="btn btn-o btn-s" onclick="extraerCriterioIA()">🤖 Extraer criterio con IA (1 crédito)</button>';
+  return '<div class="caja crit-sala"><h4>🧭 Criterio de la Sala <span class="peq">(frases textuales de su razonamiento)</span></h4>' +
+    (cs.length ? '<ul style="margin:6px 0 0 18px;padding:0">' + cs.map(c => '<li style="margin-bottom:8px">«' + esc(c) + '»</li>').join('') + '</ul>' +
+      '<p class="peq">Seleccionadas automáticamente, sin IA, entre las frases de la Sala con forma de regla general. Son textuales: verifique el contexto en la sentencia completa antes de citar.</p>'
+      : '<p class="peq">No encontré en el razonamiento de la Sala frases con forma de regla general (suele pasar en decisiones de trámite: competencia, inadmisibilidad, desistimiento).</p>') +
+    '<div class="acc" style="margin-bottom:0">' + (cs.length ? '<button class="btn btn-l btn-s" onclick="copiarCriterio()">📋 Copiar criterio y cita</button>' : '') + btnIA + '</div></div>';
+}
+const copiarCriterio = () => copiar(cita(fichaActual) + '\n\nCriterio de la Sala (textual):\n' + (fichaActual.criterioTextual || []).map(c => '«' + c + '»').join('\n'));
 function cajaCriterio(f) {
   const enlace = p => p.id ? '<a href="#" onclick="abrir(\'' + esc(p.id) + '\');return false">' : '';
   const sent = p => enlace(p) + esc((SALA_NOMBRE_L[p.sala] || p.sala) + ' N° ' + p.numero + ' del ' + fechaVE(p.fecha)) + (p.id ? '</a>' : '') + (p.vinculante ? ' <span class="vinc">vinculante</span>' : '');
@@ -553,6 +566,19 @@ function analizarIA() {
   chat = { mensajes: [], sentencia: f.id, titulo: 'Sentencia N° ' + f.numero + ' (' + (SALA_CORTA[f.sala] || f.sala) + ', ' + fechaVE(f.fecha) + ')' };
   guardarChat(); vista('ia');
   $('ia-q').value = 'Analice esta sentencia: hechos, problema jurídico, criterio de la Sala, normas aplicadas y si alguna fue reformada, y cómo puedo usarla a favor o en contra.';
+}
+// Criterio redactado por la IA (en la pestaña del asistente, con la sentencia completa)
+function extraerCriterioIA() {
+  const f = fichaActual; if (!f) return;
+  chat = { mensajes: [], sentencia: f.id, titulo: 'Sentencia N° ' + f.numero + ' (' + (SALA_CORTA[f.sala] || f.sala) + ', ' + fechaVE(f.fecha) + ')' };
+  guardarChat(); vista('ia');
+  $('ia-q').value = 'Extraiga el criterio jurisprudencial de esta sentencia. Formato:\n' +
+    '1) TEMA: una línea.\n' +
+    '2) CRITERIO: de 1 a 3 puntos, cada uno redactado como regla general (sin nombres de las partes ni fechas del caso), tal como lo sostiene la Sala.\n' +
+    '3) RESPALDO: debajo de cada punto, el fragmento textual entre comillas del razonamiento de la Sala que lo sustenta. Si no hay fragmento que lo respalde, no incluya el punto.\n' +
+    '4) CARÁCTER: vinculante o no, y si reitera o cambia un criterio anterior (con las sentencias que cita).\n' +
+    'No tome como criterio lo que alegan las partes ni lo que decidió el tribunal de instancia.';
+  preguntarIA();
 }
 async function preguntarIA() {
   const q = $('ia-q').value.trim();
