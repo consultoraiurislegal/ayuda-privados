@@ -771,26 +771,33 @@ async function dibujarImg() {
   const { w, h } = FORMATOS[imgFormato], f = imgDatos.f, est = imgFormato === 'estado';
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0f1b3d'); g.addColorStop(1, '#1a2a5c');
-  x.fillStyle = g; x.fillRect(0, 0, w, h);
-  x.strokeStyle = 'rgba(217,184,119,.55)'; x.lineWidth = 4; x.strokeRect(36, 36, w - 72, h - 72);
+  // Diseño claro e imprimible: fondo blanco, poca tinta, texto oscuro
+  const AZ = '#1a2a5c', OR = '#a8823c', GR = '#55607a';
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = AZ; x.lineWidth = 3; x.strokeRect(40, 40, w - 80, h - 80);
+  x.strokeStyle = OR; x.lineWidth = 1.5; x.strokeRect(52, 52, w - 104, h - 104);
   const M = 90; let y = est ? 150 : 84;
   // Logo de los pilares + marca
   const lh = est ? 190 : 120, lw = lh * (logoImg.naturalWidth || 144) / (logoImg.naturalHeight || 150);
-  if (logoImg.naturalWidth) x.drawImage(logoImg, (w - lw) / 2, y, lw, lh);
+  if (logoImg.naturalWidth) {   // logo en azul oscuro para que se vea sobre blanco
+    const lc = document.createElement('canvas'); lc.width = Math.round(lw); lc.height = Math.round(lh);
+    const lx = lc.getContext('2d'); lx.drawImage(logoImg, 0, 0, lc.width, lc.height);
+    lx.globalCompositeOperation = 'source-in'; lx.fillStyle = AZ; lx.fillRect(0, 0, lc.width, lc.height);
+    x.drawImage(lc, (w - lw) / 2, y);
+  }
   y += lh + (est ? 110 : 72);
-  x.textAlign = 'center'; x.fillStyle = '#d9b877';
+  x.textAlign = 'center'; x.fillStyle = AZ;
   x.font = '700 ' + (est ? 76 : 58) + 'px Georgia, "Times New Roman", serif';
   x.fillText('JURISPRUDENCIA IURIS', w / 2, y);
   y += est ? 56 : 44;
-  x.fillStyle = '#c9cfe3'; x.font = '500 ' + (est ? 34 : 28) + 'px system-ui, sans-serif';
+  x.fillStyle = GR; x.font = '500 ' + (est ? 34 : 28) + 'px system-ui, sans-serif';
   x.fillText((SALA_CORTA[f.sala] ? 'TSJ · Sala ' + (f.sala === 'scp' ? 'de Casación Penal' : 'Constitucional') : 'TSJ') + ' · Sent. N° ' + f.numero + ' · ' + fechaVE(f.fecha), w / 2, y);
   y += est ? 40 : 30;
-  x.fillStyle = '#d9b877'; x.fillRect(w / 2 - 70, y, 140, 4);
+  x.fillStyle = OR; x.fillRect(w / 2 - 70, y, 140, 3);
   // Extracto: el tamaño de letra se ajusta al espacio disponible
   if (f.etiqueta || f.vinculante) {
     y += est ? 70 : 46;
-    x.fillStyle = '#d9b877'; x.font = '700 ' + (est ? 30 : 24) + 'px system-ui, sans-serif';
+    x.fillStyle = OR; x.font = '700 ' + (est ? 30 : 24) + 'px system-ui, sans-serif';
     x.fillText([f.etiqueta, f.vinculante ? 'Criterio vinculante' : ''].filter(Boolean).join(' · ').toUpperCase(), w / 2, y);
   }
   const pie = est ? 330 : 200, top = y + (est ? 80 : 50), alto = h - pie - top;
@@ -803,19 +810,23 @@ async function dibujarImg() {
   }
   const max = Math.floor(alto / (tam * 1.42));
   if (ls.length > max) { ls = ls.slice(0, max); ls[max - 1] = ls[max - 1].replace(/\s*\S*$/, '') + ' (…)»'; }
-  x.fillStyle = '#ffffff'; x.textAlign = 'left';
+  x.textAlign = 'left';
   let ty = top + Math.max(0, (alto - ls.length * tam * 1.42) / 2) + tam;
+  // Raya fina a la izquierda del extracto (estilo cita), sin bloque de color
+  x.fillStyle = OR; x.fillRect(M - 30, ty - tam * 0.95, 5, ls.length * tam * 1.42 - tam * 0.3);
+  x.fillStyle = '#1b1f2a';
   for (const l of ls) { x.fillText(l, M, ty); ty += tam * 1.42; }
   // Pie: cita y marca
   x.textAlign = 'center';
   let py = h - pie + (est ? 40 : 24);
-  x.fillStyle = '#c9cfe3'; x.font = '500 ' + (est ? 30 : 25) + 'px system-ui, sans-serif';
+  x.fillStyle = OR; x.fillRect(w / 2 - 70, py - (est ? 50 : 36), 140, 2);
+  x.fillStyle = GR; x.font = '500 ' + (est ? 30 : 25) + 'px system-ui, sans-serif';
   const citaL = lineas(x, (f.expediente ? 'Exp. ' + f.expediente : '') + (f.ponente ? (f.expediente ? ' · ' : '') + 'Ponente: ' + f.ponente : ''), w - 2 * M).slice(0, 2);
   for (const l of citaL) { x.fillText(l, w / 2, py); py += est ? 40 : 32; }
   py += est ? 50 : 26;
-  x.fillStyle = '#d9b877'; x.font = '700 ' + (est ? 38 : 30) + 'px system-ui, sans-serif';
+  x.fillStyle = AZ; x.font = '700 ' + (est ? 38 : 30) + 'px system-ui, sans-serif';
   x.fillText('Consultora Iuris', w / 2, py);
-  x.fillStyle = '#c9cfe3'; x.font = '500 ' + (est ? 28 : 24) + 'px system-ui, sans-serif';
+  x.fillStyle = GR; x.font = '500 ' + (est ? 28 : 24) + 'px system-ui, sans-serif';
   x.fillText('consultoraiuris.web.app', w / 2, py + (est ? 44 : 34));
   imgBlob = await new Promise(r => c.toBlob(r, 'image/png'));
   $('img-prev').src = URL.createObjectURL(imgBlob);
