@@ -84,7 +84,7 @@ dialog ol{padding-left:20px}dialog li{margin:8px 0}
     <p>Cómputo de pena con redenciones, dosimetría y prescripciones. Resultado con fechas y fundamento, listo para copiar o imprimir.</p>
     <div id="g-btn"></div>
     <button class="btn" style="background:#fff;color:#1f1f1f" id="btn-google" hidden>Continuar con Google</button>
-    <p class="peq" style="color:#dfe3ef;margin:12px auto 0">1 cálculo gratis cada 48 horas. Con un pago único de $5, sin límites y de por vida.</p>
+    <p class="peq" style="color:#dfe3ef;margin:12px auto 0">1 cálculo gratis cada 48 horas. Con un pago único de $5, sin límites y de por vida.<br>Incluida con los planes pagados de Despacho Iuris: entre con el mismo correo.</p>
     <button class="btn btn-l instalar" style="margin-top:18px">📲 Instalar la app</button>
     <div id="err-entrada" class="err" role="alert" hidden></div>
   </div>
@@ -230,8 +230,8 @@ auth.onAuthStateChanged(async u => {
 function pintarSaldo() {
   const s = $('saldo'), a = acceso;
   if (!a) { s.textContent = 'Consultando su acceso…'; return; }
-  s.hidden = a.pagado && !a.provisional;
-  s.innerHTML = a.pagado ? '✅ Acceso activo. Estamos confirmando su pago.' :
+  s.hidden = a.pagado && !a.provisional && !a.porDespacho;
+  s.innerHTML = a.porDespacho ? '✅ Incluida con su plan de Despacho Iuris: cálculos sin límite.' : a.pagado ? '✅ Acceso activo. Estamos confirmando su pago.' :
     '<span>' + (sinCupo() ? 'Próximo cálculo gratis: <b>' + cuando(a.proximo) + '</b>' : 'Tiene <b>1</b> cálculo gratis') + '</span><button class="btn btn-o" onclick="abrirPago()">De por vida por $' + a.precio + '</button>';
 }
 
@@ -402,7 +402,7 @@ function pintarPago() {
   const monto = enBs ? (tot ? 'Bs ' + fmt(tot) : '$' + usd + ' a la tasa BCV') : m === 'breb' ? (tot ? 'COP ' + Math.round(tot).toLocaleString('es-CO') : '$' + usd + ' en pesos') : m === 'binance' ? usd + ' USDT' : '$' + usd;
   const F = { pagomovil: [['Banco', x.banco], ['Teléfono', x.telefono], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], transferencia: [['Banco', x.banco], ['Cuenta', x.numero], ['Tipo', x.tipo], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], zelle: [['Zelle', x.cuenta], ['Titular', x.titular]], binance: [['Binance ID', x.uid], ['Usuario', x.nombre]], breb: [['Llave Bre-B', x.llave], ['Titular', x.titular]] }[m] || [];
   const campo = (id, t, a) => '<label for="' + id + '">' + t + '</label><input id="' + id + '" ' + (a || '') + '>';
-  $('pago').innerHTML = '<h2>De por vida por $' + usd + '</h2><p style="margin-top:0">' + (pg.quedan ? '' : 'Ya usó su cálculo gratis; el próximo será el <b>' + cuando(pg.proximo) + '</b>. ') + 'Un solo pago, sin mensualidades: cómputo, dosimetría y prescripciones sin límite con su cuenta de Google.</p>' +
+  $('pago').innerHTML = '<h2>De por vida por $' + usd + '</h2><p style="margin-top:0">' + (pg.quedan ? '' : 'Ya usó su cálculo gratis; el próximo será el <b>' + cuando(pg.proximo) + '</b>. ') + 'Un solo pago, sin mensualidades: cómputo, dosimetría y prescripciones sin límite con su cuenta de Google.</p><p class="peq">Si su despacho paga Despacho Iuris, ya la tiene incluida: entre con el mismo correo que usa allí.</p>' +
     (rec ? '<div class="err">No pudimos confirmar su pago anterior (ref. ' + esc(rec.referencia) + ')' + (rec.motivo ? ': ' + esc(rec.motivo) : '.') + '</div>' : '') +
     (!m ? '<div class="aviso">Escríbanos por WhatsApp para darle los datos de pago.</div><a class="btn btn-o ancho" target="_blank" rel="noopener" href="https://wa.me/584247640846?text=Hola%2C%20quiero%20pagar%20la%20Calculadora%20Penal.">Pagar por WhatsApp</a>' :
       '<div class="chips">' + Object.keys(MET).filter(k => p[k === 'pagomovil' ? 'pagoMovil' : k]).map(k => '<button class="chip" aria-pressed="' + (k === m) + '" onclick="met=\'' + k + '\';pintarPago()">' + MET[k] + '</button>').join('') + '</div>' +
