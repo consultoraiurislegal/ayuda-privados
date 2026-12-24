@@ -349,13 +349,18 @@ function bloqueContexto(x, terms) {
 }
 
 // ===== Buscador por caso =====
+const NIVEL = { alta: ['🟢', 'Pertinencia alta', 'la Sala razona sobre el tema'], media: ['🟡', 'Pertinencia media', 'trata el tema en parte o solo en los alegatos'], baja: ['⚪', 'Pertinencia baja', 'solo lo menciona'] };
+const nivelHTML = x => { const n = NIVEL[x.nivel]; return n ? '<div class="peq" style="margin-top:6px"><b>' + n[0] + ' ' + n[1] + '</b> · ' + n[2] + '</div>' : ''; };
 function resaltar(t, terms) {
   let h = esc(t);
-  const pats = (terms || []).filter(Boolean).map(w => /^art\|\d+$/.test(w) ? 'art(?:iculos?|s?\\.)\\s*' + w.split('|')[1] + '(?![0-9])' : w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  // Igual que el buscador: "raíz*" admite hasta 4 letras más; las palabras cortas y frases, solo su plural
+  const escR = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pats = (terms || []).filter(Boolean).map(w => /^art\|\d+$/.test(w) ? 'art(?:iculos?|s?\\.)\\s*' + w.split('|')[1] + '(?![0-9])'
+    : w.endsWith('*') ? escR(w.slice(0, -1)) + '[a-zñ]{0,4}(?![a-z0-9ñ])' : escR(w) + '(?:s|es)?(?![a-z0-9ñ])');
   if (!pats.length) return h;
   // Resaltar ignorando tildes: se compara contra la versión sin tildes
   const plano = norm(h), marcas = [];
-  for (const p of pats) { const re = new RegExp('(^|[^a-z0-9ñ])(' + p + '[a-z0-9ñ]*)', 'g'); let m; while ((m = re.exec(plano))) marcas.push([m.index + m[1].length, m.index + m[0].length]); }
+  for (const p of pats) { const re = new RegExp('(^|[^a-z0-9ñ])(' + p + ')', 'g'); let m; while ((m = re.exec(plano))) marcas.push([m.index + m[1].length, m.index + m[0].length]); }
   if (!marcas.length) return h;
   marcas.sort((a, b) => a[0] - b[0]);
   let out = '', i = 0;
@@ -370,16 +375,24 @@ async function buscar() {
   try {
     const r = await llamar('jurisBuscar', { q, sala: salaB, soloVinculantes: $('b-vinc').checked });
     busquedaActual = r;
-    $('b-res').innerHTML = (r.entendido && r.entendido.length ? '<div class="entendido">Busqué: ' + r.entendido.map(t => '<b>' + esc(t) + '</b>').join(' · ') + '</div>' : '') +
-      (r.calculo ? avisoCalculo(r.calculo) : '') +
-      '<div class="acc"><button class="btn btn-l btn-s" onclick="crearAlerta($(\'b-q\').value)">🔔 Avisarme cuando salga una sentencia sobre esto</button></div>' +
-      '<div class="peq" style="margin:0 2px 8px">' + (r.total ? r.total + ' sentencias relacionadas (de ' + r.revisadas + ' revisadas). Las más pertinentes primero.' : 'Revisé ' + r.revisadas + ' sentencias.') + '</div>' +
-      (r.resultados.length ? r.resultados.map(x => tarjeta(x,
-        '<div class="peq" style="margin-top:6px">Coincide con el ' + x.cobertura + '% de sus palabras clave</div>' +
+    const ent = r.entendido || [], pri = r.principal || ent.map(() => true);
+    const temas = ent.filter((t, i) => pri[i]), apoyo = ent.filter((t, i) => !pri[i]);
+    const tarjetaB = x => tarjeta(x,
+        nivelHTML(x) +
         x.fragmentos.map((f, i) => { const rol = (x.fragRoles || [])[i]; return etiquetaFrag(rol, r.etiquetas, (x.fragEt || [])[i]) + '<div class="frag' + (rol && rol !== 'desconocido' && !ETQ_SALA.has(rol) ? ' otra' : '') + '">' + resaltar(f, r.terminos) + '</div>'; }).join('') + bloqueContexto(x, r.terminos) +
         '<div class="acc" onclick="event.stopPropagation()"><button class="btn btn-l btn-s" onclick="copiarExtracto(\'' + esc(x.id) + '\')">📋 Copiar extracto y cita</button>' +
-        '<button class="btn btn-img btn-s" onclick="imagenDeBusqueda(\'' + esc(x.id) + '\')">🖼️ Imagen para estado</button></div>')).join('')
-        : '<div class="vacio">No encontré sentencias con esas palabras. Pruebe con menos palabras o sinónimos (por ejemplo: "aprehensión" en lugar de "detención").</div>');
+        '<button class="btn btn-img btn-s" onclick="imagenDeBusqueda(\'' + esc(x.id) + '\')">🖼️ Imagen para estado</button></div>');
+    const lej = r.lejanas || [];
+    $('b-res').innerHTML = (ent.length ? '<div class="entendido">' +
+        (temas.length ? 'Tema buscado: ' + temas.map(t => '<b>' + esc(t) + '</b>').join(' · ') : 'Busqué: ' + apoyo.map(t => '<b>' + esc(t) + '</b>').join(' · ')) +
+        (temas.length && apoyo.length ? '<br><span class="peq">Para ordenar también usé: ' + apoyo.map(esc).join(' · ') + '</span>' : '') + '</div>' : '') +
+      (r.calculo ? avisoCalculo(r.calculo) : '') +
+      '<div class="acc"><button class="btn btn-l btn-s" onclick="crearAlerta($(\'b-q\').value)">🔔 Avisarme cuando salga una sentencia sobre esto</button></div>' +
+      '<div class="peq" style="margin:0 2px 8px">' + (r.total ? r.total + ' sentencia' + (r.total === 1 ? '' : 's') + ' pertinente' + (r.total === 1 ? '' : 's') + ' (de ' + r.revisadas + ' revisadas). Las más pertinentes primero.' : 'Revisé ' + r.revisadas + ' sentencias y ninguna trata directamente ese tema.') + '</div>' +
+      (r.resultados.length ? r.resultados.map(tarjetaB).join('')
+        : '<div class="vacio">No encontré sentencias que traten ese tema. Pruebe con otras palabras o sinónimos (por ejemplo: "aprehensión" en lugar de "detención").</div>') +
+      (lej.length ? '<div style="margin-top:10px"><button class="btn btn-l btn-s" onclick="this.nextElementSibling.style.display=\'\';this.remove()">⚪ Ver ' + (r.totalLejanas || lej.length) + ' relacionada' + ((r.totalLejanas || lej.length) === 1 ? '' : 's') + ' de lejos</button><div style="display:none">' +
+        '<div class="peq" style="margin:8px 2px">Estas mencionan algunas de sus palabras, pero no parecen tratar el tema a fondo.' + (r.totalLejanas > lej.length ? ' Se muestran las ' + lej.length + ' primeras.' : '') + '</div>' + lej.map(tarjetaB).join('') + '</div></div>' : '');
   } catch (e) { $('b-res').innerHTML = '<div class="err on">' + esc(msgErr(e)) + '</div>'; }
   b.disabled = false; b.textContent = '🔎 Buscar sentencias';
 }
@@ -470,7 +483,7 @@ async function copiar(t) {
   catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('📋 Copiado'); } catch (e2) { toast('No se pudo copiar'); } a.remove(); }
 }
 function copiarExtracto(id) {
-  const x = (busquedaActual && busquedaActual.resultados || []).find(r => r.id === id); if (!x) return;
+  const x = (busquedaActual ? (busquedaActual.resultados || []).concat(busquedaActual.lejanas || []) : []).find(r => r.id === id); if (!x) return;
   const f = { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po };
   copiar(x.fragmentos.map((t, i) => { const rol = (x.fragRoles || [])[i]; return (rol && rol !== 'desconocido' ? (ETQ_SALA.has(rol) ? 'Extracto de la Sala: ' : ((x.fragEt || [])[i] || 'Alegatos o decisión de instancia citados en la sentencia (no es criterio de la Sala)') + ': ') : '') + '«' + t + '»'; }).join('\n\n') + '\n\n(' + cita(f).replace(/\.$/, '') + ')');
 }
@@ -660,7 +673,7 @@ function imagenDeFicha() {
   abrirImagen(f.dispositiva || f.decision || '', { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta: f.dispositiva ? 'Dispositiva' : '', vinculante: f.vinculante });
 }
 function imagenDeBusqueda(id) {
-  const x = (busquedaActual && busquedaActual.resultados || []).find(r => r.id === id); if (!x) return;
+  const x = (busquedaActual ? (busquedaActual.resultados || []).concat(busquedaActual.lejanas || []) : []).find(r => r.id === id); if (!x) return;
   // Para la imagen se prefieren los extractos de la Sala
   const roles = x.fragRoles || [], deSala = x.fragmentos.filter((t, i) => ETQ_SALA.has(roles[i]));
   const usar = deSala.length ? deSala : x.fragmentos;

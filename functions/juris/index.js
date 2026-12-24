@@ -223,10 +223,23 @@ exports.jurisFicha = F.runWith({ memory: '512MB' }).https.onCall(async (data, co
 });
 
 // ---------- Buscador por caso (palabras clave + sinónimos, sin IA) ----------
-const VACIAS = new Set('a al ante bajo cabe con contra de del desde durante en entre hacia hasta mediante para por segun sin so sobre tras y e ni o u que el la lo los las un una unos unas se su sus le les mi me te es son fue fueron ser ha han haber como mas pero porque cuando donde cual cuales quien este esta estos estas ese esa eso aquel muy ya no si tambien sido estan caso cliente hubo habia tiene tienen hay solo luego despues antes ademas otro otra mismo misma art arts articulo articulos'.split(' '));
+const VACIAS = new Set('a al ante bajo cabe con contra de del desde durante en entre hacia hasta mediante para por segun sin so sobre tras y e ni o u que el la lo los las un una unos unas se su sus le les mi me te es son fue fueron ser ha han haber como mas pero porque cuando donde cual cuales quien este esta estos estas ese esa eso aquel muy ya no si tambien sido estan caso cliente hubo habia tiene tienen hay solo luego despues antes ademas otro otra mismo misma art arts articulo articulos quiero necesito paso pasa hicieron hizo dijeron dijo puedo hacer hace tengo tenia estaba estaban mio mia mis nos nuestro nuestra usted ustedes ellos ella yo senor senora favor ayuda'.split(' '));
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-// Raíz sencilla: "cautelares" -> "cautela", "detenidos" -> "deteni"
-const raiz = w => w.length > 6 ? w.slice(0, Math.max(5, w.length - 2)) : w;
+// Raíz sencilla: "cautelares" -> "cautela*", "detenidos" -> "deteni*" (el * admite hasta 4 letras más).
+// Las palabras cortas se buscan completas (con su plural): "casa" no encuentra "casación", "orden" no encuentra "ordena".
+const raiz = w => w.length > 6 ? w.slice(0, Math.max(5, w.length - 2)) + '*' : w;
+const reCache = new Map();
+function reAlt(a) {
+  let r = reCache.get(a);
+  if (!r) {
+    const esRaiz = a.endsWith('*'), b = esRaiz ? a.slice(0, -1) : a;
+    r = { b, re: new RegExp('(?:^|[^a-z0-9ñ])' + b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (esRaiz ? '[a-zñ]{0,4}' : '(?:s|es)?') + '(?![a-z0-9ñ])') };
+    reCache.set(a, r);
+  }
+  return r;
+}
+// ¿La palabra suelta w corresponde a x (palabra del diccionario)?
+const esPalabra = (w, x) => w.length >= 3 && (raiz(w) === raiz(x) || contiene(w, raiz(x)));
 
 // Sinónimos jurídicos: si el abogado escribe cualquiera, se buscan todos los del grupo.
 // Una palabra sola se busca por su raíz; varias palabras, como frase.
@@ -255,7 +268,24 @@ const SINONIMOS = [
   ['defensor', 'defensa tecnica', 'defensora', 'defensa privada', 'defensa publica'],
   ['pena', 'condena', 'condenado', 'sancion'],
   ['adolescente', 'menor de edad', 'nino', 'nina'],
-  ['allanamiento', 'registro domiciliario', 'visita domiciliaria', 'inspeccion domiciliaria'],
+  ['allanamiento', 'allanar', 'allanaron', 'registro domiciliario', 'visita domiciliaria', 'inspeccion domiciliaria', 'irrupcion'],
+  ['sin orden judicial', 'sin orden de allanamiento', 'sin orden', 'orden de allanamiento', 'orden judicial', 'autorizacion judicial'],
+  ['domicilio', 'hogar', 'vivienda', 'morada', 'residencia', 'casa', 'inviolabilidad del hogar', 'inviolabilidad del domicilio'],
+  ['policia', 'policias', 'funcionarios policiales', 'cuerpo policial', 'cicpc', 'guardia nacional', 'funcionarios actuantes'],
+  ['prueba ilicita', 'prueba ilegal', 'pruebas ilicitas', 'licitud de la prueba', 'ilicitud de la prueba', 'prueba obtenida ilegalmente'],
+  ['cadena de custodia'],
+  ['experticia', 'peritaje', 'perito', 'experto'],
+  ['testigo', 'testigos', 'testimonio', 'testimonial'],
+  ['tortura', 'tratos crueles', 'trato cruel', 'tratos inhumanos'],
+  ['lesiones', 'lesiones personales', 'lesiones graves', 'lesiones leves'],
+  ['extorsion', 'extorsionar', 'vacuna'],
+  ['legitimacion de capitales', 'lavado de dinero', 'blanqueo de capitales'],
+  ['asociacion para delinquir', 'asociacion ilicita', 'agavillamiento', 'delincuencia organizada'],
+  ['audiencia de presentacion', 'presentacion del imputado', 'audiencia de calificacion'],
+  ['motivacion', 'inmotivacion', 'falta de motivacion', 'inmotivada', 'motivar'],
+  ['libertad condicional', 'destacamento de trabajo', 'regimen abierto', 'suspension condicional de la ejecucion', 'confinamiento'],
+  ['acuerdo reparatorio', 'suspension condicional del proceso', 'principio de oportunidad'],
+  ['recusacion', 'recusar', 'inhibicion', 'inhibirse'],
   ['vehiculo', 'carro', 'automovil', 'camioneta', 'moto', 'motocicleta'],
   ['arma de fuego', 'pistola', 'revolver', 'escopeta', 'porte ilicito'],
   ['lapso', 'plazo', 'termino procesal'],
@@ -275,6 +305,18 @@ const SINONIMOS = [
   ['inadmisible', 'inadmisibilidad', 'inadmite'],
   ['desestima', 'desestimacion', 'manifiestamente infundado', 'sin lugar']
 ].map(g => g.map(norm));
+// Grupos "de apoyo": palabras que aparecen en casi cualquier sentencia penal o que solo describen el caso.
+// Ayudan a ordenar, pero por sí solas no hacen pertinente una sentencia.
+const APOYO = new Set(['imputado', 'victima', 'fiscal', 'defensor', 'pena', 'casacion', 'apelacion', 'lapso', 'inadmisible', 'desestima', 'juez de control', 'vehiculo', 'domicilio', 'sin orden judicial', 'policia']);
+// Artículos clave de cada tema: si la sentencia los cita, sube en la lista (no la hace pertinente por sí solo).
+const ARTS_TEMA = {
+  allanamiento: ['CRBV 47', 'COPP 196'], 'sin orden judicial': ['CRBV 47', 'COPP 196'], domicilio: ['CRBV 47'],
+  detencion: ['CRBV 44'], flagrancia: ['CRBV 44', 'COPP 234'], 'privativa de libertad': ['COPP 236', 'COPP 237', 'COPP 238'],
+  'medida cautelar': ['COPP 242'], amparo: ['CRBV 27'], 'habeas corpus': ['CRBV 27'], 'debido proceso': ['CRBV 49'],
+  prescripcion: ['CP 108', 'CP 110'], sobreseimiento: ['COPP 300'], 'admision de los hechos': ['COPP 375'],
+  homicidio: ['CP 405', 'CP 406'], robo: ['CP 455', 'CP 458'], hurto: ['CP 451', 'CP 453'], estafa: ['CP 462'],
+  droga: ['LOD 149'], 'revision constitucional': ['CRBV 336']
+};
 
 // Leyes que se reconocen al citar artículos
 const LEYES = [
@@ -357,16 +399,16 @@ function terminos(q) {
     return ' ' + cola.slice(0, l.pos) + cola.slice(l.pos + (fin ? fin[0].length : 0));
   });
   // Frases exactas entre comillas
-  txt = txt.replace(/["“”«»]([^"“”«»]{3,80})["“”«»]/g, (m0, f) => { conceptos.push({ k: f.trim(), alts: [f.trim()], exacta: true }); return ' '; });
+  txt = txt.replace(/["“”«»]([^"“”«»]{3,80})["“”«»]/g, (m0, f) => { conceptos.push({ k: f.trim(), alts: [f.trim()], exacta: true, principal: true }); return ' '; });
   txt = ' ' + txt.replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
   // Grupos de sinónimos (las frases largas primero)
   for (const g of SINONIMOS) {
-    const hit = g.slice().sort((a, b) => b.length - a.length).find(x => x.includes(' ') ? txt.includes(' ' + x + ' ') : txt.split(' ').some(w => w.length >= 3 && raiz(w) === raiz(x)));
+    const hit = g.slice().sort((a, b) => b.length - a.length).find(x => x.includes(' ') ? txt.includes(' ' + x + ' ') : txt.split(' ').some(w => esPalabra(w, x)));
     if (!hit) continue;
-    conceptos.push({ k: hit, alts: [...new Set(g.map(x => x.includes(' ') ? x : raiz(x)))] });
+    conceptos.push({ k: hit, alts: [...new Set(g.map(x => x.includes(' ') ? x : raiz(x)))], principal: !APOYO.has(g[0]), tema: g[0] });
     for (const x of g) {
       if (x.includes(' ')) txt = txt.split(' ' + x + ' ').join(' ');
-      else txt = txt.split(' ').filter(w => !(w.length >= 3 && raiz(w) === raiz(x))).join(' ');
+      else txt = txt.split(' ').filter(w => !esPalabra(w, x)).join(' ');
     }
     txt = ' ' + txt.trim() + ' ';
   }
@@ -374,12 +416,7 @@ function terminos(q) {
   for (const w of palabras) if (!conceptos.some(c => c.alts.includes(raiz(w)))) conceptos.push({ k: w, alts: [raiz(w)] });
   return { conceptos: conceptos.slice(0, 30), articulos: articulos.slice(0, 5) };
 }
-function contiene(pn, r) {
-  if (r.includes(' ')) return pn.includes(r);
-  let i = pn.indexOf(r);
-  while (i >= 0) { if (i === 0 || !/[a-z0-9ñ]/.test(pn[i - 1])) return true; i = pn.indexOf(r, i + 1); }
-  return false;
-}
+function contiene(pn, a) { const r = reAlt(a); return pn.includes(r.b) && r.re.test(pn); }
 const tieneConcepto = (pn, c) => c.exacta ? pn.includes(c.alts[0]) : c.alts.some(a => contiene(pn, a));
 const citaArticulo = (arts, a) => Object.keys(arts).some(k => { const [l, n] = k.split(' '); return +n === a.n && (!a.ley || a.ley === l); });
 
@@ -396,6 +433,26 @@ async function textosDe(lista) {
     await Promise.all(faltan.slice(i, i + 24).map(async x => cacheTextos.set(x.id, prepararTexto(await leerTexto(x.s, x.id)))));
 }
 
+// Ordena las sentencias por pertinencia y les asigna un nivel: alta, media o baja ("relacionada de lejos").
+function rankear(lista, q) {
+  const N = lista.length || 1, df = new Map();
+  for (const x of lista) { const tx = cacheTextos.get(x.id); for (const c of q.conceptos) if (tx.normal.some(p => tieneConcepto(p, c))) df.set(c, (df.get(c) || 0) + 1); }
+  q.conceptos.forEach(c => { c.frac = (df.get(c) || 0) / N; });
+  const idf = c => Math.log(1 + N / (1 + (df.get(c) || 0)));
+  const res = [];
+  for (const x of lista) {
+    const r = puntuar(cacheTextos.get(x.id), norm([x.p, x.d, x.pa].join(' ')), q, idf);
+    if (r) res.push(Object.assign({ x }, r));
+  }
+  const top = res.reduce((m, o) => Math.max(m, o.puntos), 0) || 1;
+  const ORDEN = { alta: 0, media: 1, baja: 2 };
+  for (const o of res) {
+    const rel = o.puntos / top;
+    o.nivel = o.completo && o.enSala && rel >= 0.35 ? 'alta' : rel >= 0.2 && (o.completo || o.cobertura >= 0.5) ? 'media' : 'baja';
+  }
+  return res.sort((a, b) => ORDEN[a.nivel] - ORDEN[b.nivel] || b.puntos - a.puntos);
+}
+
 // Puntúa una sentencia para la consulta. null = no sirve.
 function puntuar(tx, meta, q, idf) {
   const { conceptos, articulos } = q;
@@ -406,6 +463,19 @@ function puntuar(tx, meta, q, idf) {
   const enDoc = new Set(); marcas.forEach(m => m.forEach(c => enDoc.add(c)));
   conceptos.forEach(c => { if (tieneConcepto(meta, c)) enDoc.add(c); });
   if (!enDoc.size && !articulos.length) return null;
+  // Concepto principal obligatorio: si la consulta trae temas jurídicos (allanamiento, flagrancia…),
+  // la sentencia debe tratar al menos la mitad de ellos. Si no trae, debe tener alguna palabra
+  // poco común: las palabras que están en casi todas las sentencias (frac >= 0.5) no bastan.
+  const principales = conceptos.filter(c => c.principal);
+  const distintivos = conceptos.filter(c => !c.principal && !(c.frac >= 0.5));
+  const hayP = principales.filter(c => enDoc.has(c)).length;
+  if (principales.length) { if (hayP < Math.ceil(principales.length / 2)) return null; }
+  else if (distintivos.length) { if (!distintivos.some(c => enDoc.has(c)) && !articulos.length) return null; }
+  else if (!articulos.length && conceptos.length > 1 && enDoc.size < conceptos.length) return null;
+  const completo = principales.length ? hayP === principales.length : (distintivos.length ? distintivos.every(c => enDoc.has(c)) : true);
+  // ¿El tema aparece en lo que razona la Sala (no solo en alegatos o antecedentes)?
+  const claves = principales.length ? principales : (distintivos.length ? distintivos : conceptos);
+  const enSala = !tx.reconocida || marcas.some((m, i) => A.DE_LA_SALA.has(tx.roles[i]) && m.some(c => claves.includes(c))) || claves.some(c => tieneConcepto(meta, c));
   // Mejor "ventana" de dos párrafos seguidos: ahí suele estar el criterio que sirve al caso
   // (lo que razona la Sala pesa más que los alegatos de las partes o la decisión recurrida)
   let mejor = 0, mejorI = -1;
@@ -421,6 +491,10 @@ function puntuar(tx, meta, q, idf) {
   let puntos = Math.pow(mejor, 1.5) + total * 0.6;
   conceptos.forEach(c => { if (tieneConcepto(meta, c)) puntos += peso(c); });
   for (const a of articulos) puntos += 3 + Math.min(5, Object.entries(tx.arts).filter(([k]) => k.endsWith(' ' + a.n)).reduce((x, [, v]) => x + v, 0));
+  // Artículos clave del tema citados en la sentencia (p. ej., allanamiento -> art. 47 CRBV, art. 196 COPP)
+  const artsTema = new Set(); conceptos.forEach(c => (ARTS_TEMA[c.tema] || []).forEach(k => artsTema.add(k)));
+  let bonoArt = 0; artsTema.forEach(k => { if (tx.arts[k]) bonoArt += 1; });
+  puntos += Math.min(3, bonoArt) * 1.2;
   // Fragmentos: los dos párrafos con más coincidencias (prefiriendo la mejor ventana);
   // si solo se buscó un artículo, el párrafo donde se cita
   let orden = marcas.map((m, i) => ({ i, s: m.reduce((a, c) => a + peso(c), 0) * pesoRol(tx, i) + (i === mejorI || i === mejorI + 1 ? 0.5 : 0) }))
@@ -435,7 +509,7 @@ function puntuar(tx, meta, q, idf) {
     .filter(o => o.s > 0.5 && !usados.has(o.i) && A.CONTEXTO.has(tx.roles[o.i]))
     .sort((a, b) => b.s - a.s).slice(0, 3).sort((a, b) => a.i - b.i)
     .map(o => ({ t: tx.parrafos[o.i].slice(0, 900), et: tx.dets[o.i] || A.ROL[tx.roles[o.i]] }));
-  return { puntos, cobertura, frag: orden.map(o => tx.parrafos[o.i].slice(0, 900)), fragRol: orden.map(o => tx.reconocida ? tx.roles[o.i] : 'desconocido'), fragEt: orden.map(o => tx.reconocida ? (tx.dets[o.i] || A.ROL[tx.roles[o.i]]) : ''), ctx };
+  return { puntos, cobertura, completo, enSala, frag: orden.map(o => tx.parrafos[o.i].slice(0, 900)), fragRol: orden.map(o => tx.reconocida ? tx.roles[o.i] : 'desconocido'), fragEt: orden.map(o => tx.reconocida ? (tx.dets[o.i] || A.ROL[tx.roles[o.i]]) : ''), ctx };
 }
 
 exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.onCall(async (data, context) => {
@@ -449,20 +523,15 @@ exports.jurisBuscar = F.runWith({ memory: '2GB', timeoutSeconds: 120 }).https.on
   if (/^\d{4}-\d{2}-\d{2}$/.test(data.desde || '')) lista = lista.filter(x => x.f >= data.desde);
   if (data.soloVinculantes) lista = lista.filter(x => x.v);
   await textosDe(lista);
-  const N = lista.length || 1, df = new Map();
-  for (const x of lista) { const tx = cacheTextos.get(x.id); for (const c of q.conceptos) if (tx.normal.some(p => tieneConcepto(p, c))) df.set(c, (df.get(c) || 0) + 1); }
-  const idf = c => Math.log(1 + N / (1 + (df.get(c) || 0)));
-  const res = [];
-  for (const x of lista) {
-    const r = puntuar(cacheTextos.get(x.id), norm([x.p, x.d, x.pa].join(' ')), q, idf);
-    if (r) res.push(Object.assign({ x }, r));
-  }
-  res.sort((a, b) => b.puntos - a.puntos);
+  const res = rankear(lista, q);
+  const buenas = res.filter(o => o.nivel !== 'baja'), lejanas = res.filter(o => o.nivel === 'baja');
   const resaltar = [].concat(...q.conceptos.map(c => c.alts)).concat(q.articulos.map(a => 'art' + '|' + a.n));
+  const salida = o => { const { pr, ...x } = o.x; return Object.assign(x, { nivel: o.nivel, cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag, fragRoles: o.fragRol, fragEt: o.fragEt, contexto: o.ctx }); };
   return {
-    total: res.length, revisadas: lista.length, terminos: resaltar,
+    total: buenas.length, totalLejanas: lejanas.length, revisadas: lista.length, terminos: resaltar,
     entendido: q.conceptos.map(c => c.alts.length > 1 ? c.k + ' (y sinónimos)' : c.k).concat(q.articulos.map(a => 'art. ' + a.n + (a.ley ? ' ' + a.ley : ''))),
-    resultados: res.slice(0, 25).map(o => { const { pr, ...x } = o.x; return Object.assign(x, { cobertura: Math.round(o.cobertura * 100), fragmentos: o.frag, fragRoles: o.fragRol, fragEt: o.fragEt, contexto: o.ctx }); }),
+    principal: q.conceptos.map(c => !!c.principal).concat(q.articulos.map(() => true)),
+    resultados: buenas.slice(0, 25).map(salida), lejanas: lejanas.slice(0, 15).map(salida),
     etiquetas: A.ROL, calculo: pideCalculo(data.q) ? CALCULADORA : null
   };
 });
@@ -1069,15 +1138,9 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
     const q = terminos(preguntaBusqueda);
     const lista = await indice();
     await textosDe(lista);
-    const N = lista.length || 1, df = new Map();
-    for (const x of lista) { const tx = cacheTextos.get(x.id); for (const c of q.conceptos) if (tx.normal.some(p => tieneConcepto(p, c))) df.set(c, (df.get(c) || 0) + 1); }
-    const idf = c => Math.log(1 + N / (1 + (df.get(c) || 0)));
     let elegidas = [];
-    if (q.conceptos.length || q.articulos.length) {
-      for (const x of lista) { const r = puntuar(cacheTextos.get(x.id), norm([x.p, x.d, x.pa].join(' ')), q, idf); if (r) elegidas.push({ x, r }); }
-      elegidas.sort((a, b) => b.r.puntos - a.r.puntos);
-      elegidas = elegidas.filter(e => e.r.cobertura >= 0.3).slice(0, sid ? 4 : 7);
-    }
+    if (q.conceptos.length || q.articulos.length)
+      elegidas = rankear(lista, q).filter(o => o.nivel !== 'baja' && o.cobertura >= 0.3).slice(0, sid ? 4 : 7).map(o => ({ x: o.x, r: o }));
     const fuentes = [];
     let principal = null;
     if (sid) {
