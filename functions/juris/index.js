@@ -1030,13 +1030,16 @@ function codigoDeTitulo(titulo, usados) {
 async function reanalizarSentencias(limiteMs) {
   const t0 = Date.now(), todas = (await val('juris/sentencias')) || {};
   let hechas = 0, faltan = 0;
-  for (const [id, f] of Object.entries(todas)) {
-    if (!f || !analisisViejo(f)) continue;
-    if (Date.now() - t0 > limiteMs) { faltan++; continue; }
-    const texto = await leerTexto(f.sala, id);
-    if (!texto) continue;
-    await db.ref('juris/sentencias/' + id).update(camposAnalisis(texto, f));
-    hechas++;
+  const pend = Object.entries(todas).filter(([, f]) => f && analisisViejo(f));
+  // De a 6 en paralelo, hasta agotar el tiempo de esta vuelta (el panel vuelve a llamar hasta terminar)
+  for (let i = 0; i < pend.length; i += 6) {
+    if (Date.now() - t0 > limiteMs) { faltan = pend.length - i; break; }
+    await Promise.all(pend.slice(i, i + 6).map(async ([id, f]) => {
+      const texto = await leerTexto(f.sala, id);
+      if (!texto) return;
+      await db.ref('juris/sentencias/' + id).update(camposAnalisis(texto, f));
+      hechas++;
+    }));
   }
   cacheIndice = null;
   return { hechas, faltan };
@@ -1044,7 +1047,8 @@ async function reanalizarSentencias(limiteMs) {
 exports.jurisAdminReanalizar = F.runWith({ memory: '1GB', timeoutSeconds: 540 }).https.onCall(async (data, context) => {
   if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
   await cargarExtras(true);
-  return reanalizarSentencias(480000);
+  // Vueltas cortas: el teléfono espera como máximo ~70 s por respuesta
+  return reanalizarSentencias(45000);
 });
 function errorCalc(e) {
   if (e && (e.code === 7 || /PERMISSION_DENIED|permission/i.test(e.message || ''))) throw err('failed-precondition', 'Falta dar permiso para leer la Calculadora Penal. En Cloud Shell, copie y pegue: gcloud projects add-iam-policy-binding ' + CALC_PROYECTO + ' --member=serviceAccount:privadosayuda-f01f1@appspot.gserviceaccount.com --role=roles/datastore.viewer');
@@ -1091,7 +1095,7 @@ exports.jurisAdminCalc = F.runWith({ memory: '2GB', timeoutSeconds: 540 }).https
     if (nueva) {
       await db.ref('juris/config/artV').transaction(v => (Number(v) || 3) + 1);
       await cargarExtras(true);
-      reanalisis = await reanalizarSentencias(300000);
+      reanalisis = await reanalizarSentencias(20000);   // el resto, con el botón Reanalizar
     }
     return { ok: true, ley, nombre: LEY_NOMBRE[ley], n: p.n, ultimo: p.ultimo, faltan: p.faltan.length, nueva, reanalisis };
   }
