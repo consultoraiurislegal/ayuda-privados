@@ -6,6 +6,7 @@
 //
 // Uso:   node tsj.js          -> descarga las sentencias nuevas (máx. 150 por vez)
 //        node tsj.js 400      -> igual, con otro máximo
+//        node tsj.js año 2025 2000 -> solo las sentencias de 2025 (máx. 2000 por vez)
 //        node tsj.js diag     -> diagnóstico (para estudiar cómo publica el TSJ)
 //        node tsj.js diag2    -> diagnóstico del servicio del calendario
 //        node tsj.js clave    -> cambiar la clave guardada
@@ -369,7 +370,7 @@ function aTexto(html) {
     .replace(/\n{3,}/g, '\n\n').trim();
 }
 
-async function recolectar(maximo) {
+async function recolectar(maximo, soloAno) {
   const clave = await obtenerClave();
   const p = await enviar(clave, { tipo: 'ping' });
   if (p.status !== 200) {
@@ -389,7 +390,8 @@ async function recolectar(maximo) {
     if (!sala) { console.log('⚠️  No encontré la ' + nombre + ' en el TSJ.'); errores++; continue; }
     console.log('\n📚 ' + nombre);
     let fechas = [];
-    for (let a = ANO_INICIO; a <= anoActual; a++) {
+    const desde = soloAno || ANO_INICIO, hasta = soloAno || anoActual;
+    for (let a = desde; a <= hasta; a++) {
       const dias = lista((await ws('/listDayByAnoSala', { SALA: sala.SSALAID, ANO: String(a) })).DIA);
       fechas = fechas.concat(dias.map(d => String(d.FECHA || '').trim()).filter(Boolean));
     }
@@ -398,7 +400,7 @@ async function recolectar(maximo) {
     fechas = [...new Set(fechas)].sort((x, y) => clave2(y).localeCompare(clave2(x)));
     const pend = await enviar(clave, { tipo: 'pendientes', sala: corto, fechas });
     const pendientes = pend.pendientes || [];
-    console.log('   ' + fechas.length + ' días con sentencias en ' + ANO_INICIO + (anoActual > ANO_INICIO ? '-' + anoActual : '') + '; faltan ' + pendientes.length + '.');
+    console.log('   ' + fechas.length + ' días con sentencias en ' + desde + (hasta > desde ? '-' + hasta : '') + '; faltan ' + pendientes.length + '.');
     for (const fecha of pendientes) {
       if (enviadas >= maximo) { quedan++; continue; }
       let sents;
@@ -425,12 +427,18 @@ async function recolectar(maximo) {
     }
   }
   console.log('\n✅ Listo: ' + nuevas + ' sentencias nuevas (' + enviadas + ' enviadas).' + (errores ? ' ⚠️ ' + errores + ' con problemas (se reintentan la próxima vez).' : ''));
-  if (quedan) console.log('ℹ️  Quedan ' + quedan + ' días por descargar. Ejecute otra vez: node ~/tsj.js');
+  if (quedan) console.log('ℹ️  Quedan ' + quedan + ' días por descargar. Ejecute otra vez: node ~/tsj.js' + (soloAno ? ' año ' + soloAno + ' ' + maximo : ''));
 }
 
 (async () => {
   const modo = (process.argv[2] || 'recolectar').toLowerCase();
   if (modo === 'recolectar' || /^\d+$/.test(modo)) return recolectar(/^\d+$/.test(modo) ? +modo : 150);
+  if (/^a(ñ|n|ni)o$/.test(modo)) {   // node tsj.js año 2025 [máximo]
+    const ano = parseInt(process.argv[3], 10), max = parseInt(process.argv[4], 10) || 150;
+    if (!(ano >= 2000 && ano <= new Date().getFullYear())) { console.log('Indique el año, por ejemplo: node ~/tsj.js año 2025 2000'); return; }
+    console.log('📅 Descargando solo el año ' + ano + ' (máx. ' + max + ' sentencias).');
+    return recolectar(max, ano);
+  }
   if (modo === 'clave') { await obtenerClave(true); console.log('✅ Clave guardada.'); return; }
   if (modo === 'diag') return diag();
   if (modo === 'diag2') return diag2();
