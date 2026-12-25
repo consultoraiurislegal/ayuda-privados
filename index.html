@@ -46,6 +46,7 @@ h2+p{color:var(--m);margin-bottom:22px}
 .abg{display:flex;gap:16px;align-items:flex-start}
 .av{flex:none;width:76px;height:76px;border-radius:50%;background:var(--n);color:var(--o);display:grid;place-items:center;font:700 1.6rem Georgia,serif;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
+.lapps{padding:6px 20px}.lapps a{display:flex;align-items:center;gap:14px;padding:14px 0;min-height:64px;text-decoration:none;color:var(--m);font-size:.95rem;border-bottom:1px solid #eee8da}.lapps a:last-child{border:0}.lapps a:after{content:"›";margin-left:auto;font-size:1.6rem;color:var(--o)}.lapps i{font-style:normal;font-size:1.6rem}.lapps b{display:block;color:var(--n);font-size:1.05rem}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}.chips span{background:#eef0f6;color:var(--n);font-size:.8rem;padding:5px 10px;border-radius:20px}
 .tl{list-style:none;padding:0;margin:14px 0;border-left:2px solid var(--o)}
 .tl li{padding:0 0 12px 16px;position:relative;font-size:.95rem}
@@ -71,8 +72,8 @@ footer{padding-bottom:84px!important}
 .ig:hover span{text-decoration:underline}
 .igi{flex:none}
 footer{padding:26px 20px;text-align:center;font-size:.8rem;color:var(--m)}
-#chat,#op{display:none;position:fixed;inset:0;background:rgba(15,27,61,.75);z-index:9;overflow:auto;padding:14px}
-#chat.on,#op.on{display:block}
+#chat{display:none;position:fixed;inset:0;background:rgba(15,27,61,.75);z-index:9;overflow:auto;padding:14px}
+#chat.on{display:block}
 .box{background:var(--w);max-width:520px;margin:auto;border-radius:16px;padding:20px}
 .box input,.box select,.box textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd;border-radius:8px;font:inherit}
 .nota{background:#f3f1ea;border-radius:8px;padding:12px;font-size:.82rem;color:var(--m);margin:10px 0}
@@ -93,10 +94,6 @@ footer{padding:26px 20px;text-align:center;font-size:.8rem;color:var(--m)}
 .abg-det[open] .ver:after{content:" \25B4"}
 .abg-c{padding:0 20px 18px;border-top:1px solid #eee}
 .abg-c h4{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--o);margin:14px 0 2px}
-#l-testi{max-height:340px;overflow-y:auto;padding:2px 10px 4px 2px;scrollbar-width:thin;scrollbar-color:var(--o) #e6e2d6}
-#l-testi::-webkit-scrollbar{width:8px}
-#l-testi::-webkit-scrollbar-track{background:#e6e2d6;border-radius:8px}
-#l-testi::-webkit-scrollbar-thumb{background:var(--o);border-radius:8px}
 .hint{margin:8px 0 0;text-align:center;font-size:.82rem;color:var(--m)}
 .tag{display:inline-block;background:#eef0f6;color:var(--n);font-size:.72rem;padding:3px 9px;border-radius:20px;margin-top:6px}
 #pedir-app input,#pedir-app textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd;border-radius:8px;font:inherit}
@@ -149,28 +146,18 @@ footer{padding:26px 20px;text-align:center;font-size:.8rem;color:var(--m)}
 </section>
 
 <section id="exitos" hidden><h2>Casos de éxito</h2><p>Resultados reales, con identidades protegidas.</p><div id="l-exitos" class="cards"></div></section>
-<section id="testi" hidden><h2>Lo que dicen nuestros clientes</h2><p>Testimonios compartidos con su autorización.</p><div id="l-testi" class="cards"></div><p id="testi-hint" class="hint" hidden>↕ Deslice para ver más testimonios</p></section>
 
-<div style="text-align:center;padding:0 20px 34px"><p style="color:var(--m);margin-bottom:8px">¿Es o fue cliente, o nos consultó por el chat?</p><button class="btn b3" onclick="abrirOp()">⭐ Deje su testimonio</button></div>
 
 
 <section id="apps">
-  <h2>Iuris Tech: el derecho, más eficaz</h2><p>Desarrollamos herramientas que automatizan el trabajo jurídico. Por eso nuestros clientes siguen su caso en línea, y por eso otros abogados confían en nuestras aplicaciones.</p>
-  <div class="card" id="pedir-app"><span class="prox" style="background:#e3f3e8;color:#1e6b3a">Ya disponible</span><h3>🗂️ Despacho Iuris</h3><p>Su despacho jurídico en línea: casos, agenda, equipo de abogados y un portal donde sus clientes siguen la evolución de su caso. Cree su despacho con su cuenta de Google y empiece en minutos.</p>
-  <div class="chips"><span>Gestión de casos</span><span>Agenda y recordatorios</span><span>Equipo de abogados</span><span>Portal del cliente</span></div>
-    <a class="btn b3" href="despacho.html" onclick="gtag('event','abrir_despacho')" style="display:block;width:100%;margin:12px 0 0;text-align:center;text-decoration:none;box-sizing:border-box">Probar 30 días gratis</a>
-    <p style="font-size:.85rem;color:var(--m);text-align:center;margin:8px 0 0">Funciona en el teléfono y en la computadora. Al entrar, toque <b>📲 Instalar la app</b> para tenerla en su pantalla de inicio.</p>
+  <h2>Aplicaciones para abogados</h2><p>Herramientas propias para el trabajo jurídico. Toque una para abrirla.</p>
+  <div class="card lapps">
+    <a href="despacho.html" onclick="gtag('event','abrir_despacho')"><i aria-hidden="true">🗂️</i><span><b>Despacho Iuris</b>Casos, agenda, equipo y portal del cliente</span></a>
+    <a href="laboral/" onclick="gtag('event','abrir_laboral')"><i aria-hidden="true">💼</i><span><b>Calculadora Laboral</b>Prestaciones, vacaciones y utilidades</span></a>
+    <a href="calculadora/" onclick="gtag('event','abrir_calculadora')"><i aria-hidden="true">🧮</i><span><b>Calculadora Penal</b>Cómputo, dosimetría y prescripción</span></a>
+    <a href="jurisprudencia.html" onclick="gtag('event','abrir_jurisprudencia')"><i aria-hidden="true">📚</i><span><b>Jurisprudencia Iuris</b>Sentencias del TSJ y alertas</span></a>
   </div>
-  <div class="card" style="margin-top:14px"><span class="prox" style="background:#e3f3e8;color:#1e6b3a">Nuevo</span><h3>📚 Jurisprudencia Iuris</h3><p>Las sentencias de la Sala de Casación Penal y la Sala Constitucional del TSJ, al día y en su teléfono. Busque por su caso o por artículo, lea la parte dispositiva y el texto completo, reciba alertas por tema y comparta extractos como imagen en sus estados.</p>
-  <div class="chips"><span>Casación Penal</span><span>Constitucional</span><span>Buscador por caso</span><span>Alertas</span><span>Imágenes para estados</span></div>
-    <a class="btn b3" href="jurisprudencia.html" onclick="gtag('event','abrir_jurisprudencia')" style="display:block;width:100%;margin:12px 0 0;text-align:center;text-decoration:none;box-sizing:border-box">Consultar jurisprudencia</a>
-    <p style="font-size:.85rem;color:var(--m);text-align:center;margin:8px 0 0">Incluida para los abogados registrados en Despacho Iuris.</p>
-  </div>
-  <div class="card" style="margin-top:14px"><span class="prox" style="background:#e3f3e8;color:#1e6b3a">Nuevo</span><h3>🧮 Calculadora Penal</h3><p>Cómputo de pena con redenciones, dosimetría y prescripciones en segundos, con fechas y fundamento listos para copiar o imprimir. Para abogados y defensores penales de Venezuela.</p>
-  <div class="chips"><span>Cómputo de pena</span><span>Redenciones</span><span>Dosimetría</span><span>Prescripciones</span></div>
-    <a class="btn b3" href="calculadora/" onclick="gtag('event','abrir_calculadora')" style="display:block;width:100%;margin:12px 0 0;text-align:center;text-decoration:none;box-sizing:border-box">Probar 3 cálculos gratis</a>
-    <p style="font-size:.85rem;color:var(--m);text-align:center;margin:8px 0 0">Después, un pago único de $5 de por vida. Al entrar, toque <b>📲 Instalar la app</b> para tenerla en su pantalla de inicio.</p>
-  </div>
+  <a class="btn b3" href="aplicaciones/" onclick="gtag('event','abrir_aplicaciones')" style="display:block;margin:14px 0 0;text-align:center">Ver todas, con precios y detalles</a>
 </section>
 
 <section id="contacto">
@@ -199,24 +186,8 @@ footer{padding:26px 20px;text-align:center;font-size:.8rem;color:var(--m)}
     <textarea id="txt" rows="3" placeholder="Escriba su mensaje confidencial..."></textarea>
     <div class="fila"><input type="file" id="arch" hidden onchange="adjuntar(event)"><label for="arch">📎</label><button id="mic" onclick="mic()">🎤</button><button class="env" onclick="enviar()">ENVIAR</button></div>
     <p id="asig" style="text-align:center;font-size:.9rem;color:var(--m);margin-top:10px">⌛ Esperando que un abogado tome su caso…</p>
-    <button class="btn b2" style="width:100%;margin:8px 0 0;color:var(--n);border-color:#ccd" onclick="abrirOp('chat')">⭐ Calificar nuestra atención</button>
     <a id="wa2" class="btn b3" hidden style="display:none;text-align:center;width:100%;margin:6px 0 0" target="_blank" rel="noopener"></a>
   </div>
-</div></div>
-
-<div id="op"><div class="box">
-  <div style="text-align:right"><button class="btn b3" style="margin:0;padding:6px 12px" onclick="cerrarOp()">✕</button></div>
-  <h3>Comparta su experiencia</h3>
-  <div id="op-f">
-    <input id="o-nom" maxlength="40" placeholder="Su nombre o alias (ej. María P.)">
-    <select id="o-rel"><option value="">Su relación con nosotros</option><option value="actual">Soy cliente actual</option><option value="ex">Fui cliente</option><option value="chat">Consulté por el chat</option></select>
-    <select id="o-est"><option value="">Calificación</option><option value="5">⭐⭐⭐⭐⭐ Excelente</option><option value="4">⭐⭐⭐⭐ Muy buena</option><option value="3">⭐⭐⭐ Buena</option><option value="2">⭐⭐ Regular</option><option value="1">⭐ Mala</option></select>
-    <textarea id="o-txt" rows="5" maxlength="600" placeholder="Cuéntenos cómo fue su experiencia con nosotros..."></textarea>
-    <input id="o-web" style="display:none" tabindex="-1" autocomplete="off">
-    <div class="nota">🔒 Por confidencialidad, no escriba nombres de terceros ni detalles del proceso. Su comentario se publicará después de ser revisado.</div>
-    <button class="btn b3" style="width:100%;margin:0" onclick="enviarOp()">Enviar testimonio</button>
-  </div>
-  <p id="op-ok" hidden style="padding:20px 0;text-align:center">✅ ¡Gracias! Recibimos su testimonio y lo publicaremos después de revisarlo.</p>
 </div></div>
 
 <script>
@@ -268,34 +239,6 @@ document.querySelectorAll('.abg-det').forEach(d=>d.addEventListener('toggle',()=
 function seguro(u){return typeof u==='string'&&u.startsWith('https://')}
 db.ref('sitio/casos_exito').once('value',s=>{if(!s.exists())return;$('exitos').hidden=false;s.forEach(x=>{const v=x.val(),c=el('div','card');
   c.append(el('h3','',v.titulo||'Caso'),el('p','','Situación: '+(v.situacion||'')),el('p','','Estrategia: '+(v.estrategia||'')),el('p','','Resultado: '+(v.resultado||'')));$('l-exitos').appendChild(c)})}).catch(()=>{});
-const REL={actual:'Cliente actual',ex:'Excliente',chat:'Consulta por chat'};
-db.ref('sitio/testimonios').once('value',s=>{if(!s.exists())return;$('testi').hidden=false;
-  const arr=[];s.forEach(x=>{arr.push(x.val()||{})});
-  arr.map((v,i)=>[v,i]).sort((a,b)=>((b[0].fechaPub||b[0].fecha||0)-(a[0].fechaPub||a[0].fecha||0))||(b[1]-a[1])).forEach(([v])=>{const c=el('div','card');
-  if(v.estrellas)c.append(el('p','','⭐'.repeat(Math.min(5,Math.max(1,+v.estrellas||5)))));
-  c.append(el('p','','“'+(v.texto||'')+'”'),el('h3','','— '+(v.autor||'Cliente')));
-  if(REL[v.relacion])c.append(el('span','tag',REL[v.relacion]));
-  if(v.respuesta){const r=el('div','nota');r.append(el('b','','Respuesta de Consultora Iuris: '),v.respuesta);c.append(r)}
-  if(seguro(v.video)){const a=el('a','btn b3','▶ Ver entrevista');a.href=v.video;a.target='_blank';a.rel='noopener';a.style.marginLeft='0';c.appendChild(a)}
-  $('l-testi').appendChild(c)});
-  const box=$('l-testi'),f=box.firstElementChild;
-  if(f)box.style.maxHeight=Math.max(190,Math.round(f.offsetHeight*1.55+14))+'px';
-  if(box.scrollHeight>box.clientHeight+6)$('testi-hint').hidden=false;
-}).catch(()=>{});
-
-function abrirOp(rel){$('op').classList.add('on');if(rel&&!$('o-rel').value)$('o-rel').value=rel;if(rel==='chat'&&consulta&&consulta.cliente&&!$('o-nom').value)$('o-nom').value=consulta.cliente}
-function cerrarOp(){$('op').classList.remove('on')}
-if(location.hash==='#opinar')abrirOp();
-function enviarOp(){
-  if($('o-web').value)return;
-  const n=$('o-nom').value.trim(),t=$('o-txt').value.trim(),e=+$('o-est').value,rl=$('o-rel').value;
-  if(!n||!e||!rl||t.length<20){alert('Indique su nombre, su relación con nosotros, una calificación y su comentario (mínimo 20 caracteres).');return}
-  let u=0;try{u=+localStorage.getItem('op_enviado')||0}catch(x){}
-  if(Date.now()-u<86400000){alert('Ya recibimos su testimonio. ¡Gracias!');return}
-  db.ref('sitio/testimonios_pendientes').push({autor:n,texto:t,estrellas:e,relacion:rl,fecha:Date.now()})
-    .then(()=>{try{localStorage.setItem('op_enviado',Date.now())}catch(x){}$('op-f').hidden=true;$('op-ok').hidden=false;gtag('event','testimonio_enviado')})
-    .catch(()=>alert('No se pudo enviar. Intente de nuevo.'));
-}
 
 
 function enviarApp(){
@@ -376,8 +319,8 @@ async function mic(){
     window.addEventListener('pagehide',tick);
     function evt(e,d){try{ref.child('ev').push({t:Date.now(),e:e,d:String(d||'').slice(0,60)}).catch(()=>{})}catch(x){}}
     const g=window.gtag;
-    window.gtag=function(){try{const a=arguments;if(a[0]==='event'){const m={inicio_chat:'chat_iniciado',testimonio_enviado:'testimonio_enviado',solicitud_app:'solicitud_app',click_consulta_abogado:'consulta_abogado'}[a[1]];if(m)evt(m)}}catch(x){}return g?g.apply(this,arguments):undefined};
-    [['abrirChat','chat_abierto'],['abrirOp','opinion_abierta']].forEach(p=>{const f=window[p[0]];if(typeof f==='function')window[p[0]]=function(){evt(p[1]);return f.apply(this,arguments)}});
+    window.gtag=function(){try{const a=arguments;if(a[0]==='event'){const m={inicio_chat:'chat_iniciado',solicitud_app:'solicitud_app',click_consulta_abogado:'consulta_abogado'}[a[1]];if(m)evt(m)}}catch(x){}return g?g.apply(this,arguments):undefined};
+    [['abrirChat','chat_abierto']].forEach(p=>{const f=window[p[0]];if(typeof f==='function')window[p[0]]=function(){evt(p[1]);return f.apply(this,arguments)}});
     document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'';
       if(/wa\.me|whatsapp/.test(h))evt('whatsapp',a.id==='wa2'?'chat, abogado asignado':(a.classList.contains('wa')?'botón flotante':'enlace'));
       else if(/instagram\.com/.test(h))evt('instagram');

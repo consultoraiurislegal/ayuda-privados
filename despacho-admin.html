@@ -40,7 +40,8 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}input,selec
     <button data-v="rechazado">❌ Rechazados</button>
     <button data-v="datos">⚙️ Datos de cobro y tasa</button>
     <button data-v="ia">🤖 IA y leyes</button>
-    <button data-v="calc">🧮 Calculadora</button>
+    <button data-v="calc">🧮 Calc. Penal</button>
+    <button data-v="laboral">💼 Calc. Laboral</button>
   </div>
   <div id="contenido"><div class="vacio">Cargando…</div></div>
 </main>
@@ -85,7 +86,7 @@ auth.onAuthStateChanged(async u => {
     return;
   }
   $('bloqueo').remove();
-  const ir = document.querySelector('#tabs button[data-v="' + (new URLSearchParams(location.search).get('ver') === 'calc' ? 'calc' : 'pendiente') + '"]');
+  const ir = document.querySelector('#tabs button[data-v="' + (['calc', 'laboral'].find(v => v === new URLSearchParams(location.search).get('ver')) || 'pendiente') + '"]');
   ir.click();
 });
 
@@ -100,7 +101,7 @@ async function cargar() {
   $('contenido').innerHTML = '<div class="vacio">Cargando…</div>';
   if (vista === 'registrados') return pintarRegistrados();
   if (vista === 'ia') return pintarIA();
-  if (vista === 'calc') return pintarCalc();
+  if (vista === 'calc' || vista === 'laboral') return pintarCalc();
   const v0 = vista;
   try { datos = await llamar('diAdminPagos', { estado: vista === 'datos' ? 'pendiente' : vista }); }
   catch (e) { if (vista === v0) $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
@@ -411,15 +412,16 @@ async function cargarLey(b) {
   } catch (e) { $('m-ley').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false;
 }
-// ===== Calculadora Penal: pagos únicos y accesos de cortesía =====
+// ===== Calculadoras Penal y Laboral: pagos únicos y accesos de cortesía =====
+const CALCS = { calc: ['calcAdmin', '🧮 Calculadora Penal'], laboral: ['labAdmin', '💼 Calculadora Laboral'] };
 async function pintarCalc() {
-  let r; try { r = await llamar('calcAdmin', { accion: 'listar' }); }
-  catch (e) { if (vista === 'calc') $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
-  if (vista !== 'calc') return;
+  const v = vista; let r; try { r = await llamar(CALCS[v][0], { accion: 'listar' }); }
+  catch (e) { if (vista === v) $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  if (vista !== v) return;
   $('contenido').innerHTML =
-    '<div class="tarj"><h2>🧮 Calculadora Penal</h2><dl class="dl"><dt>Personas que la han usado</dt><dd>' + r.usuarios + '</dd><dt>Con acceso de por vida</dt><dd>' + r.pagaron + '</dd><dt>Agotaron los gratis sin pagar</dt><dd>' + r.agotaron + '</dd></dl></div>' +
+    '<div class="tarj"><h2>' + CALCS[v][1] + '</h2><dl class="dl"><dt>Personas que la han usado</dt><dd>' + r.usuarios + '</dd><dt>Con acceso de por vida</dt><dd>' + r.pagaron + '</dd><dt>Cálculos hechos sin pagar o antes de pagar</dt><dd>' + (r.calculos || 0) + '</dd><dt>Volvieron por otro gratis</dt><dd>' + (r.volvieron || 0) + '</dd><dt>Esperando su próximo gratis</dt><dd>' + r.agotaron + '</dd></dl></div>' +
     '<div class="tarj"><h2>🕐 Pagos por confirmar</h2>' + (r.pendientes.length ? r.pendientes.map(tarjetaCalc).join('') : '<div class="peq">No hay pagos por confirmar. 🎉</div>') + '</div>' +
-    '<div class="tarj"><h2>🎁 Dar o quitar acceso de por vida</h2><p class="peq">Para cortesías o suscriptores de la calculadora anterior. La persona debe haber abierto la calculadora una vez con ese correo.</p><label for="cc-email">Correo</label><input id="cc-email" type="email">' +
+    '<div class="tarj"><h2>🎁 Dar o quitar acceso de por vida</h2><p class="peq">Para cortesías. La persona debe haber abierto la calculadora una vez con ese correo.</p><label for="cc-email">Correo</label><input id="cc-email" type="email">' +
     '<div class="btns"><button class="btn btn-n" onclick="accesoCalc(\'dar\',this)">Dar acceso</button><button class="btn btn-l" onclick="accesoCalc(\'quitar\',this)">Quitar acceso</button></div><div id="m-cc"></div></div>' +
     (r.resueltos.length ? '<div class="tarj"><h2>Últimos resueltos</h2>' + r.resueltos.map(p => '<div class="peq" style="padding:6px 0;border-top:1px solid var(--linea)">' + (p.estado === 'confirmado' ? '✅ ' : '❌ ') + esc(p.nombre || p.email) + ' · ' + esc(MET[p.metodo] || p.metodo) + ' · Ref ' + esc(p.referencia) + ' · ' + fechaH(p.resuelto) + '</div>').join('') + '</div>' : '');
 }
@@ -436,11 +438,11 @@ async function resolverCalc(id, accion, b) {
   let motivo = '';
   if (accion === 'rechazar') { motivo = prompt('Motivo del rechazo (lo verá el abogado):', 'No encontramos el pago con esa referencia.'); if (motivo === null) return; }
   b.disabled = true;
-  try { await llamar('calcAdmin', { accion, id, motivo }); pintarCalc(); } catch (e) { alert(msg(e)); b.disabled = false; }
+  try { await llamar(CALCS[vista][0], { accion, id, motivo }); pintarCalc(); } catch (e) { alert(msg(e)); b.disabled = false; }
 }
 async function accesoCalc(accion, b) {
   b.disabled = true;
-  try { const r = await llamar('calcAdmin', { accion, email: $('cc-email').value }); $('m-cc').innerHTML = '<div class="ok-msg">✅ ' + esc(r.nombre) + (accion === 'dar' ? ' ya tiene acceso de por vida.' : ' ya no tiene acceso de por vida.') + '</div>'; }
+  try { const r = await llamar(CALCS[vista][0], { accion, email: $('cc-email').value }); $('m-cc').innerHTML = '<div class="ok-msg">✅ ' + esc(r.nombre) + (accion === 'dar' ? ' ya tiene acceso de por vida.' : ' ya no tiene acceso de por vida.') + '</div>'; }
   catch (e) { $('m-cc').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false;
 }

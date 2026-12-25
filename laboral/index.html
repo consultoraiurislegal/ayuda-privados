@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora Laboral Iuris · Prestaciones sociales, vacaciones y utilidades</title>
+<meta name="description" content="Calcule prestaciones sociales, vacaciones, utilidades e indemnización según la LOTTT. Compare la posición del trabajador y la del empleador, con informe PDF. 1 cálculo gratis cada 48 horas.">
+<link rel="canonical" href="https://consultoraiuris.web.app/laboral/">
+<meta property="og:title" content="Calculadora Laboral Iuris"><meta property="og:description" content="Prestaciones, vacaciones, utilidades e indemnización según la LOTTT, con informe PDF."><meta property="og:image" content="https://consultoraiuris.web.app/laboral/icono-512.png">
+<meta name="theme-color" content="#0f1b3d">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-title" content="Calculadora Laboral">
+<link rel="manifest" href="manifest.json">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<style>
+:root{--n:#0f1b3d;--n2:#1a2a5c;--o:#8f6a24;--o2:#d9b877;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--ok:#1f7a4d;--err:#b3261e;--linea:#e0dacb;--caja:#f9f7f2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--n);line-height:1.2;margin:0 0 .5em}
+h2{font-size:22px}h3{font-size:17px}
+.cont{max-width:720px;margin:0 auto;padding:16px 14px 90px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;min-height:46px;padding:10px 16px;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:wait}.btn-o{background:var(--o);color:#fff}.btn-n{background:var(--n);color:#fff}.btn-l{background:#fff;color:var(--n);border:1px solid #cfc8b8}
+.ancho{width:100%}.peq{font-size:14px;color:var(--m)}
+:focus-visible{outline:3px solid var(--o2);outline-offset:2px}
+.err{background:#fdecea;color:var(--err);border-radius:10px;padding:12px 14px;margin:12px 0}
+.aviso{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+.bien{background:#e3f3e8;color:#175c3a;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.hero{background:linear-gradient(160deg,var(--n),var(--n2));color:#fff;padding:36px 18px 40px;text-align:center}
+.hero img{width:84px;height:84px;border-radius:20px}.hero h1{color:#fff;font-size:30px;margin:14px 0 8px}.hero p{max-width:480px;margin:0 auto 20px;color:#dfe3ef}
+.hero .btn-l{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+#g-btn{display:flex;justify-content:center;min-height:46px}
+.lista{margin:0;padding:0;list-style:none}.lista li{padding:14px 0;border-bottom:1px solid var(--linea)}.lista li:last-child{border:0}.lista b{color:var(--n);display:block}
+header{background:var(--n);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header b{flex:1;font-family:Georgia,serif;font-size:18px}header button{color:var(--o2);background:none;border:0;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;min-height:44px;padding:0 6px}
+#saldo{background:#fff;border-bottom:1px solid var(--linea);padding:8px 14px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+#saldo button{min-height:36px;padding:6px 12px;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:5}
+nav button{border:0;border-bottom:3px solid transparent;background:none;min-height:50px;font-weight:600;font-size:15px;font-family:inherit;color:var(--m);cursor:pointer;padding:0 2px}
+nav button[aria-selected=true]{color:var(--n);border-color:var(--o)}
+.bloque{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px;margin:0 0 14px}
+label,.et{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+h2+label{margin-top:0}
+input,select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #b9b19e;border-radius:10px;font-size:16px;background:#fff;color:var(--t);font-family:inherit}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3 label,.g2 label{margin-top:6px;font-weight:500}
+.g2>*,.g3>*{min-width:0}
+.si{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:14px 0 0;cursor:pointer;min-height:44px}
+.si input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--n)}
+.sub{background:var(--caja);border-radius:12px;padding:12px;margin:10px 0}
+.sub .cab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;color:var(--n)}
+.quitar{background:none;border:0;color:var(--err);font-weight:600;font-size:14px;font-family:inherit;min-height:44px;padding:0 4px;cursor:pointer}
+.fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.fila .btn{flex:1;min-width:140px}
+.res{border:2px solid var(--n);scroll-margin-top:60px}
+.dato{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--linea)}.dato span{color:var(--m)}.dato span{flex:1}.dato b{max-width:55%;text-align:right;word-break:break-word}
+.dato.tot b{color:var(--n);font-size:18px}
+.grande{font-family:Georgia,serif;font-size:26px;line-height:1.25;color:var(--n);font-weight:700}
+.ben{padding:12px 0;border-bottom:1px solid var(--linea)}.ben:last-child{border:0}.ben h4{margin:0 0 6px;font-size:16px;color:var(--n)}
+.ben .meta{margin:0 0 8px;font-size:15px}.ben .g2 div{font-size:14px;color:var(--m)}.ben strong{display:block;font-size:18px;color:var(--t);font-variant-numeric:tabular-nums}.ben .ya{color:var(--ok)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--caja);border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin:8px 0 0}
+summary{cursor:pointer;font-weight:600;color:var(--n);min-height:44px;display:flex;align-items:center}
+.opc{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--linea);padding:12px;font-size:15px;font-family:inherit;color:var(--t);cursor:pointer}
+.opc small{display:block;color:var(--m);font-size:13px}.ops{border:1px solid #b9b19e;border-radius:10px;overflow:auto;max-height:290px;margin-top:6px}
+.enl{background:none;border:0;color:var(--n2);text-decoration:underline;font-weight:600;font-size:14px;font-family:inherit;padding:0;min-height:44px;cursor:pointer}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#e9e4d8;border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{border:0;border-radius:9px;background:none;min-height:44px;font-weight:600;font-size:14px;font-family:inherit;color:var(--t);cursor:pointer}.seg button[aria-pressed=true]{background:#fff;color:var(--n)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid #cfc8b8;background:#fff;border-radius:999px;padding:0 14px;min-height:44px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;color:var(--n)}.chip[aria-pressed=true]{background:var(--n);color:#fff}
+dialog{border:0;border-radius:16px;padding:20px;max-width:440px;width:calc(100% - 28px);max-height:88vh;overflow:auto;color:var(--t)}dialog::backdrop{background:rgba(10,16,36,.6)}
+dialog ol{padding-left:20px}dialog li{margin:8px 0}
+.pie{font-size:13px;color:var(--m);text-align:center;margin-top:24px}.pie a{color:var(--n2)}
+#membrete{display:none}
+@media print{header,nav,#saldo,.no-imp,.pie,dialog{display:none!important}body{background:#fff}.cont{padding:0;max-width:none}.bloque:not(.res){display:none}.res{border:0;padding:0}#membrete{display:block;border-bottom:2px solid #000;margin-bottom:12px;padding-bottom:8px}.ben,.dato{break-inside:avoid}}
+
+/* Propio de la Calculadora Laboral */
+.bloque h3{margin:20px 0 6px}
+.cont.ap{max-width:1120px}@media(min-width:980px){.cont.ap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}#salida{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}}
+h2+p.peq,h3+p.peq{margin-top:0}
+.tot{font:700 36px/1.1 Georgia,serif;color:var(--n);margin:2px 0 8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.dos div{background:var(--caja);border-radius:12px;padding:12px;font-size:14px;color:var(--m);min-width:0}.dos b{display:block;font-size:19px;color:var(--n);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.dos .g{background:var(--n);color:#dfe3ef}.dos .g b{color:#fff}
+.li{display:flex;gap:12px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--linea)}.li small{display:block;color:var(--m);font-size:13px}.li b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:7px 6px;border-bottom:1px solid var(--linea);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--m)}
+.g3{align-items:end}.muestra{max-width:440px;margin:0 auto 26px}
+</style>
+</head>
+<body>
+
+<div id="s-carga" class="cont" style="text-align:center;padding-top:80px;color:var(--m)">Cargando…</div>
+
+<div id="s-entrada" hidden>
+  <div class="hero">
+    <img src="icono-192.png" alt="">
+    <h1>Calculadora Laboral</h1>
+    <p>Prestaciones sociales, vacaciones, utilidades e indemnización, con su fundamento y un informe PDF con su membrete.</p>
+    <div id="g-btn"></div>
+    <button class="btn" style="background:#fff;color:#1f1f1f" id="btn-google" hidden>Continuar con Google</button>
+    <p class="peq" style="color:#dfe3ef;margin:12px auto 0">1 cálculo gratis cada 48 horas. Con un pago único de $5, sin límites y de por vida.<br>Incluida con los planes pagados de Despacho Iuris: entre con el mismo correo.</p>
+    <button class="btn btn-l instalar" style="margin-top:18px">📲 Instalar la app</button>
+    <div id="err-entrada" class="err" role="alert" hidden></div>
+  </div>
+  <div class="cont">
+    <div class="bloque res muestra"><p class="peq" style="margin:0">Ejemplo de resultado con un caso inventado</p><div class="tot">$ 7.705,10</div>
+      <div class="dos"><div class="g">Garantía, 435 días<b>$ 3.525,05</b>Corresponde esta</div><div>Retroactivo, 210 días<b>$ 2.397,50</b></div></div>
+      <div class="li"><span>Indemnización por terminación<small>Art. 92</small></span><b>$ 3.525,05</b></div><div class="li" style="border:0"><span>Vacaciones, bono y utilidades<small>Arts. 131, 190, 192 y 196</small></span><b>$ 955,00</b></div></div>
+    <ul class="lista">
+    <li><b>Compara los dos métodos del artículo 142</b>Garantía por trimestre y retroactivo, y toma el que más favorece al trabajador.</li>
+    <li><b>Trabajador y empleador, lado a lado</b>Muestra lo que pide cada parte y la diferencia. Las dos posiciones cuentan como un solo cálculo.</li>
+    <li><b>Historial de salarios</b>En dólares o en bolívares, con todos los cambios de sueldo.</li>
+  </ul>
+  <p class="pie">Un servicio de <a href="/">Consultora Iuris</a>. <a href="/aplicaciones/">Ver todas las aplicaciones</a>.<br>No guardamos los datos de sus cálculos.</p></div>
+</div>
+
+<div id="s-app" hidden>
+  <header><b>Calculadora Laboral</b><button class="instalar">📲 Instalar</button><button id="btn-salir">Salir</button></header>
+  <div id="saldo"></div>
+  <main class="cont ap">
+<div id="entrada">
+ <div class="bloque"><h2>El caso</h2>
+  <p class="peq">Los nombres no salen de su dispositivo. Al servidor solo van fechas y montos para calcular.</p>
+  <div class="g2"><div><label for="trabajador">Trabajador (opcional)</label><input id="trabajador" autocomplete="off"></div><div><label for="empleador">Empleador (opcional)</label><input id="empleador" autocomplete="off"></div></div>
+  <label for="moneda">Moneda del cálculo</label><select id="moneda"><option value="USD">Dólares ($)</option><option value="BS">Bolívares (Bs.)</option></select>
+ </div>
+ <div class="seg" id="seg" hidden><button data-e="A">Según el trabajador</button><button data-e="B">Según el empleador</button></div>
+ <div class="bloque"><h2>Relación de trabajo</h2>
+  <div class="g2"><div><label for="ingreso">Ingreso</label><input type="date" id="ingreso"></div><div><label for="egreso">Último día trabajado</label><input type="date" id="egreso"></div></div>
+  <label for="motivo">Motivo de la terminación</label><select id="motivo"></select>
+  <h3>Historial de salarios</h3><p class="peq">Salario normal mensual. Si es variable, escriba el promedio.</p><div id="salarios"></div><button class="btn btn-l ancho" id="b-sal">Agregar cambio de salario</button>
+ </div>
+ <div class="bloque"><h2>Beneficios y deudas</h2>
+  <div class="g3"><div><label for="diasUtil">Días de utilidades</label><input id="diasUtil" type="number" inputmode="numeric"></div><div><label for="diasBono">Días de bono vacacional</label><input id="diasBono" type="number" inputmode="numeric"></div><div><label for="diasVac">Días de vacaciones</label><input id="diasVac" type="number" inputmode="numeric"></div></div>
+  <p class="peq">Los mínimos son 30, 15 y 15. El día adicional por año se suma solo.</p>
+  <div class="g2"><div><label for="vacVencidas">Vacaciones vencidas (períodos)</label><input id="vacVencidas" type="number" inputmode="numeric" min="0"></div><div><label for="diasPendientes">Días de salario sin pagar</label><input id="diasPendientes" type="number" inputmode="decimal" min="0"></div></div>
+  <label class="si"><input type="checkbox" id="bonoVencido">También se debe el bono de esas vacaciones</label>
+  <label class="si"><input type="checkbox" id="utilPagadas">Ya se pagaron las utilidades del último año</label>
+  <label class="si"><input type="checkbox" id="trimestreIniciado">Contar completo el trimestre iniciado (art. 142 a)</label>
+  <label for="anticipos">Anticipos de prestaciones recibidos</label><input id="anticipos" type="number" inputmode="decimal" min="0">
+  <h3>Otros conceptos</h3><p class="peq">Horas extras, intereses, cestaticket, préstamos y similares.</p><div id="otros"></div><button class="btn btn-l ancho" id="b-otro">Agregar concepto</button>
+ </div>
+ <div class="bloque"><h2>Membrete del informe</h2><label for="abogado">Abogado o despacho</label><input id="abogado" autocomplete="off"><label for="logo">Logo (opcional)</label><input type="file" id="logo" accept="image/png,image/jpeg"><p class="peq" id="logo-e"></p></div>
+
+ <button class="btn btn-l ancho" id="b-comp"></button>
+ <div class="err" id="err-calc" role="alert" hidden></div>
+ <button class="btn btn-o ancho" id="b-calc" style="margin-top:12px">Calcular</button>
+ <button class="enl ancho" id="b-limpiar" style="margin-top:8px">Empezar un caso nuevo</button>
+</div>
+<div id="salida" aria-live="polite"></div>
+  </main>
+  <p class="pie">Cálculo orientativo: revíselo antes de presentarlo. <a href="/aplicaciones/">Otras aplicaciones</a></p>
+</div>
+
+<dialog id="m-pago" aria-label="Acceso de por vida"><div id="pago"></div></dialog>
+<dialog id="m-inst" aria-label="Instalar la app"><h2>Instalar la Calculadora Laboral</h2><div id="inst"></div><button class="btn btn-n ancho" onclick="this.closest('dialog').close()">Entendido</button></dialog>
+
+<script>
+const st = (e, d) => { try { window.iuStat && iuStat(e, d); } catch (x) { } };   // estadísticas (../stats.js)
+
+const app = firebase.initializeApp({
+  apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
+  authDomain: "privadosayuda-f01f1.firebaseapp.com",
+  databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
+  projectId: "privadosayuda-f01f1",
+  messagingSenderId: "137166482903",
+  appId: "1:137166482903:web:1221fa92f4ed9fa5902f92"
+}, 'di');   // misma sesión de Google que Despacho Iuris
+const auth = app.auth(), fns = app.functions('us-central1');
+auth.languageCode = 'es';
+if (location.hostname === 'localhost') { auth.useEmulator('http://localhost:9099'); fns.useEmulator('localhost', 5001); }   // solo pruebas locales
+const llamar = (n, d) => fns.httpsCallable(n, { timeout: 60000 })(d || {}).then(r => r.data);
+const $ = id => document.getElementById(id), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+const msgErr = e => !navigator.onLine ? 'No hay conexión a internet. Los cálculos se hacen en línea.' : (e && e.code === 'internal') ? 'No pudimos conectar con el servidor. Intente de nuevo; si falló, no se descontó ningún cálculo.' : (e && e.message) || 'Ocurrió un error. Intente de nuevo.';
+const cuando = t => new Date(t).toLocaleString('es-VE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+let acceso = null, sinCupo = () => acceso && !acceso.pagado && !acceso.quedan && acceso.proximo > Date.now();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && acceso) pintarSaldo(); });   // al volver a la app puede haber ya otro gratis
+
+// ===== Entrada con Google =====
+function errEntrada(e) { const x = $('err-entrada'); x.textContent = 'No se pudo entrar con Google: ' + msgErr(e); x.hidden = false; }
+$('btn-google').onclick = async () => {
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await auth.signInWithPopup(p); } catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') { try { return await auth.signInWithRedirect(p); } catch (e2) { e = e2; } }
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') errEntrada(e);
+  }
+};
+auth.getRedirectResult().catch(errEntrada);
+let gis = false;
+function respaldoGoogle() { if (!gis) { $('g-btn').hidden = true; $('btn-google').hidden = false; } }
+function iniciarGIS() {
+  try {
+    google.accounts.id.initialize({ client_id: '137166482903-jgvtlml0bb9g4jkq99iuqj60s2dpal54.apps.googleusercontent.com', callback: r => auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(errEntrada), use_fedcm_for_button: true, itp_support: true, context: 'signin', ux_mode: 'popup' });
+    google.accounts.id.renderButton($('g-btn'), { type: 'standard', theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es', width: Math.min(320, Math.max(220, innerWidth - 60)) });
+    gis = true;
+  } catch (e) { respaldoGoogle(); }
+}
+setTimeout(respaldoGoogle, 8000);
+$('btn-salir').onclick = () => auth.signOut();
+function pantalla(id) { ['s-carga', 's-entrada', 's-app'].forEach(x => $(x).hidden = x !== id); }
+auth.onAuthStateChanged(async u => {
+  if (!u) { acceso = null; olvidar(); return pantalla('s-entrada'); }
+  pantalla('s-app'); pintar(); pintarSaldo();
+  try { acceso = await llamar('labEstado'); pintarSaldo(); st('entro', acceso && acceso.pagado ? 'con licencia' : 'gratis, quedan ' + (acceso && acceso.quedan)); }
+  catch (e) { $('saldo').innerHTML = '<span style="color:var(--err)">' + esc(msgErr(e)) + '</span><button class="btn btn-l" onclick="location.reload()">Reintentar</button>'; }
+});
+function pintarSaldo() {
+  const s = $('saldo'), a = acceso;
+  if (!a) { s.textContent = 'Consultando su acceso…'; return; }
+  s.hidden = a.pagado && !a.provisional && !a.porDespacho;
+  s.innerHTML = a.porDespacho ? '✅ Incluida con su plan de Despacho Iuris: cálculos sin límite.' : a.pagado ? '✅ Acceso activo. Estamos confirmando su pago.' :
+    '<span>' + (sinCupo() ? 'Próximo cálculo gratis: <b>' + cuando(a.proximo) + '</b>' : 'Tiene <b>1</b> cálculo gratis') + '</span><button class="btn btn-o" onclick="abrirPago()">De por vida por $' + a.precio + '</button>';
+}
+
+
+const dato = (t, v, c) => '<div class="dato ' + (c || '') + '"><span>' + t + '</span><b>' + esc(v) + '</b></div>';
+// ===== El caso (se guarda en este dispositivo; el cálculo se hace en el servidor) =====
+const MOTIVOS = { renuncia: 'Renuncia', despido_inj: 'Despido injustificado', retiro_just: 'Retiro justificado', despido_just: 'Despido justificado', mutuo: 'Mutuo acuerdo', fin: 'Fin del contrato' };
+const CAMPOS = ['ingreso', 'egreso', 'motivo', 'diasUtil', 'diasBono', 'diasVac', 'vacVencidas', 'diasPendientes', 'bonoVencido', 'utilPagadas', 'trimestreIniciado', 'anticipos'], COM = ['trabajador', 'empleador', 'moneda', 'abogado'];
+const vacio = () => ({ ingreso: '', egreso: '', motivo: 'renuncia', diasUtil: 30, diasBono: 15, diasVac: 15, vacVencidas: 0, diasPendientes: 0, bonoVencido: true, utilPagadas: false, trimestreIniciado: true, anticipos: '', salarios: [{ monto: '', moneda: 'USD' }], otros: [] });
+const nuevo = () => ({ com: { trabajador: '', empleador: '', moneda: 'USD', abogado: '', logo: '' }, A: vacio(), B: null, ver: 'A', res: null });
+const CL = 'laboral_caso'; let S = null;
+try { S = JSON.parse(localStorage.getItem(CL)); } catch (e) { }
+if (!S || !S.A || !S.com) S = nuevo();
+const guardar = () => { try { localStorage.setItem(CL, JSON.stringify(S)); } catch (e) { } };
+function olvidar() { S = nuevo(); try { localStorage.removeItem(CL); } catch (e) { } $('salida').innerHTML = ''; }   // al salir no queda nada del caso en el equipo
+const enviar = () => ({ moneda: S.com.moneda, A: S.A, B: S.B || undefined }), firma = () => JSON.stringify(enviar());
+const alDia = () => S.res && S.res.firma === firma();
+const act = () => S[S.ver], quien = k => k === 'A' ? 'el trabajador' : 'el empleador';
+const din = n => (S.com.moneda === 'USD' ? '$ ' : 'Bs. ') + n.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }), fe = s => s.split('-').reverse().join('/');
+const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b), dura = t => [pl(t.anos, 'año', 'años'), pl(t.meses, 'mes', 'meses'), pl(t.dias, 'día', 'días')].join(', ');
+$('motivo').innerHTML = Object.entries(MOTIVOS).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('');
+const mon=(id,v)=>`<select id="${id}"><option value="USD"${v==='USD'?' selected':''}>$</option><option value="BS"${v==='BS'?' selected':''}>Bs.</option></select>`;
+function listas(){const c=act();
+ $('salarios').innerHTML=c.salarios.map((s,i)=>`<div class="sub"><div class="cab">${i?'Cambio de salario':'Al ingresar'}${i?`<button class="quitar" data-qs="${i}">Quitar</button>`:''}</div>${i?`<label for="s-desde-${i}">Desde</label><input type="date" id="s-desde-${i}" value="${esc(s.desde)}">`:''}<div class="g2"><div><label for="s-monto-${i}">Monto mensual</label><input type="number" inputmode="decimal" id="s-monto-${i}" value="${esc(s.monto)}"></div><div><label for="s-moneda-${i}">Moneda</label>${mon('s-moneda-'+i,s.moneda)}</div></div>${s.moneda!==S.com.moneda?`<label for="s-tasa-${i}">Tasa (Bs. por $1)</label><input type="number" inputmode="decimal" id="s-tasa-${i}" value="${esc(s.tasa)}">`:''}</div>`).join('');
+ $('otros').innerHTML=c.otros.map((o,i)=>`<div class="sub"><div class="cab">Concepto ${i+1}<button class="quitar" data-qo="${i}">Quitar</button></div><label for="o-concepto-${i}">Nombre</label><input id="o-concepto-${i}" value="${esc(o.concepto)}"><div class="g2"><div><label for="o-monto-${i}">Monto</label><input type="number" inputmode="decimal" id="o-monto-${i}" value="${esc(o.monto)}"></div><div><label for="o-tipo-${i}">Efecto</label><select id="o-tipo-${i}"><option value="suma">Se suma</option><option value="resta"${o.tipo==='resta'?' selected':''}>Se descuenta</option></select></div></div></div>`).join('')}
+function pintar() {
+  const c = act(); COM.forEach(k => $(k).value = S.com[k]); CAMPOS.forEach(k => { const e = $(k); if (e.type === 'checkbox') e.checked = !!c[k]; else e.value = c[k]; });
+  $('seg').hidden = !S.B; $$('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === S.ver));
+  $('b-comp').textContent = S.B ? 'Quitar la posición del empleador' : 'Comparar con la posición del empleador';
+  $('logo-e').textContent = S.com.logo ? 'Logo cargado.' : ''; listas(); sale();
+}
+const TH = ['Período', 'Concepto', 'Días', 'Integral diario', 'Monto', 'Acumulado'];
+const tabla = r => r.garantia.filas.map(x => [x.desde === x.hasta ? fe(x.hasta) : fe(x.desde) + ' al ' + fe(x.hasta), x.tipo, String(x.dias), din(x.integral), din(x.monto), din(x.acumulado)]);
+function sale() {
+  guardar(); const o = $('salida');
+  if (!S.res) { o.innerHTML = ''; return; }
+  if (!alDia()) { o.innerHTML = '<div class="aviso">Cambió los datos del caso. Toque <b>Calcular</b> para ver el resultado nuevo.</div>'; return; }
+  const R = S.res.datos, r = R[S.ver] || R.A, abierto = $('det') && $('det').open;
+  const comp = R.B ? `<h3>Comparación</h3><div class="dos"><div>Trabajador<b>${din(R.A.total)}</b></div><div>Empleador<b>${din(R.B.total)}</b></div></div><p class="peq">Diferencia: <b>${din(Math.abs(R.A.total - R.B.total))}</b></p>` : '';
+  o.innerHTML = `<div class="bloque res"><h2>Total a pagar${R.B ? ' según ' + quien(S.ver) : ''}</h2><div class="tot">${din(r.total)}</div><p class="peq">${dura(r.tiempo)} de servicio. ${esc(r.motivo)}. Último salario integral: ${din(r.salario.total)} por día.</p>
+ ${r.corta ? '' : `<div class="dos"><div class="${r.mayor === 'garantia' ? 'g' : ''}">Garantía, ${r.garantia.dias} días<b>${din(r.garantia.monto)}</b>${r.mayor === 'garantia' ? 'Corresponde esta' : ''}</div><div class="${r.mayor === 'retroactivo' ? 'g' : ''}">Retroactivo, ${r.retro.dias} días<b>${din(r.retro.monto)}</b>${r.mayor === 'retroactivo' ? 'Corresponde este' : ''}</div></div>`}
+ ${r.lineas.map(l => `<div class="li"><span>${esc(l.concepto)}<small>${esc(l.art)}. ${esc(l.formula)}</small></span><b>${din(l.monto)}</b></div>`).join('')}${r.deducciones.map(l => `<div class="li"><span>${esc(l.concepto)}<small>Deducción</small></span><b>− ${din(l.monto)}</b></div>`).join('')}
+ <details id="det"${abierto ? ' open' : ''}><summary>Ver la garantía por trimestre</summary><div class="sc"><table><thead><tr>${TH.map(h => '<th>' + h + '</th>').join('')}</tr></thead><tbody>${tabla(r).map(f => '<tr>' + f.map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('')}</tbody></table></div></details>
+ ${comp}${r.avisos.map(a => '<div class="aviso">' + esc(a) + '</div>').join('')}
+ <div class="fila"><button class="btn btn-n" id="b-pdf">Descargar informe PDF</button><button class="btn btn-l" id="b-copiar">Copiar resumen</button></div><p class="peq" id="estado" role="status"></p></div>`;
+}
+$('b-calc').onclick = async () => {
+  const b = $('b-calc'), e = $('err-calc'); e.hidden = true;
+  if (alDia()) return $('salida').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (sinCupo()) { st('sin_cupo'); return abrirPago(); }
+  b.disabled = true; b.textContent = 'Calculando…'; const d = enviar(), f = firma();
+  try {
+    const r = await llamar('labCalcular', { datos: d }); acceso = r.acceso; pintarSaldo();
+    S.res = { firma: f, datos: r.resultado }; st('calculo', S.B ? 'comparación' : 'una posición'); sale();
+    $('salida').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (x) {
+    st(x.code === 'resource-exhausted' ? 'sin_cupo' : 'calculo_error');
+    if (x.code === 'resource-exhausted') abrirPago(); else { e.textContent = msgErr(x); e.hidden = false; e.scrollIntoView({ block: 'center' }); }
+  }
+  b.disabled = false; b.textContent = 'Calcular';
+};
+const di = t => { const e = $('estado'); if (e) e.textContent = t; };
+function informe(){const D=new jspdf.jsPDF({format:'letter'}),W=D.internal.pageSize.getWidth(),N=[15,27,61];let y=16,c=S.com;
+ if(c.logo)try{const p=D.getImageProperties(c.logo),k=Math.min(34/p.width,18/p.height);D.addImage(c.logo,W-16-p.width*k,10,p.width*k,p.height*k)}catch{}
+ D.setTextColor(...N).setFont('times','bold').setFontSize(15).text(c.abogado||'Calculadora Laboral Iuris',16,y,{maxWidth:140});y+=7;D.setFontSize(12).text('Cálculo de prestaciones sociales y otros conceptos laborales',16,y+5);y+=11;
+ const partes=S.B?['A','B']:['A'];const rs=partes.map(k=>[k,S.res.datos[k]]);
+ const T=o=>{D.autoTable({startY:y,margin:{left:16,right:16,bottom:18},styles:{fontSize:8.5,cellPadding:1.8,textColor:[29,36,51]},headStyles:{fillColor:N,textColor:255},footStyles:{fillColor:[233,228,216],textColor:N},showFoot:'lastPage',...o});y=D.lastAutoTable.finalY+6};
+ const tit=t=>{if(y>240){D.addPage();y=18}D.setFont('times','bold').setFontSize(12).setTextColor(...N).text(t,16,y);y+=3};
+ rs.forEach(([k,r],i)=>{if(i){D.addPage();y=18}const e=S[k];if(S.B){tit('Posición según '+quien(k));y+=2}
+  T({theme:'plain',body:[['Trabajador',c.trabajador||'No indicado','Empleador',c.empleador||'No indicado'],['Ingreso',fe(e.ingreso),'Egreso',fe(e.egreso)],['Tiempo de servicio',dura(r.tiempo),'Terminación',r.motivo],['Salario mensual',din(r.salario.mensual),'Salario diario',din(r.salario.diario)],['Alícuota utilidades',din(r.salario.aliUtil),'Alícuota bono',din(r.salario.aliBono)],['Salario integral diario',din(r.salario.total),'Régimen',r.regimen]],columnStyles:{0:{fontStyle:'bold'},2:{fontStyle:'bold'}}});
+  T({head:[['Concepto','Fundamento','Cálculo','Monto']],body:[...r.lineas.map(l=>[l.concepto,l.art,l.formula,din(l.monto)]),...r.deducciones.map(l=>[l.concepto,'Deducción','','- '+din(l.monto)])],foot:[['Total a pagar','','',din(r.total)]],columnStyles:{3:{halign:'right',cellWidth:32}},didParseCell:h=>{if(h.column.index===3)h.cell.styles.halign='right'}});
+  if(!r.corta){tit('Comparación del artículo 142');T({head:[['Método','Días','Monto']],body:[['Garantía y días adicionales (a y b)',r.garantia.dias,din(r.garantia.monto)],['Retroactivo (c)',r.retro.dias,din(r.retro.monto)]]})}
+  tit('Detalle de la garantía');T({head:[TH],body:tabla(r)});
+  D.setFont('helvetica','normal').setFontSize(8.5).setTextColor(93,101,120);r.avisos.forEach(a=>{const l=D.splitTextToSize(a.replace(/ Si ya los.*$/,''),W-32);if(y>255){D.addPage();y=18}D.text(l,16,y);y+=l.length*4+1})});
+ if(S.B){y+=6;tit('Comparación de las partes');T({head:[['Según','Total']],body:[...rs.map(([k,r])=>[k==='A'?'Trabajador':'Empleador',din(r.total)]),['Diferencia',din(Math.abs(rs[0][1].total-rs[1][1].total))]]})}
+ const n=D.getNumberOfPages();for(let i=1;i<=n;i++){D.setPage(i).setFont('helvetica','normal').setFontSize(8).setTextColor(93,101,120).text('Cálculo orientativo. Debe ser revisado por un abogado antes de presentarse. Página '+i+' de '+n,16,D.internal.pageSize.getHeight()-9)}return D}
+// Las librerías del PDF se cargan solo cuando se piden, para no gastar datos
+const cargar = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('No se pudo preparar el PDF. Revise su conexión e intente de nuevo.')); }; document.head.append(s); });
+async function pdf() {
+  di('Preparando el informe…');
+  try { if (!window.jspdf) await cargar('jspdf.js'); if (!jspdf.jsPDF.API.autoTable) await cargar('autotable.js'); informe().save('calculo-laboral.pdf'); st('pdf'); di('Informe listo. Búsquelo en sus descargas.'); } catch (e) { di(e.message); }
+}
+async function copiar() {
+  const r = S.res.datos[S.ver] || S.res.datos.A, c = S.com;
+  const t = [c.trabajador && 'Trabajador: ' + c.trabajador, c.empleador && 'Empleador: ' + c.empleador, 'Servicio: ' + dura(r.tiempo) + '. ' + r.motivo, '', ...r.lineas.map(l => l.concepto + ' (' + l.art + '): ' + din(l.monto)), ...r.deducciones.map(l => l.concepto + ': − ' + din(l.monto)), '', 'TOTAL: ' + din(r.total), '', r.avisos.at(-1).replace(/ Si ya los.*$/, ''), 'Calculadora Laboral Iuris'].filter(x => x || x === '').join('\n').trim();
+  try { await navigator.clipboard.writeText(t); di('Resumen copiado.'); } catch (e) { di('No se pudo copiar.'); }
+}
+$('entrada').addEventListener('input', e => {
+  const t = e.target, v = t.type === 'checkbox' ? t.checked : t.value, c = act(); if (t.type === 'file') return;
+  const m = /^([so])-(\w+)-(\d+)$/.exec(t.id);
+  if (m) { (m[1] === 's' ? c.salarios : c.otros)[m[3]][m[2]] = v; if (m[2] === 'moneda') listas(); }
+  else if (COM.includes(t.id)) { S.com[t.id] = v; if (t.id === 'moneda') listas(); }
+  else if (CAMPOS.includes(t.id)) c[t.id] = v;
+  sale();
+});
+$('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image;im.onload=()=>{const k=Math.min(1,400/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);S.com.logo=cv.toDataURL('image/jpeg',.9);URL.revokeObjectURL(u);$('logo-e').textContent='Logo cargado.';guardar()};im.onerror=()=>$('logo-e').textContent='No se pudo leer esa imagen.';im.src=u};
+$('s-app').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const c = act(), i = b.id;
+  if (b.dataset.e) { S.ver = b.dataset.e; pintar(); }
+  else if (b.dataset.qs) { c.salarios.splice(b.dataset.qs, 1); pintar(); }
+  else if (b.dataset.qo) { c.otros.splice(b.dataset.qo, 1); pintar(); }
+  else if (i === 'b-sal') { c.salarios.push({ desde: '', monto: '', moneda: S.com.moneda }); pintar(); $('s-desde-' + (c.salarios.length - 1)).focus(); }
+  else if (i === 'b-otro') { c.otros.push({ concepto: '', monto: '', tipo: 'suma' }); pintar(); $('o-concepto-' + (c.otros.length - 1)).focus(); }
+  else if (i === 'b-comp') { if (S.B) { S.B = null; S.ver = 'A'; } else { S.B = JSON.parse(JSON.stringify(S.A)); S.ver = 'B'; } pintar(); $(S.B ? 'seg' : 'b-comp').scrollIntoView({ block: 'center' }); }
+  else if (i === 'b-pdf') pdf(); else if (i === 'b-copiar') copiar();
+  else if (i === 'b-limpiar') { if (confirm('¿Borrar los datos de este caso y empezar otro?')) { const { abogado, logo } = S.com; S = nuevo(); Object.assign(S.com, { abogado, logo }); pintar(); scrollTo(0, 0); } }
+});
+
+// ===== Pago único =====
+const MET = { pagomovil: 'Pago móvil', transferencia: 'Transferencia', zelle: 'Zelle', binance: 'Binance', breb: 'Bre-B (Colombia)' };
+const fmt = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let pg = null, met = '';
+async function abrirPago() {
+  st('pago_ver');
+  if (!$('m-pago').open) $('m-pago').showModal();
+  $('pago').innerHTML = '<p>Cargando los datos de pago…</p>';
+  try { pg = await llamar('labEstado', { pago: true }); acceso = pg; pintarSaldo(); }
+  catch (e) { $('pago').innerHTML = '<div class="err">' + esc(msgErr(e)) + '</div><button class="btn btn-l ancho" onclick="$(\'m-pago\').close()">Cerrar</button>'; return; }
+  const l = Object.keys(MET).filter(k => pg.pago[k === 'pagomovil' ? 'pagoMovil' : k]); if (!l.includes(met)) met = l[0] || '';
+  pintarPago();
+}
+function pintarPago() {
+  const p = pg.pago, m = met, usd = pg.precio, cerrar = '<button class="enl ancho" onclick="$(\'m-pago\').close()">Cerrar</button>', x = p[m === 'pagomovil' ? 'pagoMovil' : m] || {};
+  const rev = pg.pagos.find(z => z.estado === 'pendiente'), rec = pg.pagos.find(z => z.estado === 'rechazado');
+  if (pg.pagado) { $('pago').innerHTML = '<h2>Su acceso está activo</h2><p>Puede hacer todos los cálculos que necesite.</p><button class="btn btn-n ancho" onclick="$(\'m-pago\').close()">Seguir calculando</button>'; return; }
+  if (rev) { $('pago').innerHTML = '<h2>Estamos revisando su pago</h2><p>Referencia ' + esc(rev.referencia) + '. Al confirmarlo se activa su acceso de por vida; vuelva a abrir la app para verlo.</p>' + cerrar; return; }
+  const enBs = m === 'pagomovil' || m === 'transferencia', tasa = enBs ? p.tasa : m === 'breb' ? p.tasaCop : { valor: 1 }, tot = tasa ? usd * tasa.valor : null;
+  const monto = enBs ? (tot ? 'Bs ' + fmt(tot) : '$' + usd + ' a la tasa BCV') : m === 'breb' ? (tot ? 'COP ' + Math.round(tot).toLocaleString('es-CO') : '$' + usd + ' en pesos') : m === 'binance' ? usd + ' USDT' : '$' + usd;
+  const F = { pagomovil: [['Banco', x.banco], ['Teléfono', x.telefono], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], transferencia: [['Banco', x.banco], ['Cuenta', x.numero], ['Tipo', x.tipo], ['Cédula o RIF', x.cedula], ['Titular', x.titular]], zelle: [['Zelle', x.cuenta], ['Titular', x.titular]], binance: [['Binance ID', x.uid], ['Usuario', x.nombre]], breb: [['Llave Bre-B', x.llave], ['Titular', x.titular]] }[m] || [];
+  const campo = (id, t, a) => '<label for="' + id + '">' + t + '</label><input id="' + id + '" ' + (a || '') + '>';
+  $('pago').innerHTML = '<h2>De por vida por $' + usd + '</h2><p style="margin-top:0">' + (pg.quedan ? '' : 'Ya usó su cálculo gratis; el próximo: <b>' + cuando(pg.proximo) + '</b><br>') + 'Un solo pago, sin mensualidades: cálculos, comparaciones e informes sin límite con su cuenta de Google.</p><p class="peq">Si su despacho paga Despacho Iuris, ya la tiene incluida: entre con el mismo correo que usa allí.</p>' +
+    (rec ? '<div class="err">No pudimos confirmar su pago anterior (ref. ' + esc(rec.referencia) + ')' + (rec.motivo ? ': ' + esc(rec.motivo) : '.') + '</div>' : '') +
+    (!m ? '<div class="aviso">Escríbanos por WhatsApp para darle los datos de pago.</div><a class="btn btn-o ancho" target="_blank" rel="noopener" href="https://wa.me/584247640846?text=Hola%2C%20quiero%20pagar%20la%20Calculadora%20Laboral.">Pagar por WhatsApp</a>' :
+      '<div class="chips">' + Object.keys(MET).filter(k => p[k === 'pagomovil' ? 'pagoMovil' : k]).map(k => '<button class="chip" aria-pressed="' + (k === m) + '" onclick="met=\'' + k + '\';pintarPago()">' + MET[k] + '</button>').join('') + '</div>' +
+      '<div class="sub">' + dato('Monto', monto, 'tot') + F.filter(f => f[1]).map(f => dato(f[0], f[1])).join('') + '</div><h3>Después de pagar, repórtelo aquí</h3>' +
+      (enBs ? '<label for="k-banco">Banco desde donde pagó</label><select id="k-banco"><option value="">Elija…</option>' + p.bancos.map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' : '') +
+      (m === 'pagomovil' ? campo('k-tel', 'Teléfono desde donde pagó', 'type="tel" placeholder="0414-1234567"') : '') + (m === 'zelle' || m === 'breb' ? campo('k-rem', 'Nombre de quien envió el pago') : '') +
+      campo('k-ref', m === 'binance' ? 'ID de la orden de Binance Pay' : 'Número de referencia', (m === 'zelle' || m === 'breb' ? '' : 'inputmode="numeric" ') + 'maxlength="32"') +
+      '<div class="g2"><div>' + campo('k-fec', 'Fecha del pago', 'type="date" value="' + hoy() + '" max="' + hoy() + '"') + '</div><div>' + campo('k-mon', 'Monto pagado', 'inputmode="decimal" value="' + (tot ? (enBs ? fmt(tot) : Math.round(tot)) : '') + '"') + '</div></div>' +
+      '<div class="err" id="k-err" role="alert" hidden></div><button class="btn btn-o ancho" style="margin-top:14px" id="k-ok" onclick="reportar()">Ya pagué: reportar pago</button>') + cerrar;
+}
+async function reportar() {
+  st('pago_reportar');
+  const v = i => $(i) ? $(i).value.trim() : '', b = $('k-ok'), e = $('k-err'); e.hidden = true; b.disabled = true;
+  try {
+    const r = await llamar('labReportarPago', { metodo: met, bancoOrigen: v('k-banco'), telefonoOrigen: v('k-tel'), remitente: v('k-rem'), referencia: v('k-ref'), fechaPago: v('k-fec'), monto: v('k-mon') });
+    acceso = r.acceso; pintarSaldo();
+    $('pago').innerHTML = '<h2>Pago reportado</h2><p>' + (r.adelantado ? 'Su acceso ya está activo mientras confirmamos el pago. Puede seguir calculando.' : 'Lo revisaremos y, al confirmarlo, se activa su acceso de por vida.') + '</p><button class="btn btn-n ancho" onclick="$(\'m-pago\').close()">Entendido</button>';
+  } catch (x) { e.textContent = msgErr(x); e.hidden = false; b.disabled = false; }
+}
+
+// ===== Instalar como app =====
+let aviso = null;
+const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const verInst = () => $$('.instalar').forEach(b => b.hidden = instalada());
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; verInst(); });
+addEventListener('appinstalled', () => { st('instalada'); aviso = null; $$('.instalar').forEach(b => b.hidden = true); });
+$$('.instalar').forEach(b => b.onclick = async () => {
+  if (aviso) { const a = aviso; aviso = null; a.prompt(); await a.userChoice; return; }
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), and = /Android/.test(navigator.userAgent);
+  $('inst').innerHTML = '<ol>' + (ios ? '<li>Abra esta página en <b>Safari</b>.</li><li>Toque <b>Compartir</b> (el cuadro con la flecha hacia arriba).</li><li>Elija <b>Agregar a inicio</b> y luego <b>Agregar</b>.</li>' : and ? '<li>Abra esta página en <b>Chrome</b>.</li><li>Toque el menú <b>⋮</b> arriba a la derecha.</li><li>Elija <b>Agregar a la pantalla principal</b> o <b>Instalar aplicación</b>.</li>' : '<li>Abra esta página en <b>Chrome</b> o <b>Edge</b>.</li><li>Haga clic en el icono de instalar, a la derecha de la barra de direcciones.</li><li>Confirme con <b>Instalar</b>.</li>') + '</ol>';
+  $('m-inst').showModal();
+});
+verInst();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
+<script src="../stats.js" data-pag="laboral" defer></script>
+</body>
+</html>

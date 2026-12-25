@@ -1,0 +1,32 @@
+{
+  "id": "/laboral/",
+  "name": "Calculadora Laboral Iuris",
+  "short_name": "Calculadora Laboral",
+  "description": "Prestaciones sociales, vacaciones, utilidades e indemnización según la LOTTT",
+  "start_url": "/laboral/",
+  "scope": "/laboral/",
+  "display": "standalone",
+  "background_color": "#0f1b3d",
+  "theme_color": "#0f1b3d",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

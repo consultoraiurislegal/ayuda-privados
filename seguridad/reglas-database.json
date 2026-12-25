@@ -87,7 +87,7 @@
         "$pag": {
           "$dia": {
             "$sid": {
-              ".write": "newData.exists() && ($pag === 'juris' || $pag === 'calc' || $pag === 'despacho' || $pag === 'portal' || $pag === 'index' || $pag === 'escuela') && $dia.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
+              ".write": "newData.exists() && ($pag === 'juris' || $pag === 'calc' || $pag === 'despacho' || $pag === 'portal' || $pag === 'index' || $pag === 'escuela' || $pag === 'laboral' || $pag === 'apps') && $dia.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
             }
           }
         }

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aplicaciones para abogados · Consultora Iuris</title>
+<meta name="description" content="Aplicaciones para el ejercicio del derecho en Venezuela: Despacho Iuris, Calculadora Laboral, Calculadora Penal y Jurisprudencia del TSJ.">
+<link rel="canonical" href="https://consultoraiuris.web.app/aplicaciones/">
+<meta property="og:title" content="Aplicaciones para abogados · Consultora Iuris"><meta property="og:description" content="Despacho, calculadoras y jurisprudencia para abogados en Venezuela."><meta property="og:image" content="https://consultoraiuris.web.app/laboral/icono-512.png">
+<meta name="theme-color" content="#0f1b3d">
+<link rel="icon" href="../laboral/icono-192.png">
+<style>
+:root{--n:#0f1b3d;--o:#c9a227;--m:#5a6072;--c:#f6f3ec}*{box-sizing:border-box;margin:0}
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--c);color:#1f2433}
+header{background:var(--n);color:#fff;padding:18px 20px 34px}header>div,main,footer{max-width:900px;margin:auto}
+header a{color:#dfe3ef;display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;text-wrap:balance}h1{font-size:2rem;margin:10px 0}header p{color:#dfe3ef;max-width:34em}
+main{padding:10px 20px 30px}h2{color:var(--n);font-size:1.3rem;margin:26px 0 12px}
+.gr{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+article{background:#fff;border:1px solid #e4dece;border-radius:14px;padding:20px;display:flex;flex-direction:column}
+article i{font-style:normal;font-size:2rem;line-height:1}h3{color:var(--n);font-size:1.2rem;margin:10px 0 6px}article p{color:var(--m)}.pr{color:#1f2433;font-weight:600;font-size:.95rem;margin:10px 0 16px}
+article a{margin-top:auto;background:var(--n);color:#fff;text-decoration:none;text-align:center;border-radius:10px;padding:13px;font-weight:600}
+a:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.not{margin-top:22px;color:var(--m)}footer{padding:0 20px 40px;color:var(--m);font-size:.95rem}footer a{color:var(--n);display:inline-block;padding:10px 0}
+</style>
+</head>
+<body>
+<header><div><a href="/">‹ Consultora Iuris</a><h1>Aplicaciones para abogados</h1><p>Hechas en Venezuela por abogados en ejercicio. Todas funcionan en el teléfono y en la computadora, con su cuenta de Google.</p></div></header>
+<main>
+<h2>Para su despacho</h2>
+<div class="gr">
+<article><i aria-hidden="true">🗂️</i><h3>Despacho Iuris</h3><p>Casos, agenda, equipo de abogados y un portal donde sus clientes siguen su caso.</p><p class="pr">Gratis hasta 3 casos. Planes desde $5 al mes.</p><a href="../despacho.html" data-app="Despacho">Abrir Despacho Iuris</a></article>
+</div>
+<h2>Para calcular</h2>
+<div class="gr">
+<article><i aria-hidden="true">💼</i><h3>Calculadora Laboral</h3><p>Prestaciones sociales, vacaciones, utilidades e indemnización. Compara al trabajador con el empleador y entrega un informe PDF.</p><p class="pr">1 cálculo gratis cada 48 horas. $5 una sola vez, de por vida.</p><a href="../laboral/" data-app="Calculadora Laboral">Abrir Calculadora Laboral</a></article>
+<article><i aria-hidden="true">🧮</i><h3>Calculadora Penal</h3><p>Cómputo de pena con redenciones, dosimetría y prescripciones, con fechas y fundamento.</p><p class="pr">1 cálculo gratis cada 48 horas. $5 una sola vez, de por vida.</p><a href="../calculadora/" data-app="Calculadora Penal">Abrir Calculadora Penal</a></article>
+</div>
+<h2>Para investigar</h2>
+<div class="gr">
+<article><i aria-hidden="true">📚</i><h3>Jurisprudencia Iuris</h3><p>Sentencias de la Sala de Casación Penal y la Sala Constitucional del TSJ, con buscador y alertas por tema.</p><p class="pr">Gratis para abogados registrados en Despacho Iuris.</p><a href="../jurisprudencia.html" data-app="Jurisprudencia">Abrir Jurisprudencia</a></article>
+</div>
+<p class="not">Los planes pagados de Despacho Iuris incluyen las dos calculadoras sin límite.</p>
+</main>
+<footer><a href="https://wa.me/584247640846?text=Hola%2C%20tengo%20una%20pregunta%20sobre%20las%20aplicaciones." target="_blank" rel="noopener">¿Preguntas? Escríbanos por WhatsApp</a></footer>
+<script>document.addEventListener('click', e => { const a = e.target.closest('a[data-app]'); if (a) try { iuStat('app', a.dataset.app); } catch (x) { } });</script>
+<script src="../stats.js" data-pag="apps" defer></script>
+</body>
+</html>
