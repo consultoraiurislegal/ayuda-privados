@@ -112,6 +112,7 @@ label.f{display:block;font-weight:600;color:var(--n);margin:10px 0 4px;font-size
     <div class="marca">Jurisprudencia Iuris</div>
     <h1>Las sentencias del TSJ, al día y en su teléfono.</h1>
     <p>Sala de Casación Penal y Sala Constitucional. Ficha, parte dispositiva, texto completo y un buscador que le muestra los párrafos que sirven a su caso.</p>
+    <div id="aviso-enlace" class="aviso" style="display:none;margin-bottom:12px">📩 Le compartieron la <b></b>. Entre con Google para leer el criterio (gratis para abogados registrados en Despacho Iuris).</div>
     <div id="g-btn" style="display:flex;justify-content:center;min-height:48px;margin:4px 0"></div>
     <button class="btn btn-g" id="btn-google" style="display:none" onclick="entrarGoogle()">Entrar con Google</button>
     <div class="peq" style="color:#c9cfe3;margin-top:12px">Incluida gratis para los abogados registrados en Despacho Iuris.</div>
@@ -270,6 +271,12 @@ async function activarAvisos() {
 
 // ===== Datos =====
 let IDX = [], salaR = '', salaB = '', mostrar = 40, ultimaVisita = 0, vistaAnterior = 'recientes', busquedaActual = null;
+const enlaceEntrada = new URLSearchParams(location.search).get('s');
+if (enlaceEntrada) {   // le compartieron una sentencia: se recuerda por si primero debe entrar o registrarse
+  LS.set('juris_enlace', { id: enlaceEntrada, t: Date.now() });
+  const a = $('aviso-enlace');
+  if (a) { a.style.display = 'block'; a.querySelector('b').textContent = enlaceEntrada.replace(/^(\w+?)_\d+-(\d+)-.*$/, (m, sl, n) => 'Sentencia N° ' + n + ' de la Sala ' + (sl === 'scp' ? 'de Casación Penal' : 'Constitucional')); }
+}
 auth.onAuthStateChanged(async u => {
   if (!u) return pant('s-entrada');
   pant('s-carga');
@@ -280,8 +287,11 @@ auth.onAuthStateChanged(async u => {
     LS.set('juris_visita', Date.now());
     pant('s-app'); st('entro', IDX.length + ' sentencias');
     pintarChips(); pintarRecientes(); cargarAlertas();
-    const p = new URLSearchParams(location.search).get('s');
-    if (p) abrir(p);
+    let p = new URLSearchParams(location.search).get('s');
+    const pend = LS.get('juris_enlace', null);
+    if (!p && pend && Date.now() - pend.t < 7 * 864e5) p = pend.id;   // venía de un enlace y tuvo que registrarse
+    LS.set('juris_enlace', null);
+    if (p) abrir(p, true);
     else if (new URLSearchParams(location.search).get('ver') === 'ia') vista('ia');
   } catch (e) {
     pant('s-entrada');
@@ -440,7 +450,7 @@ function cerrarPromo() { $('modal-promo').classList.remove('on'); }
 // ===== Ficha =====
 let fichaActual = null, textoActual = null;
 const cita = f => 'TSJ, ' + (f.salaNombre || SALA_CORTA[f.sala] || f.sala) + ', sentencia N° ' + f.numero + ' del ' + fechaVE(f.fecha) + (f.expediente ? ', expediente ' + f.expediente : '') + (f.ponente ? ', ponente ' + f.ponente : '') + '.';
-async function abrir(id) {
+async function abrir(id, alCriterio) {
   st('ficha', String(id).replace(/^(\w+?)_\d+-(\d+)-.*$/, '$1 N° $2'));
   vista('ficha');
   $('v-ficha').innerHTML = '<div class="vacio"><div class="giro"></div>Abriendo la sentencia…</div>';
@@ -448,7 +458,7 @@ async function abrir(id) {
   if (alertasData && alertasData.nuevas.some(a => a.id === id)) llamar('jurisAlertas', { accion: 'vista', id }).then(r => cargarAlertas(r)).catch(() => { });
   try {
     const r = await llamar('jurisFicha', { id });
-    const f = fichaActual = r.ficha;
+    const f = fichaActual = r.ficha; f.id = f.id || id;
     $('v-ficha').innerHTML =
       '<button class="btn btn-l btn-s" onclick="vista(vistaAnterior)">← Volver</button>' +
       '<div class="ficha" style="margin-top:10px"><div class="cab" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sala ' + esc(f.sala) + '">' + esc(f.salaNombre) + '</span><span class="peq">' + esc(fechaVE(f.fecha)) + '</span></div>' +
@@ -473,6 +483,7 @@ async function abrir(id) {
       '<a class="btn btn-l btn-s" href="' + esc(f.url) + '" target="_blank" rel="noopener">🏛️ Ver en el TSJ</a>' +
       '</div><div class="peq">El enlace del TSJ solo abre con conexión venezolana. El texto completo está guardado aquí aunque el TSJ lo retire.</div></div>' +
       '<div id="f-texto-zona"></div>';
+    if (alCriterio) setTimeout(() => { const c = document.querySelector('#v-ficha .crit-sala'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400);
   } catch (e) { $('v-ficha').innerHTML = '<button class="btn btn-l btn-s" onclick="vista(vistaAnterior)">← Volver</button><div class="err on">' + esc(msgErr(e)) + '</div>'; }
 }
 const SALA_NOMBRE_L = { scon: 'Sala Constitucional', scp: 'Sala de Casación Penal', splena: 'Sala Plena', spa: 'Sala Político-Administrativa', scc: 'Sala de Casación Civil', scs: 'Sala de Casación Social', se: 'Sala Electoral' };
@@ -742,14 +753,14 @@ const textoCriterio = cs => (cs || []).map(c => '• ' + c).join(' ');
 function imagenDeFicha() {
   const f = fichaActual; if (!f) return;
   const cs = f.criterioTextual || [];
-  abrirImagen(cs.length ? textoCriterio(cs) : (f.dispositiva || f.decision || ''), { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta: cs.length ? 'Criterio de la Sala' : f.dispositiva ? 'Dispositiva' : '', vinculante: f.vinculante });
+  abrirImagen(cs.length ? textoCriterio(cs) : (f.dispositiva || f.decision || ''), { id: f.id, sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta: cs.length ? 'Criterio de la Sala' : f.dispositiva ? 'Dispositiva' : '', vinculante: f.vinculante });
 }
 function imagenDeBusqueda(id) {
   const x = (busquedaActual ? (busquedaActual.resultados || []).concat(busquedaActual.lejanas || []) : []).find(r => r.id === id); if (!x) return;
   // Para la imagen se prefieren los extractos de la Sala
   const roles = x.fragRoles || [], deSala = x.fragmentos.filter((t, i) => ETQ_SALA.has(roles[i]));
   const usar = deSala.length ? deSala : x.fragmentos, cs = x.criterioTextual || [];
-  abrirImagen(cs.length ? textoCriterio(cs) : usar.join(' (…) '), { sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, procedimiento: x.p, etiqueta: cs.length ? 'Criterio de la Sala' : deSala.length ? 'Extracto de la Sala' : '', vinculante: x.v });
+  abrirImagen(cs.length ? textoCriterio(cs) : usar.join(' (…) '), { id: x.id, sala: x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, procedimiento: x.p, etiqueta: cs.length ? 'Criterio de la Sala' : deSala.length ? 'Extracto de la Sala' : '', vinculante: x.v });
 }
 function imagenDeSeleccion() {
   const sel = String(window.getSelection ? window.getSelection() : '').trim();
@@ -758,7 +769,7 @@ function imagenDeSeleccion() {
   // ¿El párrafo seleccionado es razonamiento de la Sala?
   let etiqueta = '';
   if (fichaRoles && textoPars) { const k = textoPars.findIndex(t => t.includes(sel.slice(0, 60)) || sel.includes(t.slice(0, 60))); if (k >= 0 && ETQ_SALA.has(fichaRoles[k])) etiqueta = fichaRoles[k] === 'dispositiva' ? 'Dispositiva' : 'Extracto de la Sala'; }
-  abrirImagen(sel, { sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta, vinculante: f.vinculante });
+  abrirImagen(sel, { id: f.id, sala: f.sala, numero: f.numero, fecha: f.fecha, expediente: f.expediente, ponente: f.ponente, procedimiento: f.procedimiento, etiqueta, vinculante: f.vinculante });
 }
 function lineas(ctx, texto, ancho) {
   const out = []; let l = '';
@@ -768,6 +779,7 @@ function lineas(ctx, texto, ancho) {
 async function dibujarImg() {
   if (!imgDatos) return;
   if (!logoImg.complete) await new Promise(r => { logoImg.onload = logoImg.onerror = r; });
+  await cargarQR();
   const { w, h } = FORMATOS[imgFormato], f = imgDatos.f, est = imgFormato === 'estado';
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
@@ -800,7 +812,7 @@ async function dibujarImg() {
     x.fillStyle = OR; x.font = '700 ' + (est ? 30 : 24) + 'px system-ui, sans-serif';
     x.fillText([f.etiqueta, f.vinculante ? 'Criterio vinculante' : ''].filter(Boolean).join(' · ').toUpperCase(), w / 2, y);
   }
-  const pie = est ? 330 : 200, top = y + (est ? 80 : 50), alto = h - pie - top;
+  const pie = est ? 360 : 250, top = y + (est ? 80 : 50), alto = h - pie - top;
   let texto = $('img-texto').value.replace(/\s+/g, ' ').trim() || '(Escriba el extracto)';
   let tam = est ? 54 : 44, ls;
   for (; tam >= 26; tam -= 2) {
@@ -816,27 +828,54 @@ async function dibujarImg() {
   x.fillStyle = OR; x.fillRect(M - 30, ty - tam * 0.95, 5, ls.length * tam * 1.42 - tam * 0.3);
   x.fillStyle = '#1b1f2a';
   for (const l of ls) { x.fillText(l, M, ty); ty += tam * 1.42; }
-  // Pie: cita y marca
+  // Pie: cita, marca, enlace directo y código QR (a la derecha)
+  // El QR va dentro del marco interior (52 px), con su leyenda debajo
+  const url = enlaceSent(f), lado = est ? 190 : 150, leyenda = est ? 32 : 26, qx = w - 72 - lado, qy = h - 72 - leyenda - lado;
+  const hayQR = dibujarQR(x, url, qx, qy, lado, AZ);
+  if (hayQR) { x.fillStyle = GR; x.textAlign = 'center'; let tq = est ? 22 : 18; do { x.font = '600 ' + tq + 'px system-ui, sans-serif'; } while (x.measureText('Escanee y lea el criterio').width > lado && --tq > 10); x.fillText('Escanee y lea el criterio', qx + lado / 2, qy + lado + leyenda - 6); }
+  const cx = hayQR ? (M - 20 + qx - 24) / 2 : w / 2, anchoT = hayQR ? qx - 24 - (M - 20) : w - 2 * M;
   x.textAlign = 'center';
-  let py = h - pie + (est ? 40 : 24);
-  x.fillStyle = OR; x.fillRect(w / 2 - 70, py - (est ? 50 : 36), 140, 2);
-  x.fillStyle = GR; x.font = '500 ' + (est ? 30 : 25) + 'px system-ui, sans-serif';
-  const citaL = lineas(x, (f.expediente ? 'Exp. ' + f.expediente : '') + (f.ponente ? (f.expediente ? ' · ' : '') + 'Ponente: ' + f.ponente : ''), w - 2 * M).slice(0, 2);
-  for (const l of citaL) { x.fillText(l, w / 2, py); py += est ? 40 : 32; }
-  py += est ? 50 : 26;
+  let py = h - pie + (est ? 60 : 40);
+  x.fillStyle = OR; x.fillRect(cx - 70, h - pie + (est ? 14 : 12), 140, 2);
+  x.fillStyle = GR; x.font = '500 ' + (est ? 28 : 22) + 'px system-ui, sans-serif';
+  const citaL = lineas(x, (f.expediente ? 'Exp. ' + f.expediente : '') + (f.ponente ? (f.expediente ? ' · ' : '') + 'Ponente: ' + f.ponente : ''), anchoT).slice(0, 2);
+  for (const l of citaL) { x.fillText(l, cx, py); py += est ? 38 : 30; }
+  py += est ? 34 : 16;
   x.fillStyle = AZ; x.font = '700 ' + (est ? 38 : 30) + 'px system-ui, sans-serif';
-  x.fillText('Consultora Iuris', w / 2, py);
-  x.fillStyle = GR; x.font = '500 ' + (est ? 28 : 24) + 'px system-ui, sans-serif';
-  x.fillText('consultoraiuris.web.app', w / 2, py + (est ? 44 : 34));
+  x.fillText('Consultora Iuris', cx, py);
+  // El enlace se achica hasta que quepa en una línea
+  const corto = url.replace(/^https:\/\//, '');
+  let tl = est ? 26 : 21; do { x.font = '600 ' + tl + 'px system-ui, sans-serif'; } while (x.measureText(corto).width > anchoT && --tl > 12);
+  x.fillStyle = GR; x.fillText(corto, cx, py + (est ? 44 : 34));
   imgBlob = await new Promise(r => c.toBlob(r, 'image/png'));
   $('img-prev').src = URL.createObjectURL(imgBlob);
 }
+// Enlace directo a la sentencia (abre la ficha en el Criterio de la Sala)
+const enlaceSent = f => f && f.id ? 'https://consultoraiuris.web.app/s/' + encodeURIComponent(f.id) : 'https://consultoraiuris.web.app/jurisprudencia.html';
+let qrCargado = null;
+function cargarQR() {
+  if (window.qrcode) return Promise.resolve();
+  return qrCargado = qrCargado || new Promise(r => { const sc = document.createElement('script'); sc.src = 'qrcode.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); });
+}
+function dibujarQR(x, texto, px, py, lado, color) {
+  if (!window.qrcode) return false;
+  const q = qrcode(0, 'M'); q.addData(texto); q.make();
+  const n = q.getModuleCount(), m = lado / (n + 2);
+  x.fillStyle = '#fff'; x.fillRect(px, py, lado, lado); x.fillStyle = color;
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(Math.floor(px + (c + 1) * m), Math.floor(py + (r + 1) * m), Math.ceil(m), Math.ceil(m));
+  return true;
+}
 const nombreImg = () => 'jurisprudencia-iuris-' + (SALA_SIGLA[imgDatos.f.sala] || '') + '-' + String(imgDatos.f.numero).replace(/\W/g, '') + '.png';
+function textoCompartir() {
+  const f = imgDatos.f;
+  return '⚖️ ' + (SALA_CORTA[f.sala] ? 'TSJ, Sala ' + (f.sala === 'scp' ? 'de Casación Penal' : 'Constitucional') : 'TSJ') + ', Sent. N° ' + f.numero + (f.fecha ? ' del ' + fechaVE(f.fecha) : '') +
+    '\nLea el criterio y la sentencia completa en Jurisprudencia Iuris:\n' + enlaceSent(f);
+}
 async function compartirImg() {
   if (!imgBlob) return;
   const file = new File([imgBlob], nombreImg(), { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: 'Jurisprudencia Iuris · consultoraiuris.web.app' }); } catch (e) { }
+    try { await navigator.share({ files: [file], text: textoCompartir() }); } catch (e) { }
   } else descargarImg();
 }
 function descargarImg() {

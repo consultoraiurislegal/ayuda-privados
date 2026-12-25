@@ -58,6 +58,13 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/s/:id",
+        "destination": "/jurisprudencia.html?s=:id",
+        "type": 302
+      }
     ]
   }
 }
