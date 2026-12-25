@@ -6,7 +6,8 @@
 //
 // Uso:   node tsj.js          -> descarga las sentencias nuevas (máx. 150 por vez)
 //        node tsj.js 400      -> igual, con otro máximo
-//        node tsj.js año 2025 2000 -> solo las sentencias de 2025 (máx. 2000 por vez)
+//        node tsj.js año 2025 300 -> solo las sentencias de 2025 (máx. 300 por vez)
+//        Va despacio (unos 5 s por sentencia) y se detiene solo si el cortafuegos del TSJ bloquea la conexión.
 //        node tsj.js diag     -> diagnóstico (para estudiar cómo publica el TSJ)
 //        node tsj.js diag2    -> diagnóstico del servicio del calendario
 //        node tsj.js clave    -> cambiar la clave guardada
@@ -334,6 +335,17 @@ const PORTLET = {
 const SALAS_TSJ = [['scp', /casaci[oó]n\s+penal/i, 'Sala de Casación Penal'], ['scon', /constitucional/i, 'Sala Constitucional']];
 const ANO_INICIO = 2026;
 const espera = ms => new Promise(r => setTimeout(r, ms));
+// Ritmo respetuoso con el servidor del TSJ (para que su cortafuegos no bloquee la conexión)
+const PAUSA_SENTENCIA = 5000, PAUSA_DIA = 8000, PAUSA_CONSULTA = 3000;
+// ¿El cortafuegos del TSJ bloqueó la conexión? (página de Fortinet, 403 o 429)
+const esBloqueo = r => r && !r.error && (r.status === 403 || r.status === 429 || /fortinet|fortiguard|blocked because|web page blocked|access denied/i.test(texto(r).slice(0, 6000)));
+class Bloqueo extends Error { }
+function avisoBloqueo() {
+  console.log('\n⛔ El cortafuegos del TSJ bloqueó la conexión por un tiempo (demasiadas descargas seguidas).');
+  console.log('   Lo que ya se descargó quedó guardado. Me detuve para no empeorar el bloqueo.');
+  console.log('   Espere unas horas (o hasta mañana), verifique en Chrome que www.tsj.gob.ve abra normal,');
+  console.log('   y vuelva a pegar el mismo comando: seguirá donde quedó.');
+}
 const lista = x => x == null ? [] : [].concat(x);
 
 // Igual que la página del TSJ (jQuery): GET con server[endpoint], server[method] y los parámetros
@@ -343,11 +355,12 @@ async function ws(metodo, params) {
     .concat(Object.entries(params || {}).map(([k, v]) => enc(k) + '=' + enc(v)), ['_=' + Date.now()]).join('&');
   for (let intento = 1; intento <= 3; intento++) {
     const r = await bajar(PORTLET[metodo] + '&' + q, 3, { cabeceras: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, text/javascript, */*; q=0.01', 'Referer': 'https://www.tsj.gob.ve/es/web/tsj/decisiones' }, timeout: 45000 });
+    if (esBloqueo(r)) throw new Bloqueo('bloqueo');
     const j = !r.error && r.status === 200 ? comoJSON(texto(r)) : null;
     if (j && j.coleccion) return j.coleccion;
     if (j && Object.keys(j).length === 0) return {};
     if (intento === 3) throw new Error(metodo + ': ' + (r.error || 'HTTP ' + r.status + ' ' + texto(r).slice(0, 120).replace(/\s+/g, ' ')));
-    await espera(3000 * intento);
+    await espera(5000 * intento);
   }
 }
 
@@ -380,7 +393,13 @@ async function recolectar(maximo, soloAno) {
   }
   console.log('✅ Firebase OK. Conectando con el TSJ…');
   const pag = await descubrir('https://www.tsj.gob.ve/es/web/tsj/decisiones', () => { });
+  if (esBloqueo(pag)) { avisoBloqueo(); process.exit(1); }
   if (pag.error || pag.status >= 400) { console.log('❌ El TSJ no respondió. Apague el WiFi y use datos móviles venezolanos.'); process.exit(1); }
+  console.log('🐢 Modo pausado: unos 5 segundos entre sentencias, para no saturar al TSJ.');
+  try { return await recolectarSalas(clave, maximo, soloAno); }
+  catch (e) { if (e instanceof Bloqueo) { avisoBloqueo(); process.exit(1); } throw e; }
+}
+async function recolectarSalas(clave, maximo, soloAno) {
 
   const salas = lista((await ws('/listSala', {})).SALA);
   const anoActual = new Date().getFullYear();
@@ -393,6 +412,7 @@ async function recolectar(maximo, soloAno) {
     const desde = soloAno || ANO_INICIO, hasta = soloAno || anoActual;
     for (let a = desde; a <= hasta; a++) {
       const dias = lista((await ws('/listDayByAnoSala', { SALA: sala.SSALAID, ANO: String(a) })).DIA);
+      await espera(PAUSA_CONSULTA);
       fechas = fechas.concat(dias.map(d => String(d.FECHA || '').trim()).filter(Boolean));
     }
     // Las más recientes primero
@@ -405,13 +425,14 @@ async function recolectar(maximo, soloAno) {
       if (enviadas >= maximo) { quedan++; continue; }
       let sents;
       try { sents = lista((await ws('/listDecisionByFechaSala', { FECHA: fecha, SALA: sala.SSALAID })).SENTENCIA); }
-      catch (e) { console.log('   ⚠️  ' + fecha + ': ' + e.message); errores++; continue; }
+      catch (e) { if (e instanceof Bloqueo) throw e; console.log('   ⚠️  ' + fecha + ': ' + e.message); errores++; continue; }
       let okDia = true;
       for (const s of sents) {
         const doc = String(s.SSENTNOMBREDOC || '').trim();
         if (!doc || doc === 'null') continue;
         const url = 'https://historico.tsj.gob.ve/decisiones/' + String(s.SSALADIR || corto).trim() + '/' + String(s.NOMBREMES || '').trim() + '/' + doc;
         const r = await bajar(url, 3, { timeout: 90000 });
+        if (esBloqueo(r)) throw new Bloqueo('bloqueo');
         if (r.error || r.status !== 200) { console.log('   ⚠️  Sentencia ' + s.SSENTNUMERO + ': ' + (r.error || 'HTTP ' + r.status)); okDia = false; errores++; continue; }
         const t = aTexto(texto(r));
         const e = await enviar(clave, {
@@ -421,9 +442,10 @@ async function recolectar(maximo, soloAno) {
         if (e.status !== 200) { console.log('   ⚠️  No se pudo guardar la sentencia ' + s.SSENTNUMERO + ': ' + (e.error || e.status)); okDia = false; errores++; continue; }
         enviadas++; if (e.nueva) nuevas++;
         console.log('   ✔ ' + fecha + ' · Sent. ' + s.SSENTNUMERO + ' · ' + String(s.SPROCDESCRIPCION || '').slice(0, 40));
-        await espera(1200);
+        await espera(PAUSA_SENTENCIA);
       }
       if (okDia) await enviar(clave, { tipo: 'diaListo', sala: corto, fecha, total: sents.length });
+      await espera(PAUSA_DIA);
     }
   }
   console.log('\n✅ Listo: ' + nuevas + ' sentencias nuevas (' + enviadas + ' enviadas).' + (errores ? ' ⚠️ ' + errores + ' con problemas (se reintentan la próxima vez).' : ''));
