@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escuela de Altos Estudios Iuris · Derecho Penal y Procesal Penal</title>
+<meta name="description" content="Cursos de Derecho Penal y Procesal Penal venezolano: la norma vigente, lo que dice el TSJ, casos reales y práctica. Revisado por Consultora Iuris.">
+<meta name="theme-color" content="#0f1b3d">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-title" content="Escuela Iuris">
+<link rel="manifest" href="manifest.json">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<style>
+:root{--n:#0f1b3d;--n2:#1a2a5c;--o:#8f6a24;--o2:#d9b877;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--ok:#1f7a4d;--err:#b3261e;--linea:#e0dacb;--caja:#f9f7f2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.55}
+h1,h2,h3,h4{font-family:Georgia,'Times New Roman',serif;color:var(--n);line-height:1.25;margin:0 0 .5em}
+h2{font-size:22px}h3{font-size:18px}h4{font-size:16px}
+.cont{max-width:760px;margin:0 auto;padding:16px 14px 90px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;min-height:46px;padding:10px 16px;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:wait}.btn-o{background:var(--o);color:#fff}.btn-n{background:var(--n);color:#fff}.btn-l{background:#fff;color:var(--n);border:1px solid #cfc8b8}.btn-s{min-height:40px;padding:8px 12px;font-size:14px}
+.peq{font-size:14px;color:var(--m)}
+:focus-visible{outline:3px solid var(--o2);outline-offset:2px}
+.err{background:#fdecea;color:var(--err);border-radius:10px;padding:12px 14px;margin:12px 0}
+.aviso{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4e12;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+.bien{background:#e3f3e8;color:#175c3a;border-radius:10px;padding:10px 12px;margin:10px 0}
+.hero{background:linear-gradient(160deg,var(--n),var(--n2));color:#fff;padding:40px 18px 44px;text-align:center}
+.hero img{width:76px}.hero .sup{letter-spacing:.18em;font-size:13px;color:var(--o2);font-weight:700;margin-top:12px}
+.hero h1{color:#fff;font-size:30px;margin:6px 0 10px}.hero p{max-width:520px;margin:0 auto 22px;color:#dfe3ef}
+.hero .btn-l{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+#g-btn{display:flex;justify-content:center;min-height:46px}
+.ofrece{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:18px 0}
+.ofrece div{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px}.ofrece b{display:block;color:var(--n);margin-bottom:4px}
+header{background:var(--n);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:30px}header b{flex:1;font-family:Georgia,serif;font-size:17px;line-height:1.2}header small{display:block;font-family:system-ui;font-weight:400;color:var(--o2);font-size:11px;letter-spacing:.12em}
+header button{color:var(--o2);background:none;border:0;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;min-height:44px;padding:0 6px}
+.bloque{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px;margin:0 0 14px}
+.barra{background:#e9e4d8;border-radius:99px;height:10px;overflow:hidden;margin:8px 0}.barra i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.lec{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--linea);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font-family:inherit;font-size:inherit;color:inherit}
+.lec:last-child{border-bottom:0}.lec .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--caja);border:1px solid var(--linea);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--n)}
+.lec.hecha .num{background:var(--ok);color:#fff;border-color:var(--ok)}.lec.cerrada{opacity:.6;cursor:default}
+.lec b{display:block;color:var(--n)}.lec .est{font-size:13px;color:var(--m)}
+.sello{display:inline-flex;align-items:center;gap:6px;background:#eef3ea;color:#175c3a;border:1px solid #bfd8c4;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:600}
+.sec{margin:22px 0 10px;display:flex;align-items:center;gap:8px}.sec h3{margin:0}
+.art{background:var(--caja);border-left:4px solid var(--o2);border-radius:10px;padding:12px 14px;margin:10px 0;scroll-margin-top:70px}
+.art .tx{white-space:pre-line;font-family:Georgia,serif;font-size:15px;max-height:12em;overflow:hidden;position:relative}
+.art .tx.abierto{max-height:none}.art .tx:not(.abierto)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(transparent,var(--caja))}
+.ex p{margin:0 0 12px}
+.ref{display:inline-block;background:#e8ecf6;color:var(--n2);border-radius:6px;padding:0 5px;font-size:12px;font-weight:700;text-decoration:none;vertical-align:1px}
+.claves li{margin-bottom:6px}
+.sent{border:1px solid var(--linea);border-radius:12px;padding:12px 14px;margin:10px 0;scroll-margin-top:70px;background:#fff}
+.sent .cab{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--m)}
+.tag{border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700;background:#eceff1;color:#37474f}.tag.v{background:#fdecea;color:#8c1d18}.tag.r{background:#e3f3e8;color:#175c3a}
+.sent blockquote{margin:8px 0;padding:0 0 0 12px;border-left:3px solid var(--o2);font-family:Georgia,serif;font-style:italic}
+.caso{background:#f4f6fb;border-radius:14px;padding:14px 16px}
+.pregunta{border:1px solid var(--linea);border-radius:12px;padding:14px;margin:12px 0;background:#fff}
+.pregunta .p{font-weight:600;margin-bottom:8px}
+.op{display:block;width:100%;text-align:left;background:#fff;border:1px solid #cfc8b8;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:15px;font-family:inherit;cursor:pointer;min-height:44px;color:var(--t)}
+.op.bien-r{background:#e3f3e8;border-color:var(--ok)}.op.mal-r{background:#fdecea;border-color:var(--err)}.op:disabled{cursor:default}
+.por{font-size:14px;background:var(--caja);border-radius:10px;padding:10px 12px;margin-top:8px}
+.fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.admin{background:#fff8e1;border:2px dashed #e0b84c;border-radius:14px;padding:14px;margin:0 0 16px}
+.admin h3{color:#6b4e12}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+textarea,input[type=text]{width:100%;padding:10px 12px;border:1px solid #b9b19e;border-radius:10px;font-size:15px;font-family:inherit;background:#fff;color:var(--t)}
+textarea{min-height:110px;resize:vertical}
+.ed-q{border:1px solid var(--linea);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
+.ed-q .opc{display:flex;gap:8px;align-items:center;margin:6px 0}.ed-q .opc input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--ok)}
+.cargando{text-align:center;padding:60px 10px;color:var(--m)}
+.giro{width:34px;height:34px;border:4px solid #e0dacb;border-top-color:var(--o);border-radius:50%;margin:0 auto 12px;animation:g 1s linear infinite}@keyframes g{to{transform:rotate(360deg)}}
+footer{text-align:center;font-size:13px;color:var(--m);padding:20px}
+</style>
+</head>
+<body>
+
+<section id="s-carga" class="cargando"><div class="giro"></div>Cargando…</section>
+
+<section id="s-entrada" hidden>
+  <div class="hero">
+    <img src="../logo-iuris.png" alt="">
+    <div class="sup">CONSULTORA IURIS</div>
+    <h1>Escuela de Altos Estudios Iuris</h1>
+    <p>Derecho Penal y Procesal Penal venezolano: la norma vigente, lo que dice el Tribunal Supremo de Justicia, casos reales y práctica.</p>
+    <div id="g-btn"></div>
+    <button class="btn btn-l" id="btn-google" hidden>Entrar con Google</button>
+    <div class="err" id="err-entrada" hidden></div>
+  </div>
+  <div class="cont">
+    <h2>Primer módulo: Flagrancia y audiencia de presentación</h2>
+    <div class="ofrece">
+      <div><b>📖 La norma vigente</b>El texto actualizado de la Constitución y del COPP, con aviso si fue reformado.</div>
+      <div><b>🧭 Lo que dice la Sala</b>El criterio textual de las sentencias del TSJ, indicando si es vinculante o reiterado.</div>
+      <div><b>⚖️ Casos reales</b>Los hechos de una sentencia y lo que decidió la Sala.</div>
+      <div><b>✅ Práctica</b>Preguntas con la respuesta explicada y su fuente.</div>
+    </div>
+    <p class="peq">Cada lección es revisada por Consultora Iuris antes de publicarse.</p>
+  </div>
+</section>
+
+<section id="s-app" hidden>
+  <header><img src="../logo-iuris.png" alt=""><b><small>ESCUELA DE ALTOS ESTUDIOS</small>Iuris</b><button id="btn-salir">Salir</button></header>
+  <div class="cont" id="vista"></div>
+</section>
+
+<footer>Escuela de Altos Estudios Iuris · <a href="../">Consultora Iuris</a> · <a href="../jurisprudencia.html">Jurisprudencia Iuris</a></footer>
+
+<script>
+const st = (e, d) => { try { window.iuStat && iuStat(e, d); } catch (x) { } };   // estadísticas (../stats.js)
+const app = firebase.apps.find(a => a.name === 'di') || firebase.initializeApp({
+  apiKey: "AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70",
+  authDomain: "privadosayuda-f01f1.firebaseapp.com",
+  databaseURL: "https://privadosayuda-f01f1-default-rtdb.firebaseio.com/",
+  projectId: "privadosayuda-f01f1",
+  messagingSenderId: "137166482903",
+  appId: "1:137166482903:web:1221fa92f4ed9fa5902f92"
+}, 'di');   // misma sesión de Google que Despacho Iuris
+const auth = app.auth(), fns = app.functions('us-central1');
+auth.languageCode = 'es';
+if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') { auth.useEmulator('http://localhost:9099'); fns.useEmulator('localhost', 5001); }   // solo pruebas locales
+const llamar = (n, d, ms) => fns.httpsCallable(n, { timeout: ms || 60000 })(d || {}).then(r => r.data);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fechaVE = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
+const msgErr = e => !navigator.onLine ? 'No hay conexión a internet.' : (e && e.code === 'deadline-exceeded') ? 'El servidor tardó demasiado. Intente de nuevo.' : (e && e.code === 'internal' && !/IA/.test(e.message || '')) ? 'No pudimos conectar con el servidor. Intente de nuevo.' : (e && e.message) || 'Error';
+const M = 'flagrancia';
+let modulo = null, leccion = null, editando = null;
+
+// ===== Entrada con Google =====
+function errEntrada(e) { const x = $('err-entrada'); x.textContent = 'No se pudo entrar con Google: ' + msgErr(e); x.hidden = false; }
+$('btn-google').onclick = async () => {
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await auth.signInWithPopup(p); } catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') { try { return await auth.signInWithRedirect(p); } catch (e2) { e = e2; } }
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') errEntrada(e);
+  }
+};
+auth.getRedirectResult().catch(errEntrada);
+let gis = false;
+function respaldoGoogle() { if (!gis) { $('g-btn').hidden = true; $('btn-google').hidden = false; } }
+function iniciarGIS() {
+  try {
+    google.accounts.id.initialize({ client_id: '137166482903-jgvtlml0bb9g4jkq99iuqj60s2dpal54.apps.googleusercontent.com', callback: r => auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(errEntrada), use_fedcm_for_button: true, itp_support: true, context: 'signin', ux_mode: 'popup' });
+    google.accounts.id.renderButton($('g-btn'), { type: 'standard', theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es', width: Math.min(320, Math.max(220, innerWidth - 60)) });
+    gis = true;
+  } catch (e) { respaldoGoogle(); }
+}
+setTimeout(respaldoGoogle, 8000);
+$('btn-salir').onclick = () => auth.signOut();
+function pantalla(id) { ['s-carga', 's-entrada', 's-app'].forEach(x => $(x).hidden = x !== id); }
+auth.onAuthStateChanged(async u => {
+  if (!u) return pantalla('s-entrada');
+  pantalla('s-app');
+  st('entro');
+  const l = new URLSearchParams(location.search).get('l');
+  await verModulo();
+  if (l && modulo && modulo.lecciones.some(x => x.id === l && (x.publicada || modulo.admin))) abrirLeccion(l);
+});
+window.addEventListener('popstate', () => { if (!history.state || !history.state.l) verModulo(); });
+
+// ===== Módulo =====
+async function verModulo() {
+  leccion = null; editando = null;
+  const v = $('vista');
+  if (!modulo) v.innerHTML = '<div class="cargando"><div class="giro"></div>Cargando el módulo…</div>';
+  try { modulo = await llamar('escuelaModulo', { m: M }); }
+  catch (e) { v.innerHTML = '<div class="err">' + esc(msgErr(e)) + '</div><button class="btn btn-l" onclick="verModulo()">Reintentar</button>'; return; }
+  const ls = modulo.lecciones, hechas = ls.filter(l => l.progreso).length, pubs = ls.filter(l => l.publicada).length;
+  v.innerHTML = '<div class="bloque"><div class="peq" style="font-weight:700;letter-spacing:.08em;color:var(--o)">MÓDULO 1 · PROCESAL PENAL</div><h2 style="margin-top:4px">' + esc(modulo.titulo) + '</h2><p>' + esc(modulo.descripcion) + '</p>' +
+    '<div class="peq">Su avance: <b>' + hechas + ' de ' + ls.length + '</b> lecciones practicadas</div><div class="barra"><i style="width:' + Math.round(hechas * 100 / ls.length) + '%"></i></div></div>' +
+    (modulo.admin ? '<div class="aviso">🛠️ <b>Modo administrador:</b> usted ve todas las lecciones. Los alumnos solo ven las <b>publicadas</b> (' + pubs + ' de ' + ls.length + ').</div>' : '') +
+    '<div class="bloque">' + ls.map((l, i) => {
+      const abre = l.publicada || modulo.admin, p = l.progreso;
+      return '<button class="lec' + (p ? ' hecha' : '') + (abre ? '' : ' cerrada') + '"' + (abre ? ' onclick="abrirLeccion(\'' + l.id + '\')"' : ' disabled') + '><span class="num">' + (p ? '✓' : i + 1) + '</span><span><b>' + esc(l.titulo) + '</b><span class="est">' +
+        (!l.publicada ? (modulo.admin ? '🛠️ Sin publicar' : '🕒 En preparación') : p ? '✅ Practicada · mejor resultado ' + (p.mejor || p.a) + '/' + p.n : esc(l.objetivo)) + '</span></span></button>';
+    }).join('') + '</div>';
+  window.scrollTo(0, 0);
+}
+
+// ===== Lección =====
+async function abrirLeccion(id) {
+  const v = $('vista');
+  v.innerHTML = '<div class="cargando"><div class="giro"></div>Abriendo la lección…</div>';
+  window.scrollTo(0, 0);
+  if (!history.state || history.state.l !== id) history.pushState({ l: id }, '', '?l=' + id);
+  try { leccion = await llamar('escuelaLeccion', { m: M, l: id }); }
+  catch (e) { v.innerHTML = '<button class="btn btn-l btn-s" onclick="volver()">← Lecciones</button><div class="err">' + esc(msgErr(e)) + '</div>'; return; }
+  st('leccion', leccion.titulo);
+  pintarLeccion();
+}
+function volver() { history.pushState({}, '', location.pathname); verModulo(); }
+const idx = () => modulo.lecciones.findIndex(l => l.id === leccion.id);
+
+// Las citas [L1] y [S2] se vuelven enlaces a su fuente
+function conRefs(t) { return esc(t).replace(/\[([LS]\d{1,2})\]/g, (m, r) => '<a class="ref" href="#f-' + r + '" onclick="irA(\'' + r + '\');return false">' + r + '</a>'); }
+function irA(r) { const e = $('f-' + r); if (!e) return; const tx = e.querySelector('.tx'); if (tx) tx.classList.add('abierto'); e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
+function pintarLeccion(vistaPrevia) {
+  const L = leccion, i = idx();
+  // Lo que ve el alumno: lo publicado. El administrador puede previsualizar el borrador.
+  const usar = vistaPrevia ? { contenido: vistaPrevia, fuentes: L.fuentes, t: Date.now(), previa: true } : L.publicada;
+  let h = '<button class="btn btn-l btn-s" onclick="volver()">← Lecciones</button>';
+  if (modulo.admin) h += panelAdmin();
+  h += '<div class="peq" style="margin-top:14px;font-weight:700;letter-spacing:.08em;color:var(--o)">LECCIÓN ' + (i + 1) + ' DE ' + modulo.lecciones.length + '</div><h2 style="margin:4px 0 6px">' + esc(L.titulo) + '</h2><p class="peq" style="margin-top:0">🎯 ' + esc(L.objetivo) + '</p>';
+  if (!usar) { h += '<div class="aviso">Esta lección aún no está publicada.' + (modulo.admin ? ' Use el panel de arriba: prepare las fuentes, genere el borrador, revíselo y publíquelo.' : '') + '</div>'; $('vista').innerHTML = h; return; }
+  const c = usar.contenido || {}, f0 = usar.fuentes || {};   // la base no guarda listas vacías
+  const f = { arts: f0.arts || [], sents: (f0.sents || []).map(x => Object.assign({ criterio: [] }, x)) };
+  h += usar.previa ? '<div class="aviso">👁️ <b>Vista previa del borrador.</b> Los alumnos aún no lo ven. <button class="btn btn-n btn-s" onclick="pintarEditor()">✏️ Volver a editar</button></div>' : '<span class="sello">✔ Revisado por Consultora Iuris · ' + new Date(usar.t).toLocaleDateString('es-VE') + '</span>';
+  // Explicación
+  h += '<div class="sec"><h3>🎓 Explicación</h3></div><div class="bloque ex">' + (c.explicacion || []).map(p => '<p>' + conRefs(p) + '</p>').join('') + '</div>';
+  if ((c.claves || []).length) h += '<div class="sec"><h3>📌 Ideas clave</h3></div><div class="bloque"><ul class="claves" style="margin:0;padding-left:20px">' + c.claves.map(k => '<li>' + conRefs(k) + '</li>').join('') + '</ul></div>';
+  // La norma
+  h += '<div class="sec"><h3>📖 La norma vigente</h3></div>' + (f.arts || []).map(a => '<div class="art" id="f-' + a.ref + '"><b>' + esc(a.ref) + ' · Artículo ' + esc(a.num) + ' del ' + esc(a.nombre) + '</b>' +
+    (a.texto ? (a.reforma ? '<div class="peq">Texto vigente' + (a.reforma.gaceta ? ' · G.O. ' + esc(a.reforma.gaceta) : '') + (a.reforma.fecha ? ' del ' + esc(fechaVE(a.reforma.fecha)) : '') + '</div>' : '') + '<div class="tx" onclick="this.classList.add(\'abierto\')">' + esc(a.texto) + '</div>' + (a.texto.length > 500 ? '<button class="btn btn-l btn-s" style="margin-top:6px" onclick="this.previousElementSibling.classList.toggle(\'abierto\')">Ver completo / resumir</button>' : '')
+      : '<div class="peq">Esta ley aún no está cargada en la base. Consulte el texto oficial.</div>') + '</div>').join('');
+  // Lo que dice la Sala
+  if ((f.sents || []).length) h += '<div class="sec"><h3>🧭 Lo que dice la Sala</h3></div>' + f.sents.map(s => '<div class="sent" id="f-' + s.ref + '"><div class="cab"><b style="color:var(--n)">' + esc(s.ref) + '</b><span>' + esc(s.salaNombre) + ' · Sent. N° ' + esc(s.numero) + ' · ' + esc(fechaVE(s.fecha)) + '</span>' +
+    (s.vinculante ? '<span class="tag v">VINCULANTE</span>' : '') + (s.estado === 'reiterado' ? '<span class="tag r">Reitera criterio</span>' : '') + '</div>' +
+    (s.criterio.length ? s.criterio.map(t => '<blockquote>«' + esc(t) + '»</blockquote>').join('') : s.decision ? '<p style="margin:8px 0"><span class="peq">Resumen oficial del TSJ:</span> ' + esc(s.decision) + '</p>' : '') +
+    '<a class="peq" href="../s/' + encodeURIComponent(s.id) + '" target="_blank" rel="noopener" onclick="st(\'abrir_sentencia\',\'' + esc(s.ref) + '\')">📄 Leer la sentencia completa en Jurisprudencia Iuris →</a></div>').join('');
+  // Caso
+  if (c.caso && c.caso.hechos) {
+    const sc = (f.sents || []).find(s => s.ref === c.caso.fuente);
+    h += '<div class="sec"><h3>⚖️ Caso práctico</h3></div><div class="caso">' + (sc ? '<div class="peq">Basado en: ' + esc(sc.salaNombre) + ', Sent. N° ' + esc(sc.numero) + ' del ' + esc(fechaVE(sc.fecha)) + '</div>' : '') +
+      '<p>' + conRefs(c.caso.hechos) + '</p><p><b>' + conRefs(c.caso.pregunta) + '</b></p><p class="peq">Piense su respuesta antes de ver la solución.</p>' +
+      '<button class="btn btn-n btn-s" onclick="this.hidden=true;this.nextElementSibling.hidden=false;st(\'caso_ver\')">Ver lo que decidió la Sala</button><div hidden class="bien" style="background:#fff;color:var(--t);border:1px solid var(--linea)">' + conRefs(c.caso.respuesta) + '</div></div>';
+  }
+  // Práctica
+  const qs = c.preguntas || [];
+  if (qs.length) h += '<div class="sec"><h3>✅ Practique</h3></div><p class="peq" style="margin-top:0">' + qs.length + ' preguntas. Toque la opción que crea correcta.</p>' +
+    qs.map((q, k) => '<div class="pregunta" data-k="' + k + '"><div class="p">' + (k + 1) + '. ' + conRefs(q.p) + '</div>' + q.op.map((o, j) => '<button class="op" onclick="responder(' + k + ',' + j + ')">' + String.fromCharCode(65 + j) + ') ' + conRefs(o) + '</button>').join('') + '<div class="por" hidden></div></div>').join('') +
+    '<div id="resultado"></div>';
+  // Navegación
+  h += '<div class="fila" style="margin-top:24px">' + (i > 0 ? '<button class="btn btn-l" onclick="abrirLeccion(\'' + modulo.lecciones[i - 1].id + '\')">← Anterior</button>' : '') +
+    (i < modulo.lecciones.length - 1 && (modulo.lecciones[i + 1].publicada || modulo.admin) ? '<button class="btn btn-n" style="flex:1" onclick="abrirLeccion(\'' + modulo.lecciones[i + 1].id + '\')">Siguiente lección →</button>' : '<button class="btn btn-n" style="flex:1" onclick="volver()">Volver al módulo</button>') + '</div>';
+  h += '<p class="peq" style="margin-top:18px">Material de estudio. Antes de citar un criterio en un escrito, verifique la sentencia completa y la vigencia de la norma.</p>';
+  $('vista').innerHTML = h;
+  respuestas = {}; preguntasActuales = qs; previa = !!usar.previa;
+}
+let respuestas = {}, preguntasActuales = [], previa = false;
+function responder(k, j) {
+  if (k in respuestas) return;
+  const q = preguntasActuales[k], caja = document.querySelector('.pregunta[data-k="' + k + '"]');
+  respuestas[k] = j === q.ok;
+  caja.querySelectorAll('.op').forEach((b, x) => { b.disabled = true; if (x === q.ok) b.classList.add('bien-r'); else if (x === j) b.classList.add('mal-r'); });
+  const por = caja.querySelector('.por'); por.hidden = false; por.innerHTML = (j === q.ok ? '✅ <b>Correcto.</b> ' : '❌ <b>La respuesta correcta es la ' + String.fromCharCode(65 + q.ok) + '.</b> ') + conRefs(q.por || '');
+  if (Object.keys(respuestas).length === preguntasActuales.length) terminar();
+}
+async function terminar() {
+  const n = preguntasActuales.length, a = Object.values(respuestas).filter(Boolean).length;
+  $('resultado').innerHTML = '<div class="' + (a / n >= 0.6 ? 'bien' : 'aviso') + '" style="font-size:16px">' + (a / n >= 0.6 ? '🎉' : '📚') + ' Resultado: <b>' + a + ' de ' + n + '</b>. ' + (a / n >= 0.6 ? '¡Bien hecho!' : 'Repase la explicación y las fuentes, y vuelva a intentarlo.') + '</div><button class="btn btn-l btn-s" onclick="pintarLeccion(previa ? editando : null)">↻ Repetir la práctica</button>';
+  st('practica', leccion.titulo + ' ' + a + '/' + n);
+  if (previa) return;
+  try { await llamar('escuelaProgreso', { m: M, l: leccion.id, a, n }); const l = modulo.lecciones.find(x => x.id === leccion.id); l.progreso = { a, n, mejor: Math.max(a, (l.progreso && l.progreso.mejor) || 0) }; } catch (e) { }
+}
+
+// ===== Administrador: fuentes, borrador con IA, revisión y publicación =====
+function panelAdmin() {
+  const L = leccion, f = L.fuentes, b = L.borrador;
+  let h = '<div class="admin"><h3>🛠️ Preparar esta lección</h3>' +
+    '<div class="peq">Paso 1: buscar los artículos y las sentencias (sin IA). Paso 2: la IA redacta un borrador solo con esas fuentes. Paso 3: usted lo corrige y lo publica.</div>' +
+    '<div class="peq" style="margin-top:8px">Artículos de esta lección: <b>' + esc(L.arts.join(', ')) + '</b></div>' +
+    '<div class="peq">' + (f ? '✔ Fuentes del ' + new Date(f.t).toLocaleString('es-VE') + ': ' + (f.arts || []).filter(a => a.texto).length + ' de ' + (f.arts || []).length + ' artículos cargados, ' + (f.sents || []).length + ' sentencias.' : 'Aún sin fuentes.') +
+    (f && (f.arts || []).some(a => !a.texto) ? ' ⚠️ Faltan: ' + esc(f.arts.filter(a => !a.texto).map(a => a.ley + ' ' + a.num).join(', ')) : '') + '</div>' +
+    '<div class="peq">' + (b ? '✔ Borrador del ' + new Date(b.t).toLocaleString('es-VE') + (b.editado ? ' (editado por usted)' : ' (de la IA)') : 'Aún sin borrador.') + (L.publicada ? ' · 🟢 <b>Publicada</b>' : ' · ⚪ No publicada') + '</div>' +
+    '<div class="fila"><button class="btn btn-l btn-s" onclick="adm(\'fuentes\',this)">1️⃣ ' + (f ? 'Actualizar' : 'Preparar') + ' fuentes</button>' +
+    '<button class="btn btn-o btn-s" onclick="adm(\'borrador\',this)">2️⃣ ' + (b ? 'Nuevo borrador' : 'Borrador') + ' con IA</button>' +
+    (b ? '<button class="btn btn-n btn-s" onclick="editar()">3️⃣ Revisar y publicar</button>' : '') +
+    (L.publicada ? '<button class="btn btn-l btn-s" onclick="adm(\'retirar\',this)">Retirar publicación</button>' : '') + '</div><div id="adm-m"></div></div>';
+  return h;
+}
+async function adm(accion, btn) {
+  if (accion === 'borrador' && leccion.borrador && !confirm('Se reemplazará el borrador actual (también sus correcciones no publicadas). ¿Continuar?')) return;
+  if (accion === 'retirar' && !confirm('Los alumnos dejarán de ver esta lección. ¿Continuar?')) return;
+  btn.disabled = true;
+  $('adm-m').innerHTML = '<div class="peq" style="margin-top:8px">⏳ ' + ({ fuentes: 'Buscando artículos y sentencias… (hasta 1 minuto)', borrador: 'La IA está redactando la lección… (hasta 2 minutos)', retirar: 'Retirando…' }[accion]) + '</div>';
+  try {
+    const r = await llamar('escuelaAdmin', { accion, m: M, l: leccion.id }, 300000);
+    if (r.fuentes) leccion.fuentes = r.fuentes;
+    if (r.borrador) leccion.borrador = r.borrador;
+    if (accion === 'retirar') { leccion.publicada = null; modulo.lecciones.find(x => x.id === leccion.id).publicada = false; }
+    if (accion === 'borrador') return editar();
+    pintarLeccion();
+  } catch (e) { btn.disabled = false; $('adm-m').innerHTML = '<div class="err">' + esc(msgErr(e)) + '</div>'; }
+}
+function editar() {
+  editando = JSON.parse(JSON.stringify((leccion.borrador || {}).contenido || {}));
+  pintarEditor();
+}
+function pintarEditor() {
+  const c = editando, L = leccion;
+  c.explicacion = c.explicacion || []; c.claves = c.claves || []; c.caso = c.caso || {}; c.preguntas = c.preguntas || [];
+  const ta = (id, v, alto) => '<textarea id="' + id + '" style="min-height:' + (alto || 110) + 'px">' + esc(v || '') + '</textarea>';
+  let h = '<button class="btn btn-l btn-s" onclick="pintarLeccion()">← Salir sin guardar</button><div class="admin" style="margin-top:12px"><h3>✏️ Revisar: ' + esc(L.titulo) + '</h3>' +
+    '<p class="peq">Corrija lo que haga falta. Las citas como [L1] o [S2] se vuelven enlaces a la fuente. Verifique cada afirmación contra la norma y las sentencias que aparecen abajo en la vista previa.</p>' +
+    '<label>Explicación (separe los párrafos con una línea en blanco)</label>' + ta('e-ex', c.explicacion.join('\n\n'), 260) +
+    '<label>Ideas clave (una por línea)</label>' + ta('e-cl', c.claves.join('\n'), 120) +
+    '<label>Caso práctico: sentencia en que se basa (S1, S2… o vacío si es hipotético)</label><input type="text" id="e-cf" value="' + esc(c.caso.fuente || '') + '">' +
+    '<label>Hechos</label>' + ta('e-ch', c.caso.hechos) + '<label>Pregunta del caso</label>' + ta('e-cp', c.caso.pregunta, 60) + '<label>Lo que decidió la Sala (solución)</label>' + ta('e-cr', c.caso.respuesta) +
+    '<label style="margin-top:18px">Preguntas de práctica (marque la opción correcta)</label><div id="e-qs">' + c.preguntas.map((q, k) => editorPregunta(q, k)).join('') + '</div>' +
+    '<button class="btn btn-l btn-s" onclick="leerEditor();editando.preguntas.push({p:\'\',op:[\'\',\'\',\'\',\'\'],ok:0,por:\'\'});pintarEditor()">➕ Agregar pregunta</button>' +
+    '<div class="fila"><button class="btn btn-l" onclick="leerEditor();pintarLeccion(editando);window.scrollTo(0,0)">👁️ Vista previa</button><button class="btn btn-l" onclick="guardarEd(this,false)">💾 Guardar borrador</button><button class="btn btn-n" style="flex:1" onclick="guardarEd(this,true)">✅ Publicar para los alumnos</button></div><div id="ed-m"></div></div>';
+  $('vista').innerHTML = h; window.scrollTo(0, 0);
+}
+function editorPregunta(q, k) {
+  const op = (q.op || []).concat(['', '', '', '']).slice(0, 4);
+  return '<div class="ed-q" data-k="' + k + '"><div style="display:flex;justify-content:space-between;align-items:center"><b>Pregunta ' + (k + 1) + '</b><button class="btn btn-l btn-s" onclick="leerEditor();editando.preguntas.splice(' + k + ',1);pintarEditor()">Quitar</button></div>' +
+    '<textarea class="q-p" style="min-height:60px">' + esc(q.p) + '</textarea>' +
+    op.map((o, j) => '<div class="opc"><input type="radio" name="ok' + k + '" value="' + j + '"' + (q.ok === j ? ' checked' : '') + ' aria-label="Correcta"><b>' + String.fromCharCode(65 + j) + ')</b><input type="text" class="q-o" value="' + esc(o) + '"></div>').join('') +
+    '<div class="peq">Explicación de la respuesta</div><textarea class="q-por" style="min-height:60px">' + esc(q.por) + '</textarea></div>';
+}
+function leerEditor() {
+  const c = editando;
+  c.explicacion = $('e-ex').value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  c.claves = $('e-cl').value.split('\n').map(s => s.trim()).filter(Boolean);
+  c.caso = { fuente: $('e-cf').value.trim().toUpperCase(), hechos: $('e-ch').value.trim(), pregunta: $('e-cp').value.trim(), respuesta: $('e-cr').value.trim() };
+  c.preguntas = [...document.querySelectorAll('.ed-q')].map(d => {
+    const ops = [...d.querySelectorAll('.q-o')].map(i => i.value.trim()), sel = d.querySelector('input[type=radio]:checked'), ok = sel ? +sel.value : 0;
+    const op = ops.filter(Boolean), okReal = op.indexOf(ops[ok]);
+    return { p: d.querySelector('.q-p').value.trim(), op, ok: okReal < 0 ? 0 : okReal, por: d.querySelector('.q-por').value.trim() };
+  });
+}
+async function guardarEd(btn, publicar) {
+  leerEditor();
+  if (publicar && !confirm('¿Publicar esta lección? Los alumnos la verán con el sello "Revisado por Consultora Iuris".')) return;
+  btn.disabled = true; $('ed-m').innerHTML = '<div class="peq">⏳ Guardando…</div>';
+  try {
+    const r = await llamar('escuelaAdmin', { accion: publicar ? 'publicar' : 'guardar', m: M, l: leccion.id, contenido: editando }, 120000);
+    leccion.borrador = publicar ? { t: Date.now(), contenido: editando, editado: true } : r.borrador;
+    if (publicar) { leccion.publicada = r.publicada; modulo.lecciones.find(x => x.id === leccion.id).publicada = true; pintarLeccion(); toastAdm('✅ Publicada. Los alumnos ya la ven.'); }
+    else { btn.disabled = false; $('ed-m').innerHTML = '<div class="bien">💾 Borrador guardado (aún no publicado).</div>'; }
+  } catch (e) { btn.disabled = false; $('ed-m').innerHTML = '<div class="err">' + esc(msgErr(e)) + '</div>'; }
+}
+function toastAdm(t) { const m = $('adm-m'); if (m) m.innerHTML = '<div class="bien">' + esc(t) + '</div>'; }
+
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="iniciarGIS()" onerror="respaldoGoogle()"></script>
+<script src="../stats.js" data-pag="escuela" defer></script>
+</body>
+</html>

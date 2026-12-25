@@ -986,6 +986,7 @@ function leerFecha(t) {
             <button class="cq-chip" data-v="juris">📚 Jurisprudencia</button>
             <button class="cq-chip" data-v="calc">🧮 Calculadora</button>
             <button class="cq-chip" data-v="despacho">📁 Despacho Iuris</button>
+            <button class="cq-chip" data-v="escuela">🎓 Escuela</button>
             <button class="cq-chip" data-v="portal">👤 Portal (usuarios)</button>
         </div>
         <button class="cq-sonido" type="button" onclick="cargarAnalitica()" title="Actualizar">🔄</button>
@@ -6586,7 +6587,7 @@ function renderAnalitica() {
 
 /* ---------- Páginas con stats.js: Jurisprudencia, Calculadora, Despacho Iuris ---------- */
 // visitas/!pag/{pagina}/{dia}/{sesion} = { t, vid, d, w, de, ref, desde, utm, ruta, app, rol, dur, ev: { e, d, t } }
-const PAG_INFO = { juris: '📚 Jurisprudencia', calc: '🧮 Calculadora Penal', despacho: '📁 Despacho Iuris' };
+const PAG_INFO = { juris: '📚 Jurisprudencia', calc: '🧮 Calculadora Penal', despacho: '📁 Despacho Iuris', escuela: '🎓 Escuela Iuris' };
 const DE_INFO = {
     index: ['🌐', 'Desde el index (botón de la página principal)'], interna: ['🔗', 'Desde otra página propia'],
     directa: ['📎', 'Enlace directo (WhatsApp, QR, favorito, app instalada)'], google: ['🔎', 'Google'], whatsapp: ['📲', 'WhatsApp (web)'],
@@ -6596,13 +6597,15 @@ const EVP = {
     entro: ['🚪', 'Entró con su cuenta'], sin_registro: ['🚫', 'Sin registro (no pudo entrar)'], buscar: ['🔎', 'Buscó'], ficha: ['📄', 'Abrió una sentencia'],
     ia_pregunta: ['🤖', 'Preguntó a la IA'], ia_criterio: ['🧭', 'Extrajo criterio con IA'], imagen: ['🖼️', 'Hizo imagen'], recarga_ver: ['💳', 'Vio recarga'],
     promo_vista: ['📣', 'Vio un aviso'], promo_click: ['👆', 'Tocó un aviso'], calculo: ['🧮', 'Hizo un cálculo'], calculo_error: ['⚠️', 'Cálculo con error'],
+    leccion: ['🎓', 'Abrió una lección'], practica: ['✅', 'Terminó una práctica'], caso_ver: ['⚖️', 'Vio la solución de un caso'], abrir_sentencia: ['📄', 'Abrió una sentencia'],
     sin_cupo: ['⛔', 'Se quedó sin cálculos gratis'], pago_ver: ['💳', 'Vio cómo pagar'], pago_reportar: ['✅', 'Reportó un pago'], instalada: ['📲', 'Instaló la app'],
     toque: ['👆', 'Tocó un botón'], whatsapp: ['📲', 'WhatsApp'], redes: ['📷', 'Redes'], llamada: ['📞', 'Llamada']
 };
 const EMBUDO = {
     juris: [['Visitas', null], ['Entraron con su cuenta', 'entro'], ['Buscaron', 'buscar'], ['Abrieron una sentencia', 'ficha'], ['Usaron la IA', ['ia_pregunta', 'ia_criterio']]],
     calc: [['Visitas', null], ['Entraron con su cuenta', 'entro'], ['Hicieron un cálculo', 'calculo'], ['Se quedaron sin cálculos gratis', 'sin_cupo'], ['Vieron cómo pagar', 'pago_ver'], ['Reportaron un pago', 'pago_reportar']],
-    despacho: [['Visitas', null], ['Tocaron algún menú', 'toque']]
+    despacho: [['Visitas', null], ['Tocaron algún menú', 'toque']],
+    escuela: [['Visitas', null], ['Entraron con su cuenta', 'entro'], ['Abrieron una lección', 'leccion'], ['Vieron un caso', 'caso_ver'], ['Terminaron una práctica', 'practica']]
 };
 let pagData = {}, pagError = '', pagCargando = false;
 function enPeriodo(dia) {
@@ -6619,7 +6622,7 @@ async function leerPag(pag) {
 }
 async function cargarPag(pag, forzar) {
     const box = document.getElementById('vis-pag'); if (!box) return;
-    const quiero = pag === 'resumen' ? ['index', 'juris', 'calc', 'despacho'] : [pag];
+    const quiero = pag === 'resumen' ? ['index', 'juris', 'calc', 'despacho', 'escuela'] : [pag];
     if (forzar || quiero.some(p => !pagData[p])) {
         if (pagCargando) return; pagCargando = true;
         if (!quiero.every(p => pagData[p])) box.innerHTML = '<em style="color:#666;">Cargando...</em>';
@@ -6679,6 +6682,7 @@ function renderPag() {
         if (pv.length) h += '<div class="vis-sub">📣 Avisos publicitarios: vistos → tocados</div><div style="background:#fff;border-radius:10px;padding:8px 10px">' + pv.map(([k, n]) => '<div style="font-size:.8em;margin:3px 0">' + esc(k) + ': <b>' + n + '</b> vistos → <b>' + (pc[k] || 0) + '</b> tocados (' + Math.round((pc[k] || 0) * 100 / n) + ' %)</div>').join('') + '</div>';
     }
     if (pag === 'calc') h += lista('🧮 Cálculos por tipo', 'calculo', d => String(d).split(' (')[0]);
+    if (pag === 'escuela') { h += lista('🎓 Lecciones más abiertas', 'leccion'); h += lista('✅ Resultados de las prácticas', 'practica'); }
     h += lista('👆 Botones más tocados', 'toque');
     // Por hora / día
     if (visPeriodo === 'hoy') {

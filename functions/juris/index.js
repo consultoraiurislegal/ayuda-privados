@@ -1228,3 +1228,166 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
     throw err('internal', 'Ocurrió un error. No se le descontó el crédito.');
   }
 });
+
+// =====================================================================
+// ESCUELA DE ALTOS ESTUDIOS IURIS (consultoraiuris.web.app/escuela/)
+// Cada lección une la norma vigente con lo que dice el TSJ. Flujo del administrador:
+//   1) "fuentes": artículos vigentes + sentencias pertinentes con su criterio (sin IA)
+//   2) "borrador": la IA redacta explicación, caso y preguntas SOLO con esas fuentes
+//   3) el administrador corrige y "publica" (sello "Revisado por Consultora Iuris")
+// Los alumnos solo ven lo publicado.
+//   escuela/lecciones/{m}/{l}/{ fuentes, borrador, publicada }
+//   escuela/progreso/{uid}/{m}/{l} = { a, n, t }
+// =====================================================================
+const ESCUELA = {
+  flagrancia: {
+    titulo: 'Flagrancia y audiencia de presentación',
+    descripcion: 'Desde la aprehensión hasta la decisión del juez de control: supuestos de flagrancia, lapsos, audiencia de presentación, medidas de coerción y control de la aprehensión.',
+    lecciones: [
+      { id: 'concepto', titulo: 'La flagrancia: concepto y supuestos', objetivo: 'Distinguir los supuestos de flagrancia y su relación con la libertad personal.', arts: ['CRBV 44', 'COPP 234'], consulta: 'flagrancia delito flagrante' },
+      { id: 'aprehension', titulo: 'La aprehensión en flagrancia', objetivo: 'Conocer quién puede aprehender, cómo debe hacerlo y qué derechos tiene el aprehendido.', arts: ['COPP 234', 'COPP 119', 'COPP 127', 'CRBV 44'], consulta: 'flagrancia aprehension' },
+      { id: 'lapsos', titulo: 'Los lapsos: 12, 36 y 48 horas', objetivo: 'Dominar los plazos para presentar al aprehendido ante el Ministerio Público y ante el juez, y las consecuencias de su incumplimiento.', arts: ['CRBV 44', 'COPP 373'], consulta: 'flagrancia lapso horas presentacion' },
+      { id: 'audiencia', titulo: 'La audiencia de presentación', objetivo: 'Conocer el desarrollo de la audiencia, el papel de cada parte y la precalificación jurídica.', arts: ['COPP 373', 'CRBV 49'], consulta: 'audiencia de presentacion flagrancia' },
+      { id: 'decisiones', titulo: 'Lo que decide el juez: procedimiento y medidas', objetivo: 'Entender cuándo procede el procedimiento abreviado o el ordinario y cómo se decide la medida de coerción.', arts: ['COPP 373', 'COPP 236', 'COPP 237', 'COPP 238', 'COPP 242'], consulta: 'flagrancia procedimiento abreviado privacion judicial preventiva' },
+      { id: 'control', titulo: 'Control de la aprehensión: nulidad y amparo', objetivo: 'Identificar los vicios de la aprehensión y los remedios: nulidad, amparo y efectos sobre el proceso.', arts: ['CRBV 44', 'CRBV 49', 'COPP 174', 'COPP 175', 'COPP 180'], consulta: 'flagrancia nulidad aprehension' }
+    ]
+  }
+};
+function escLeccion(m, l) {
+  const mod = ESCUELA[String(m || '')]; if (!mod) throw err('not-found', 'Ese módulo no existe.');
+  const lec = mod.lecciones.find(x => x.id === String(l || '')); if (!lec) throw err('not-found', 'Esa lección no existe.');
+  return { mod, lec };
+}
+const conSesion = context => { if (!context.auth) throw err('unauthenticated', 'Inicie sesión con su cuenta de Google.'); return context.auth.uid; };
+
+exports.escuelaModulo = F.https.onCall(async (data, context) => {
+  const uid = conSesion(context), m = String((data || {}).m || 'flagrancia');
+  const mod = ESCUELA[m]; if (!mod) throw err('not-found', 'Ese módulo no existe.');
+  const [pubs, prog] = await Promise.all([val('escuela/publicadas/' + m), val('escuela/progreso/' + uid + '/' + m)]);
+  const admin_ = esAdmin(context);
+  return {
+    m, titulo: mod.titulo, descripcion: mod.descripcion, admin: admin_,
+    lecciones: mod.lecciones.map(l => ({ id: l.id, titulo: l.titulo, objetivo: l.objetivo, publicada: !!(pubs && pubs[l.id]), progreso: (prog || {})[l.id] || null }))
+  };
+});
+
+exports.escuelaLeccion = F.https.onCall(async (data, context) => {
+  conSesion(context); data = data || {};
+  const { lec } = escLeccion(data.m, data.l), base = 'escuela/lecciones/' + data.m + '/' + data.l;
+  const r = { id: lec.id, titulo: lec.titulo, objetivo: lec.objetivo, arts: lec.arts, publicada: await val(base + '/publicada') };
+  if (esAdmin(context)) { r.fuentes = await val(base + '/fuentes'); r.borrador = await val(base + '/borrador'); }
+  else if (!r.publicada) throw err('failed-precondition', 'Esta lección está en preparación.');
+  return r;
+});
+
+exports.escuelaProgreso = F.https.onCall(async (data, context) => {
+  const uid = conSesion(context); data = data || {}; escLeccion(data.m, data.l);
+  const n = Math.min(50, Math.max(1, parseInt(data.n, 10) || 0)), a = Math.min(n, Math.max(0, parseInt(data.a, 10) || 0));
+  const ref = db.ref('escuela/progreso/' + uid + '/' + data.m + '/' + data.l);
+  await ref.transaction(p => ({ a, n, t: Date.now(), mejor: Math.max(a, (p && p.mejor) || 0), intentos: ((p && p.intentos) || 0) + 1 }));
+  return { ok: true };
+});
+
+// Fuentes de una lección: artículos vigentes y sentencias pertinentes con su criterio textual
+async function fuentesLeccion(lec) {
+  await cargarExtras();
+  const arts = [];
+  for (const a of lec.arts) {
+    const [ley, n] = a.split(' '), i = await infoArticulo(ley, +n, null);
+    arts.push({ ref: 'L' + (arts.length + 1), ley, num: +n, nombre: LEY_NOMBRE[ley] || ley, cargada: !!i.cargada, texto: i.vigente ? String(i.vigente).slice(0, 6000) : null, reforma: i.reforma || null });
+  }
+  const lista = await indice();
+  await textosDe(lista);
+  const q = terminos(lec.consulta);
+  const citaArts = (tx) => lec.arts.filter(a => { const [l, n] = a.split(' '); return citaArticulo(tx.arts, { ley: l, n: +n }); }).length;
+  // Se prefieren las que tienen criterio textual; las demás aportan su resumen oficial
+  const cands = rankear(lista, q).filter(o => o.nivel !== 'baja').map(o => {
+    const x = o.x, tx = cacheTextos.get(x.id);
+    const p = o.puntos + 2 * citaArts(tx) + (x.v ? 3 : 0) + (x.c === 'r' ? 1.5 : 0) + (x.c === 'c' ? 1 : 0) + (o.nivel === 'alta' ? 2 : 0) + (x.ct && x.ct.length ? 4 : 0);
+    return { x, p };
+  }).sort((a, b) => b.p - a.p).slice(0, 6);
+  const fichas = await Promise.all(cands.map(c => val('juris/sentencias/' + c.x.id)));
+  const sents = cands.map((c, i) => {
+    const f = fichas[i] || {}, x = c.x;
+    return { ref: 'S' + (i + 1), id: x.id, sala: x.s, salaNombre: NOMBRE_SALA[x.s] || x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, vinculante: !!x.v,
+      estado: (f.criterio || {}).estado || '', criterio: (x.ct || []).slice(0, 3), decision: String(f.decision || '').slice(0, 1200), dispositiva: String(f.dispositiva || '').slice(0, 900) };
+  });
+  return { t: Date.now(), arts, sents };
+}
+
+const INSTR_ESCUELA = `Usted es profesor de Derecho Penal y Procesal Penal venezolano en la Escuela de Altos Estudios Iuris (Consultora Iuris). Redacta lecciones para abogados en ejercicio y estudiantes avanzados.
+
+REGLAS OBLIGATORIAS
+1. Use SOLO las FUENTES entregadas: artículos de ley [L1], [L2]… (texto vigente) y sentencias [S1], [S2]… (criterio textual de la Sala, resumen oficial y dispositiva). No use conocimiento externo para afirmar el contenido de leyes o sentencias. Nunca invente números de sentencia, fechas, artículos ni citas.
+2. Cite cada afirmación con su referencia entre corchetes, por ejemplo [L1] o [S2].
+3. Si un artículo figura como "NO CARGADO", no afirme lo que dice: indique que debe consultarse el texto oficial.
+4. Solo la Sala Constitucional fija criterios vinculantes, y solo cuando la fuente dice "VINCULANTE". La doctrina de la Sala de Casación Penal no es vinculante.
+5. No haga cálculos de penas, fechas ni cómputos.
+6. Español jurídico venezolano, claro, didáctico y sin relleno. Trate al lector de "usted".
+
+Responda ÚNICAMENTE con un objeto JSON válido, sin texto antes ni después, con esta forma exacta:
+{
+ "explicacion": ["párrafo 1 con citas [L1]…", "párrafo 2…"],
+ "claves": ["idea clave 1 [L1]", "idea clave 2 [S1]"],
+ "caso": { "fuente": "S1", "hechos": "hechos del caso tomados del resumen oficial de esa sentencia", "pregunta": "¿qué debía decidir…?", "respuesta": "lo que decidió la Sala y por qué, con citas" },
+ "preguntas": [ { "p": "enunciado", "op": ["opción A", "opción B", "opción C", "opción D"], "ok": 0, "por": "explicación de la respuesta correcta con su cita" } ]
+}
+- "explicacion": de 4 a 7 párrafos que expliquen la norma y cómo la interpreta la Sala.
+- "claves": de 4 a 6 ideas breves para memorizar.
+- "caso": basado en una sentencia de las fuentes cuyo resumen permita entender los hechos. Si ninguna sirve, use "fuente": "" y redacte un caso hipotético breve, empezando los hechos con "Caso hipotético:".
+- "preguntas": exactamente 5, de opción múltiple con 4 opciones y una sola correcta ("ok" es el índice 0-3 de la correcta; varíe su posición). Que evalúen razonamiento, no memoria de números de artículo.`;
+
+function limpiarContenido(c) {
+  c = c || {};
+  const T = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
+  const L = (a, k, n) => (Array.isArray(a) ? a : []).map(x => T(x, n)).filter(Boolean).slice(0, k);
+  const caso = c.caso || {};
+  return {
+    explicacion: L(c.explicacion, 12, 3000), claves: L(c.claves, 10, 500),
+    caso: { fuente: /^S\d{1,2}$/.test(caso.fuente || '') ? caso.fuente : '', hechos: T(caso.hechos, 3000), pregunta: T(caso.pregunta, 600), respuesta: T(caso.respuesta, 3000) },
+    preguntas: (Array.isArray(c.preguntas) ? c.preguntas : []).slice(0, 15).map(q => {
+      const op = L(q && q.op, 4, 400);
+      return { p: T(q && q.p, 800), op, ok: Math.min(op.length - 1, Math.max(0, parseInt(q && q.ok, 10) || 0)), por: T(q && q.por, 1500) };
+    }).filter(q => q.p && q.op.length >= 2)
+  };
+}
+function textoFuentes(f) {
+  const fecha = d => String(d || '').split('-').reverse().join('/');
+  return 'FUENTES\n\n' + f.arts.map(a => '[' + a.ref + '] Artículo ' + a.num + ' del ' + a.nombre + (a.texto ? ' (texto vigente' + (a.reforma ? ', G.O. ' + a.reforma.gaceta : '') + '):\n' + a.texto : ': NO CARGADO en la base') + '\n').join('\n') + '\n' +
+    f.sents.map(s => '[' + s.ref + '] ' + s.salaNombre + ', sentencia N° ' + s.numero + ' del ' + fecha(s.fecha) + (s.expediente ? ', exp. ' + s.expediente : '') + '.\nCarácter: ' + (s.vinculante ? 'VINCULANTE' : s.sala === 'scon' ? 'sin declaración de carácter vinculante' : 'doctrina de la Sala de Casación Penal (no vinculante)') +
+      (s.estado === 'reiterado' ? '. Criterio REITERADO.' : s.estado === 'cambio' ? '. Posible cambio de criterio.' : '') +
+      (s.criterio.length ? '\nCriterio textual de la Sala:\n' + s.criterio.map(c => '«' + c + '»').join('\n') : '\n(Sin criterio textual extraído: use solo el resumen oficial y la dispositiva.)') + (s.decision ? '\nResumen oficial del TSJ: ' + s.decision : '') + (s.dispositiva ? '\nDispositiva: ' + s.dispositiva : '') + '\n').join('\n');
+}
+
+exports.escuelaAdmin = F.runWith({ memory: '2GB', timeoutSeconds: 300, secrets: ['GEMINI_API_KEY'] }).https.onCall(async (data, context) => {
+  if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
+  data = data || {};
+  const { lec } = escLeccion(data.m, data.l), base = 'escuela/lecciones/' + data.m + '/' + data.l;
+  const accion = String(data.accion || '');
+  if (accion === 'fuentes') { const f = await fuentesLeccion(lec); await db.ref(base + '/fuentes').set(f); return { fuentes: f }; }
+  if (accion === 'borrador') {
+    let f = await val(base + '/fuentes');
+    if (!f) { f = await fuentesLeccion(lec); await db.ref(base + '/fuentes').set(f); }
+    f.arts = f.arts || []; f.sents = (f.sents || []).map(x => Object.assign({ criterio: [] }, x));   // la base no guarda listas vacías
+    const pedido = 'LECCIÓN: ' + lec.titulo + '\nOBJETIVO: ' + lec.objetivo + '\n\n' + textoFuentes(f);
+    const r = await gemini(INSTR_ESCUELA, [{ role: 'user', parts: [{ text: pedido }] }]);
+    let j; try { j = JSON.parse(r.texto.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()); }
+    catch (e) { const m = r.texto.match(/\{[\s\S]*\}/); try { j = JSON.parse(m ? m[0] : ''); } catch (e2) { throw err('internal', 'La IA no devolvió una lección válida. Intente de nuevo.'); } }
+    const b = { t: Date.now(), modelo: r.modelo, contenido: limpiarContenido(j) };
+    await db.ref(base + '/borrador').set(b);
+    return { borrador: b, fuentes: f };
+  }
+  if (accion === 'guardar') { const b = { t: Date.now(), contenido: limpiarContenido(data.contenido), editado: true }; await db.ref(base + '/borrador').set(b); return { borrador: b }; }
+  if (accion === 'publicar') {
+    const c = limpiarContenido(data.contenido), f = await val(base + '/fuentes');
+    if (!c.explicacion.length || !c.preguntas.length) throw err('invalid-argument', 'Falta la explicación o las preguntas.');
+    if (!f) throw err('failed-precondition', 'Primero prepare las fuentes.');
+    const pub = { t: Date.now(), contenido: c, fuentes: f, revisado: true };
+    await db.ref(base + '/borrador').set({ t: Date.now(), contenido: c, editado: true });
+    await db.ref(base + '/publicada').set(pub);
+    await db.ref('escuela/publicadas/' + data.m + '/' + data.l).set(pub.t);
+    return { publicada: pub };
+  }
+  if (accion === 'retirar') { await db.ref(base + '/publicada').remove(); await db.ref('escuela/publicadas/' + data.m + '/' + data.l).remove(); return { ok: true }; }
+  throw err('invalid-argument', 'Acción no válida.');
+});
