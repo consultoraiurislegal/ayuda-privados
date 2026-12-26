@@ -1239,22 +1239,9 @@ exports.jurisChat = F.runWith({ memory: '2GB', timeoutSeconds: 180, secrets: ['G
 //   escuela/lecciones/{m}/{l}/{ fuentes, borrador, publicada }
 //   escuela/progreso/{uid}/{m}/{l} = { a, n, t }
 // =====================================================================
-const ESCUELA = {
-  flagrancia: {
-    titulo: 'Flagrancia y audiencia de presentación',
-    descripcion: 'Desde la aprehensión hasta la decisión del juez de control: supuestos de flagrancia, lapsos, audiencia de presentación, medidas de coerción y control de la aprehensión.',
-    lecciones: [
-      { id: 'concepto', titulo: 'La flagrancia: concepto y supuestos', objetivo: 'Distinguir los supuestos de flagrancia y su relación con la libertad personal.', arts: ['CRBV 44', 'COPP 234'], consulta: 'flagrancia delito flagrante' },
-      { id: 'aprehension', titulo: 'La aprehensión en flagrancia', objetivo: 'Conocer quién puede aprehender, cómo debe hacerlo y qué derechos tiene el aprehendido.', arts: ['COPP 234', 'COPP 119', 'COPP 127', 'CRBV 44'], consulta: 'flagrancia aprehension' },
-      { id: 'lapsos', titulo: 'Los lapsos: 12, 36 y 48 horas', objetivo: 'Dominar los plazos para presentar al aprehendido ante el Ministerio Público y ante el juez, y las consecuencias de su incumplimiento.', arts: ['CRBV 44', 'COPP 373'], consulta: 'flagrancia lapso horas presentacion' },
-      { id: 'audiencia', titulo: 'La audiencia de presentación', objetivo: 'Conocer el desarrollo de la audiencia, el papel de cada parte y la precalificación jurídica.', arts: ['COPP 373', 'CRBV 49'], consulta: 'audiencia de presentacion flagrancia' },
-      { id: 'decisiones', titulo: 'Lo que decide el juez: procedimiento y medidas', objetivo: 'Entender cuándo procede el procedimiento abreviado o el ordinario y cómo se decide la medida de coerción.', arts: ['COPP 373', 'COPP 236', 'COPP 237', 'COPP 238', 'COPP 242'], consulta: 'flagrancia procedimiento abreviado privacion judicial preventiva' },
-      { id: 'control', titulo: 'Control de la aprehensión: nulidad y amparo', objetivo: 'Identificar los vicios de la aprehensión y los remedios: nulidad, amparo y efectos sobre el proceso.', arts: ['CRBV 44', 'CRBV 49', 'COPP 174', 'COPP 175', 'COPP 180'], consulta: 'flagrancia nulidad aprehension' }
-    ]
-  }
-};
+const { PROGRAMAS: ESC_PROGRAMAS, MODULOS: ESCUELA } = require('./escuela-plan');   // plan de estudios completo
 function escLeccion(m, l) {
-  const mod = ESCUELA[String(m || '')]; if (!mod) throw err('not-found', 'Ese módulo no existe.');
+  const mod = Object.hasOwn(ESCUELA, String(m || '')) && ESCUELA[String(m || '')]; if (!mod) throw err('not-found', 'Ese módulo no existe.');
   const lec = mod.lecciones.find(x => x.id === String(l || '')); if (!lec) throw err('not-found', 'Esa lección no existe.');
   return { mod, lec };
 }
@@ -1262,13 +1249,29 @@ const conSesion = context => { if (!context.auth) throw err('unauthenticated', '
 
 exports.escuelaModulo = F.https.onCall(async (data, context) => {
   const uid = conSesion(context), m = String((data || {}).m || 'flagrancia');
-  const mod = ESCUELA[m]; if (!mod) throw err('not-found', 'Ese módulo no existe.');
+  const mod = Object.hasOwn(ESCUELA, m) && ESCUELA[m]; if (!mod) throw err('not-found', 'Ese módulo no existe.');
   const [pubs, prog] = await Promise.all([val('escuela/publicadas/' + m), val('escuela/progreso/' + uid + '/' + m)]);
-  const admin_ = esAdmin(context);
+  const admin_ = esAdmin(context), prep = admin_ ? (await val('escuela/estado/' + m)) || {} : {};
   return {
-    m, titulo: mod.titulo, descripcion: mod.descripcion, admin: admin_,
-    lecciones: mod.lecciones.map(l => ({ id: l.id, titulo: l.titulo, objetivo: l.objetivo, publicada: !!(pubs && pubs[l.id]), progreso: (prog || {})[l.id] || null }))
+    m, titulo: mod.titulo, descripcion: mod.descripcion, admin: admin_, programa: mod.programaTitulo, orden: mod.orden,
+    lecciones: mod.lecciones.map(l => ({ id: l.id, titulo: l.titulo, objetivo: l.objetivo, publicada: !!(pubs && pubs[l.id]), borrador: admin_ ? !!prep[l.id] : undefined, progreso: (prog || {})[l.id] || null }))
   };
+});
+
+// Catálogo: programas y módulos con lecciones publicadas y avance del alumno
+exports.escuelaCatalogo = F.https.onCall(async (data, context) => {
+  const uid = conSesion(context);
+  const [pubs, prog] = await Promise.all([val('escuela/publicadas'), val('escuela/progreso/' + uid)]);
+  const admin_ = esAdmin(context);
+  let prep = null;
+  if (admin_) {   // para el administrador: cuántas lecciones tienen fuentes y borrador
+    const ls = await val('escuela/estado') || {};
+    prep = ls;
+  }
+  return { admin: admin_, programas: ESC_PROGRAMAS.map(p => ({ id: p.id, titulo: p.titulo, icono: p.icono, descripcion: p.descripcion,
+    modulos: p.modulos.map(m => ({ id: m.id, titulo: m.titulo, descripcion: m.descripcion, total: m.lecciones.length,
+      publicadas: Object.keys((pubs || {})[m.id] || {}).length, hechas: Object.keys((prog || {})[m.id] || {}).length,
+      preparadas: prep ? Object.keys(prep[m.id] || {}).length : undefined })) })) };
 });
 
 exports.escuelaLeccion = F.https.onCall(async (data, context) => {
@@ -1305,14 +1308,24 @@ async function fuentesLeccion(lec) {
     const x = o.x, tx = cacheTextos.get(x.id);
     const p = o.puntos + 2 * citaArts(tx) + (x.v ? 3 : 0) + (x.c === 'r' ? 1.5 : 0) + (x.c === 'c' ? 1 : 0) + (o.nivel === 'alta' ? 2 : 0) + (x.ct && x.ct.length ? 4 : 0);
     return { x, p };
-  }).sort((a, b) => b.p - a.p).slice(0, 6);
+  }).sort((a, b) => b.p - a.p);
+  // Panorama: cuántas sentencias de TODA la base tratan el tema, por Sala y por año
+  const panorama = { revisadas: lista.length, pertinentes: cands.length, porSala: {}, desde: '', hasta: '', vinculantes: 0 };
+  for (const c of cands) {
+    const x = c.x; panorama.porSala[x.s] = (panorama.porSala[x.s] || 0) + 1; if (x.v) panorama.vinculantes++;
+    if (x.f && (!panorama.desde || x.f < panorama.desde)) panorama.desde = x.f;
+    if (x.f && x.f > panorama.hasta) panorama.hasta = x.f;
+  }
+  // Se toman las 10 más pertinentes, cuidando que entren las vinculantes y que haya de ambas Salas
+  const elegidas = [...new Set([...cands.filter(c => c.x.v).slice(0, 3), ...cands])].slice(0, 10);
+  cands.length = 0; cands.push(...elegidas.sort((a, b) => b.p - a.p));
   const fichas = await Promise.all(cands.map(c => val('juris/sentencias/' + c.x.id)));
   const sents = cands.map((c, i) => {
     const f = fichas[i] || {}, x = c.x;
     return { ref: 'S' + (i + 1), id: x.id, sala: x.s, salaNombre: NOMBRE_SALA[x.s] || x.s, numero: x.n, fecha: x.f, expediente: x.e, ponente: x.po, vinculante: !!x.v,
-      estado: (f.criterio || {}).estado || '', criterio: (x.ct || []).slice(0, 3), decision: String(f.decision || '').slice(0, 1200), dispositiva: String(f.dispositiva || '').slice(0, 900) };
+      estado: (f.criterio || {}).estado || '', criterio: (x.ct || []).slice(0, 4), decision: String(f.decision || '').slice(0, 1000), dispositiva: String(f.dispositiva || '').slice(0, 700) };
   });
-  return { t: Date.now(), arts, sents };
+  return { t: Date.now(), arts, sents, panorama };
 }
 
 const INSTR_ESCUELA = `Usted es profesor de Derecho Penal y Procesal Penal venezolano en la Escuela de Altos Estudios Iuris (Consultora Iuris). Redacta lecciones para abogados en ejercicio y estudiantes avanzados.
@@ -1324,16 +1337,19 @@ REGLAS OBLIGATORIAS
 4. Solo la Sala Constitucional fija criterios vinculantes, y solo cuando la fuente dice "VINCULANTE". La doctrina de la Sala de Casación Penal no es vinculante.
 5. No haga cálculos de penas, fechas ni cómputos.
 6. Español jurídico venezolano, claro, didáctico y sin relleno. Trate al lector de "usted".
+7. Analice TODAS las sentencias entregadas, no solo una: identifique los criterios que se repiten (criterio reiterado), las precisiones o excepciones que agrega cada fallo, la evolución en el tiempo (compare fechas) y cualquier contradicción entre Salas o entre fallos. La lección debe construirse sobre esos criterios.
 
 Responda ÚNICAMENTE con un objeto JSON válido, sin texto antes ni después, con esta forma exacta:
 {
  "explicacion": ["párrafo 1 con citas [L1]…", "párrafo 2…"],
  "claves": ["idea clave 1 [L1]", "idea clave 2 [S1]"],
+ "criterios": ["Criterio de la Sala sobre un punto concreto, explicado en una o dos oraciones, con todas las sentencias que lo sostienen [S1][S3]"],
  "caso": { "fuente": "S1", "hechos": "hechos del caso tomados del resumen oficial de esa sentencia", "pregunta": "¿qué debía decidir…?", "respuesta": "lo que decidió la Sala y por qué, con citas" },
  "preguntas": [ { "p": "enunciado", "op": ["opción A", "opción B", "opción C", "opción D"], "ok": 0, "por": "explicación de la respuesta correcta con su cita" } ]
 }
 - "explicacion": de 4 a 7 párrafos que expliquen la norma y cómo la interpreta la Sala.
 - "claves": de 4 a 6 ideas breves para memorizar.
+- "criterios": de 3 a 8 criterios jurisprudenciales distintos que resulten de las sentencias. Indique si es reiterado, si es vinculante, o si hubo cambio o contradicción. Si no hay sentencias en las fuentes, devuelva [].
 - "caso": basado en una sentencia de las fuentes cuyo resumen permita entender los hechos. Si ninguna sirve, use "fuente": "" y redacte un caso hipotético breve, empezando los hechos con "Caso hipotético:".
 - "preguntas": exactamente 5, de opción múltiple con 4 opciones y una sola correcta ("ok" es el índice 0-3 de la correcta; varíe su posición). Que evalúen razonamiento, no memoria de números de artículo.`;
 
@@ -1343,7 +1359,7 @@ function limpiarContenido(c) {
   const L = (a, k, n) => (Array.isArray(a) ? a : []).map(x => T(x, n)).filter(Boolean).slice(0, k);
   const caso = c.caso || {};
   return {
-    explicacion: L(c.explicacion, 12, 3000), claves: L(c.claves, 10, 500),
+    explicacion: L(c.explicacion, 12, 3000), claves: L(c.claves, 10, 500), criterios: L(c.criterios, 10, 1200),
     caso: { fuente: /^S\d{1,2}$/.test(caso.fuente || '') ? caso.fuente : '', hechos: T(caso.hechos, 3000), pregunta: T(caso.pregunta, 600), respuesta: T(caso.respuesta, 3000) },
     preguntas: (Array.isArray(c.preguntas) ? c.preguntas : []).slice(0, 15).map(q => {
       const op = L(q && q.op, 4, 400);
@@ -1353,7 +1369,9 @@ function limpiarContenido(c) {
 }
 function textoFuentes(f) {
   const fecha = d => String(d || '').split('-').reverse().join('/');
-  return 'FUENTES\n\n' + f.arts.map(a => '[' + a.ref + '] Artículo ' + a.num + ' del ' + a.nombre + (a.texto ? ' (texto vigente' + (a.reforma ? ', G.O. ' + a.reforma.gaceta : '') + '):\n' + a.texto : ': NO CARGADO en la base') + '\n').join('\n') + '\n' +
+  const pa = f.panorama, NS = { scon: 'Sala Constitucional', scp: 'Sala de Casación Penal' };
+  const pan = pa ? 'PANORAMA: se revisaron ' + pa.revisadas + ' sentencias de la base; ' + pa.pertinentes + ' tratan el tema (' + Object.entries(pa.porSala || {}).map(([k, n]) => n + ' de ' + (NS[k] || k)).join(', ') + (pa.desde ? ', de ' + fecha(pa.desde) + ' a ' + fecha(pa.hasta) : '') + '). Abajo van las más pertinentes.\n\n' : '';
+  return 'FUENTES\n\n' + pan + f.arts.map(a => '[' + a.ref + '] Artículo ' + a.num + ' del ' + a.nombre + (a.texto ? ' (texto vigente' + (a.reforma ? ', G.O. ' + a.reforma.gaceta : '') + '):\n' + a.texto : ': NO CARGADO en la base') + '\n').join('\n') + '\n' +
     f.sents.map(s => '[' + s.ref + '] ' + s.salaNombre + ', sentencia N° ' + s.numero + ' del ' + fecha(s.fecha) + (s.expediente ? ', exp. ' + s.expediente : '') + '.\nCarácter: ' + (s.vinculante ? 'VINCULANTE' : s.sala === 'scon' ? 'sin declaración de carácter vinculante' : 'doctrina de la Sala de Casación Penal (no vinculante)') +
       (s.estado === 'reiterado' ? '. Criterio REITERADO.' : s.estado === 'cambio' ? '. Posible cambio de criterio.' : '') +
       (s.criterio.length ? '\nCriterio textual de la Sala:\n' + s.criterio.map(c => '«' + c + '»').join('\n') : '\n(Sin criterio textual extraído: use solo el resumen oficial y la dispositiva.)') + (s.decision ? '\nResumen oficial del TSJ: ' + s.decision : '') + (s.dispositiva ? '\nDispositiva: ' + s.dispositiva : '') + '\n').join('\n');
@@ -1375,9 +1393,10 @@ exports.escuelaAdmin = F.runWith({ memory: '2GB', timeoutSeconds: 300, secrets: 
     catch (e) { const m = r.texto.match(/\{[\s\S]*\}/); try { j = JSON.parse(m ? m[0] : ''); } catch (e2) { throw err('internal', 'La IA no devolvió una lección válida. Intente de nuevo.'); } }
     const b = { t: Date.now(), modelo: r.modelo, contenido: limpiarContenido(j) };
     await db.ref(base + '/borrador').set(b);
+    await db.ref('escuela/estado/' + data.m + '/' + data.l).set(b.t);
     return { borrador: b, fuentes: f };
   }
-  if (accion === 'guardar') { const b = { t: Date.now(), contenido: limpiarContenido(data.contenido), editado: true }; await db.ref(base + '/borrador').set(b); return { borrador: b }; }
+  if (accion === 'guardar') { const b = { t: Date.now(), contenido: limpiarContenido(data.contenido), editado: true }; await db.ref(base + '/borrador').set(b); await db.ref('escuela/estado/' + data.m + '/' + data.l).set(b.t); return { borrador: b }; }
   if (accion === 'publicar') {
     const c = limpiarContenido(data.contenido), f = await val(base + '/fuentes');
     if (!c.explicacion.length || !c.preguntas.length) throw err('invalid-argument', 'Falta la explicación o las preguntas.');
