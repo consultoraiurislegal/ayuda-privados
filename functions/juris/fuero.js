@@ -1,8 +1,8 @@
 // FUERO · derecho penal venezolano en lecciones cortas (consultoraiuris.web.app/fuero/)
 // Un curso por nivel (cero, estudiante, abogado). El contenido sale de la misma base que la Escuela:
 //   1) fuentes: artículos vigentes (juris/leyes) + sentencias (juris/sentencias), sin IA
-//   2) borrador: la IA redacta ejercicios SOLO con esas fuentes; el programa descarta los que no
-//      citen una fuente existente o completen una frase que no esté literal en la fuente
+//   2) borrador: los ejercicios se redactan fuera (ver FUERO.md) SOLO con esas fuentes y se cargan en
+//      un archivo. Aquí no se usa ninguna IA de pago. El programa descarta los que no citen una fuente existente o completen una frase que no esté literal en la fuente
 //   3) la administradora corrige y publica. Los alumnos solo ven lo publicado.
 // Datos (solo accesibles por estas funciones):
 //   fuero/fuentes/{m}/{l}              fuero/lecciones/{nivel}/{m}/{l}/{borrador, publicada}
@@ -10,7 +10,6 @@
 //   fuero/usuarios/{uid}/{ perfil, progreso/{nivel}/{m}/{l}, fallos/{nivel}/{m~l~k} }
 const { NIVELES } = require('./fuero-plan');
 const META = 40;                     // puntos por día sugeridos
-const VIEJA = 30 * 86400000;         // las fuentes se renuevan al mes
 const T = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
 const lista = a => Array.isArray(a) ? a : a && typeof a === 'object' ? Object.values(a) : [];
 const plano = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
@@ -64,29 +63,7 @@ function revisar(c, f) {
   return { contenido: { idea: T(c.idea, 700), ejercicios: buenos }, malos };
 }
 
-const instrucciones = nivel => `Usted diseña lecciones de una aplicación para aprender derecho penal venezolano con ejercicios breves, en el teléfono.
-ALUMNO: ${NIVELES[nivel].alumno}
-
-REGLAS OBLIGATORIAS
-1. Use SOLO las FUENTES: artículos [L1], [L2]… y sentencias [S1], [S2]… No afirme de memoria lo que dice una ley o sentencia. Nunca invente artículos, números de sentencia, fechas ni citas.
-2. Toda explicación ("por") termina citando al menos una fuente entre corchetes, por ejemplo [L1]. No cite un artículo que figure como NO CARGADO.
-3. Una sola respuesta debe ser correcta sin discusión, y las incorrectas deben serlo claramente según las fuentes. Si las sentencias se contradicen, no pregunte sobre ese punto.
-4. Solo la Sala Constitucional fija criterios vinculantes, y solo cuando la fuente dice VINCULANTE.
-5. No pida cálculos de penas ni de fechas. No pregunte por números de artículo sueltos.
-6. En los casos use solo iniciales o nombres ficticios y ningún detalle gráfico. No revele la respuesta en el enunciado ni mencione letras de opción.
-7. Español de Venezuela, trato de "tú", cercano y preciso. Enunciados de menos de 200 caracteres (los hechos de un caso, menos de 500).
-
-Responda ÚNICAMENTE con un objeto JSON válido:
-{ "idea": "lo esencial de la lección en 2 o 3 frases, con su cita",
-  "ejercicios": [
-   {"t":"op","p":"pregunta","op":["…","…","…","…"],"ok":0,"por":"por qué, con cita [L1]"},
-   {"t":"vf","p":"afirmación","ok":true,"por":"… [L1]"},
-   {"t":"par","p":"Une cada concepto con su significado","pares":[["concepto","significado"],["…","…"],["…","…"]],"por":"… [L1]"},
-   {"t":"hueco","p":"frase copiada LITERALMENTE de la fuente con ___ en lugar de una o pocas palabras","op":["…","…","…"],"ok":1,"por":"… [L1]"},
-   {"t":"caso","hechos":"situación breve","p":"¿…?","op":["…","…","…"],"ok":2,"por":"… [S1]"} ] }
-Escriba exactamente 10 ejercicios: 3 "op", 2 "vf", 1 "par", 2 "hueco" y 2 "caso", de menor a mayor dificultad. Varíe la posición de la correcta y mezcle afirmaciones verdaderas y falsas.`;
-
-module.exports = ({ F, db, err, esAdmin, val, gemini, fuentesLeccion, textoFuentes }) => {
+module.exports = ({ F, db, err, esAdmin, val, fuentesLeccion }) => {
   const sesion = ctx => { if (!ctx.auth) throw err('unauthenticated', 'Inicia sesión con tu cuenta de Google.'); return ctx.auth.uid; };
   const nivelOk = n => { if (!Object.hasOwn(NIVELES, String(n || ''))) throw err('invalid-argument', 'Elige un nivel.'); return String(n); };
   const buscar = (nivel, m, l) => {
@@ -177,7 +154,7 @@ module.exports = ({ F, db, err, esAdmin, val, gemini, fuentesLeccion, textoFuent
     return { ejercicios: out, fuentes: { arts, sents } };
   });
 
-  x.fueroAdmin = F.runWith({ memory: '2GB', timeoutSeconds: 300, secrets: ['GEMINI_API_KEY'] }).https.onCall(async (data, context) => {
+  x.fueroAdmin = F.runWith({ memory: '2GB', timeoutSeconds: 300 }).https.onCall(async (data, context) => {
     if (!esAdmin(context)) throw err('permission-denied', 'Solo el administrador.');
     data = data || {}; const nivel = nivelOk(data.nivel), accion = String(data.accion || '');
     if (accion === 'curso') {
@@ -185,12 +162,6 @@ module.exports = ({ F, db, err, esAdmin, val, gemini, fuentesLeccion, textoFuent
       return { unidades: NIVELES[nivel].curso.map(u => ({ m: u.m, titulo: u.titulo, lecciones: u.lecciones.map(l => ({ id: l.id, titulo: l.titulo, arts: l.arts, publicada: !!((pubs || {})[u.m] || {})[l.id], borrador: !!((est || {})[u.m] || {})[l.id] })) })) };
     }
     const lec = buscar(nivel, data.m, data.l), rl = data.m + '/' + data.l, base = 'fuero/lecciones/' + nivel + '/' + rl;
-    const fuentes = async nuevas => {
-      let f = nuevas ? null : await val('fuero/fuentes/' + rl);
-      if (!f || Date.now() - f.t > VIEJA) { f = await fuentesLeccion(lec); await db.ref('fuero/fuentes/' + rl).set(f); }
-      f.arts = lista(f.arts); f.sents = lista(f.sents).map(s => Object.assign({}, s, { criterio: lista(s.criterio) }));
-      return f;
-    };
     // Cada borrador lleva SUS fuentes: si las compartidas se renuevan, [S1] no puede pasar a ser otra sentencia
     const guardar = async (contenido, malos, f, extra) => {
       const b = Object.assign({ t: Date.now(), contenido, malos, fuentes: f }, extra);
@@ -198,18 +169,25 @@ module.exports = ({ F, db, err, esAdmin, val, gemini, fuentesLeccion, textoFuent
       return b;
     };
     if (accion === 'ver') return { titulo: lec.titulo, objetivo: lec.objetivo, borrador: await val(base + '/borrador'), publicada: await val(base + '/publicada/t') };
-    if (accion === 'borrador') {
-      const f = await fuentes(!!data.nuevas);
-      if (!f.arts.some(a => a.texto) && !f.sents.length) throw err('failed-precondition', 'No hay artículos cargados ni sentencias sobre este tema. Cargue la ley primero.');
-      const r = await gemini(instrucciones(nivel), [{ role: 'user', parts: [{ text: 'LECCIÓN: ' + lec.titulo + '\nOBJETIVO: ' + lec.objetivo + '\n\n' + textoFuentes(f) }] }]);
-      let j; try { j = JSON.parse((String(r.texto).match(/\{[\s\S]*\}/) || [''])[0]); } catch (e) { throw err('internal', 'La IA no devolvió una lección válida. Intente de nuevo.'); }
-      const v = revisar(j, f);
-      if (!v.contenido.ejercicios.length) throw err('internal', 'La IA no produjo ejercicios con respaldo en las fuentes. Intente de nuevo.');
-      return { borrador: await guardar(v.contenido, v.malos, f, { modelo: r.modelo }) };
+    // Artículos y sentencias de la lección (sin IA). Se conservan hasta pedir { nuevas: true }
+    if (accion === 'fuentes') {
+      let f = data.nuevas ? null : await val('fuero/fuentes/' + rl);
+      if (!f) { f = await fuentesLeccion(lec); await db.ref('fuero/fuentes/' + rl).set(f); }
+      return { m: data.m, l: data.l, titulo: lec.titulo, objetivo: lec.objetivo, t: f.t, arts: lista(f.arts), sents: lista(f.sents) };
+    }
+    // Lección redactada con esas fuentes: { contenido, ft: fecha de las fuentes usadas }
+    if (accion === 'cargar') {
+      const f = await val('fuero/fuentes/' + rl), previo = await val(base + '/borrador');
+      if (!f || f.t !== data.ft) throw err('failed-precondition', 'Se redactó con otras fuentes. Descargue las fuentes de nuevo.');
+      if (previo && previo.editado) throw err('already-exists', 'Ya tiene un borrador corregido por usted; no se reemplazó.');
+      const v = revisar(data.contenido, f);
+      if (!v.contenido.ejercicios.length) throw err('invalid-argument', 'Ningún ejercicio tiene respaldo en las fuentes.');
+      await guardar(v.contenido, v.malos, f);
+      return { buenos: v.contenido.ejercicios.length, malos: v.malos };
     }
     if (accion === 'guardar' || accion === 'publicar') {
       const f = await val(base + '/borrador/fuentes');
-      if (!f) throw err('failed-precondition', 'Primero genere el borrador.');
+      if (!f) throw err('failed-precondition', 'Primero cargue la lección.');
       f.arts = lista(f.arts); f.sents = lista(f.sents).map(s => Object.assign({}, s, { criterio: lista(s.criterio) }));
       const v = revisar(data.contenido, f);
       // Lo que corrige una persona no se descarta en silencio: se avisa qué arreglar

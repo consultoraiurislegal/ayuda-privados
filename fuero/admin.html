@@ -48,21 +48,35 @@ async function verCurso() {
   try { curso = await llamar({ accion: 'curso', nivel }); } catch (e) { v.innerHTML = '<div class="m mal">' + esc(msg(e)) + '</div>'; return; }
   const ls = curso.unidades.flatMap(u => u.lecciones);
   v.innerHTML = '<div class="f"><label for="n" style="margin:0">Curso</label><select id="n" style="min-height:44px"><option value="cero">Empieza de cero</option><option value="estudiante">Estudiante de Derecho</option><option value="abogado">Abogado que repasa</option></select>' +
-    '<span>' + ls.filter(l => l.publicada).length + ' publicadas, ' + ls.filter(l => l.borrador).length + ' con borrador, ' + ls.length + ' en total</span></div><p>La IA redacta solo con los artículos vigentes y las sentencias de su base. Los alumnos ven una lección cuando usted la publica.</p><div id="m"></div>' +
-    curso.unidades.map((u, i) => '<h2>' + esc(u.titulo) + '</h2><div class="f"><button data-u="' + i + '">Generar los borradores que faltan</button></div>' + u.lecciones.map(l => '<button class="l" data-a="' + u.m + '/' + l.id + '"><span>' + esc(l.titulo) + '</span><span class="e ' + (l.publicada ? 'si">Publicada' : l.borrador ? 'bo">Por revisar' : '">Sin borrador') + '</span></button>').join('')).join('');
+    '<span>' + ls.filter(l => l.publicada).length + ' publicadas, ' + ls.filter(l => l.borrador).length + ' con borrador, ' + ls.length + ' en total</span></div><p>Los alumnos ven una lección cuando usted la publica.</p><div class="f"><button class="p" id="baj">Descargar fuentes</button><button id="sub">Cargar lecciones</button><input type="file" id="arc" accept=".json,application/json" hidden></div><p>Descargue las fuentes de los tres cursos (leyes y sentencias de su base, sin costo de IA), envíe el archivo a Claude y cargue aquí el que le devuelva.</p><div id="m"></div>' +
+    curso.unidades.map(u => '<h2>' + esc(u.titulo) + '</h2>' + u.lecciones.map(l => '<button class="l" data-a="' + u.m + '/' + l.id + '"><span>' + esc(l.titulo) + '</span><span class="e ' + (l.publicada ? 'si">Publicada' : l.borrador ? 'bo">Por revisar' : '">Sin borrador') + '</span></button>').join('')).join('');
   $('n').value = nivel; $('n').onchange = e => { parar = true; nivel = e.target.value; verCurso(); };
   v.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { parar = true; const [m, l] = b.dataset.a.split('/'); verLeccion(m, l); });
-  v.querySelectorAll('[data-u]').forEach(b => b.onclick = () => corriendo ? (parar = true) : unidad(curso.unidades[+b.dataset.u], b));
+  $('baj').onclick = () => corriendo ? (parar = true) : descargar(); $('sub').onclick = () => $('arc').click(); $('arc').onchange = e => e.target.files[0] && cargar(e.target.files[0]);
 }
-async function unidad(u, b) {
-  const n0 = nivel, faltan = u.lecciones.filter(l => !l.borrador); if (!faltan.length) return aviso('Esta unidad ya tiene todos sus borradores.');
-  corriendo = true; parar = false; b.textContent = 'Detener al terminar esta lección'; const malas = [];
-  for (let i = 0; i < faltan.length && !parar; i++) {
-    aviso('Redactando ' + (i + 1) + ' de ' + faltan.length + ': ' + faltan[i].titulo + '. No cierre esta página.');
-    try { await llamar({ accion: 'borrador', nivel: n0, m: u.m, l: faltan[i].id }); } catch (e) { malas.push(faltan[i].titulo + ': ' + msg(e)); }
+async function descargar() {
+  corriendo = true; parar = false; $('baj').textContent = 'Detener'; $('sub').disabled = $('n').disabled = true; const out = [], malas = [];
+  try {
+    const ls = (await llamar({ accion: 'curso', nivel: 'estudiante' })).unidades.flatMap(u => u.lecciones.map(l => ({ m: u.m, l: l.id, titulo: l.titulo })));   // incluye las de los otros dos cursos
+    for (let i = 0; i < ls.length && !parar && !act; i++) {
+      aviso('Reuniendo leyes y sentencias: ' + (i + 1) + ' de ' + ls.length + ', ' + ls[i].titulo + '. No cierre esta página. Si se corta, vuelva a tocar el botón y seguirá rápido por donde iba.');
+      try { out.push(await llamar({ accion: 'fuentes', nivel: 'estudiante', m: ls[i].m, l: ls[i].l })); } catch (e) { malas.push(ls[i].titulo + ': ' + msg(e)); }
+    }
+  } catch (e) { malas.push(msg(e)); }
+  corriendo = false;
+  if (out.length) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fuero: 'fuentes', lecciones: out }, null, 1)], { type: 'application/json' })); a.download = 'fuero-fuentes.json'; a.click(); }
+  if (act) return;
+  $('baj').textContent = 'Descargar fuentes'; $('sub').disabled = $('n').disabled = false;
+  aviso('Descargadas ' + out.length + ' lecciones en fuero-fuentes.json.' + (malas.length ? ' Fallaron: ' + malas.join(' | ') : ''), malas.length ? 'mal' : 'ok');
+}
+async function cargar(archivo) {
+  let j; try { j = JSON.parse(await archivo.text()); if (j.fuero !== 'lecciones' || !Array.isArray(j.lecciones)) throw 0; } catch (e) { $('arc').value = ''; return aviso('Ese archivo no es de lecciones de Fuero.', 'mal'); }
+  v.querySelectorAll('button,select').forEach(b => b.disabled = true); const malas = []; let bien = 0, desc = 0;
+  for (const [i, x] of j.lecciones.entries()) {
+    aviso('Cargando ' + (i + 1) + ' de ' + j.lecciones.length + '. No cierre esta página.');
+    try { const r = await llamar(Object.assign({}, x, { accion: 'cargar' })); bien++; desc += r.malos.length; } catch (e) { malas.push(x.nivel + ' ' + x.m + '/' + x.l + ': ' + msg(e)); }
   }
-  corriendo = false; if (act || nivel !== n0) return;
-  await verCurso(); aviso(malas.length ? 'No se pudieron generar: ' + malas.join(' | ') : 'Listo. Abra cada lección para revisarla y publicarla.', malas.length ? 'mal' : 'ok');
+  await verCurso(); aviso('Cargadas ' + bien + ' lecciones por revisar.' + (desc ? ' El programa descartó ' + desc + ' ejercicios sin respaldo.' : '') + (malas.length ? ' No se cargaron: ' + malas.join(' | ') : ''), malas.length ? 'mal' : 'ok');
 }
 async function verLeccion(m, l) {
   act = { m, l }; v.innerHTML = '<p>Abriendo…</p>';
@@ -72,7 +86,7 @@ async function verLeccion(m, l) {
 function pintar() {
   const b = act.borrador, f = (b && b.fuentes) || {};
   let h = '<button onclick="verCurso()">Volver al curso</button><h2>' + esc(act.titulo) + '</h2><p>' + esc(act.objetivo) + '</p><p>' + (act.publicada ? 'Publicada el ' + new Date(act.publicada).toLocaleString('es-VE') + '.' : 'Sin publicar.') + '</p>' +
-    '<div class="f"><button id="gen"' + (b ? '' : ' class="p"') + '>' + (b ? 'Generar otro borrador' : 'Generar borrador') + '</button>' + (act.publicada ? '<button class="x" id="ret">Retirar publicación</button>' : '') + '</div>';
+    (b ? '' : '<p>Aún no hay borrador. Cárguelo desde la página del curso.</p>') + '<div class="f">' + (act.publicada ? '<button class="x" id="ret">Retirar publicación</button>' : '') + '</div>';
   if (ed) {
     if ((b.malos || []).length) h += '<div class="m">El programa descartó ' + b.malos.length + ' ejercicios sin respaldo suficiente: ' + esc(b.malos.map(x => x.motivo).join('; ')) + '.</div>';
     h += '<h2>Fuentes</h2><p>Compare cada respuesta con su fuente antes de publicar.</p>' + (f.arts || []).map(a => '<details><summary>' + a.ref + ': artículo ' + esc(a.num) + ', ' + esc(a.nombre) + (a.texto ? '' : ' (no cargado)') + '</summary><div class="tx">' + esc(a.texto || '') + '</div></details>').join('') +
@@ -85,7 +99,6 @@ function pintar() {
       '<div class="f"><button id="gua">Guardar borrador</button><button class="p" id="pub">Publicar</button></div>';
   }
   v.innerHTML = h + '<div id="m" role="status"></div>';
-  $('gen').onclick = ev => b && ev.target.dataset.s !== '1' ? (ev.target.dataset.s = '1', ev.target.textContent = 'Se perderán sus cambios. Toque otra vez para confirmar') : hacer('borrador', 'La IA está redactando con las fuentes. Puede tardar un par de minutos…');
   if ($('ret')) $('ret').onclick = () => hacer('retirar', 'Retirando…');
   if (ed) { $('gua').onclick = () => hacer('guardar', 'Guardando…'); $('pub').onclick = () => hacer('publicar', 'Publicando…'); }
   v.querySelectorAll('[data-del]').forEach(x => x.onclick = () => { leer(); ed.ejercicios.splice(+x.dataset.del, 1); const y = scrollY; pintar(); scrollTo(0, y); });
@@ -100,12 +113,12 @@ function leer() {
   });
 }
 async function hacer(accion, t) {
-  if (ed && accion !== 'borrador') leer();
+  if (ed) leer();
   const bs = [...v.querySelectorAll('button')]; bs.forEach(b => b.disabled = true); aviso(t);
   try {
-    await llamar({ accion, nivel, m: act.m, l: act.l, contenido: ed, nuevas: accion === 'borrador' && !!act.borrador });
+    await llamar({ accion, nivel, m: act.m, l: act.l, contenido: ed });
     await verLeccion(act.m, act.l);
-    aviso({ borrador: 'Borrador listo. Revíselo antes de publicar.', guardar: 'Guardado. Aún no está publicado con estos cambios.', publicar: 'Publicada. Los alumnos de este nivel ya la ven.', retirar: 'Retirada. Los alumnos ya no la ven.' }[accion], 'ok'); if (accion !== 'borrador') $('m').scrollIntoView();
+    aviso({ guardar: 'Guardado. Aún no está publicado con estos cambios.', publicar: 'Publicada. Los alumnos de este nivel ya la ven.', retirar: 'Retirada. Los alumnos ya no la ven.' }[accion], 'ok'); $('m').scrollIntoView();
   } catch (e) { bs.forEach(b => b.disabled = false); aviso(msg(e), 'mal'); }
 }
 </script>

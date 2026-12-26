@@ -1412,4 +1412,4 @@ exports.escuelaAdmin = F.runWith({ memory: '2GB', timeoutSeconds: 300, secrets: 
 });
 
 // FUERO: derecho penal en lecciones cortas, con un curso por nivel (consultoraiuris.web.app/fuero/)
-Object.assign(exports, require('./fuero')({ F, db, err, esAdmin, val, gemini, fuentesLeccion, textoFuentes }));
+Object.assign(exports, require('./fuero')({ F, db, err, esAdmin, val, fuentesLeccion }));
