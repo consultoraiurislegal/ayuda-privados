@@ -902,6 +902,7 @@ function leerFecha(t) {
             <button class="tab-btn" id="btn-tab-admin" onclick="cambiarPestaña(event, 'tab-admin')">🛠️ Admin</button>
             <button class="tab-btn" id="btn-tab-estadisticas" onclick="cambiarPestaña(event, 'tab-estadisticas'); renderEstadisticas(); if (typeof cargarAnalitica === 'function') cargarAnalitica();">📈 Estadísticas</button>
             <a class="tab-btn" id="btn-ir-despacho-admin" href="despacho-admin.html" style="display:none;background:#fff4d6;color:#7a5a1c;text-decoration:none;text-align:center">💳 Pagos Despacho Iuris</a>
+            <a class="tab-btn" id="btn-ir-escuela-admin" href="despacho-admin.html?ver=escuela" style="display:none;background:#fff4d6;color:#7a5a1c;text-decoration:none;text-align:center">🎓 Escuela (preparar cursos)</a>
         </div>
 
         <!-- PESTAÑA 1: INFORMACIÓN GENERAL -->
@@ -2370,6 +2371,7 @@ function agregarOtraFechaDetencion(btn) {
             document.getElementById('btn-tab-agenda').style.display = 'block';
             document.getElementById('btn-tab-estadisticas').style.display = 'block';
             document.getElementById('btn-ir-despacho-admin').style.display = 'block';
+            document.getElementById('btn-ir-escuela-admin').style.display = 'block';
             cargarListaCuentasAdmin();
             admPoblarAbogados();
             // Despacho Iuris: sin chat de la página web, moderación de testimonios ni estadísticas de visitas

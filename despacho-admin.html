@@ -42,6 +42,7 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}input,selec
     <button data-v="ia">🤖 IA y leyes</button>
     <button data-v="calc">🧮 Calc. Penal</button>
     <button data-v="laboral">💼 Calc. Laboral</button>
+    <button data-v="escuela">🎓 Escuela</button>
   </div>
   <div id="contenido"><div class="vacio">Cargando…</div></div>
 </main>
@@ -86,13 +87,13 @@ auth.onAuthStateChanged(async u => {
     return;
   }
   $('bloqueo').remove();
-  const ir = document.querySelector('#tabs button[data-v="' + (['calc', 'laboral'].find(v => v === new URLSearchParams(location.search).get('ver')) || 'pendiente') + '"]');
+  const ir = document.querySelector('#tabs button[data-v="' + (['calc', 'laboral', 'escuela'].find(v => v === new URLSearchParams(location.search).get('ver')) || 'pendiente') + '"]');
   ir.click();
 });
 
 $('tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  vista = b.dataset.v;
+  vista = b.dataset.v; if (vista === 'escuela') { esc_m = null; esc_lec = null; }
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   cargar();
 };
@@ -102,6 +103,7 @@ async function cargar() {
   if (vista === 'registrados') return pintarRegistrados();
   if (vista === 'ia') return pintarIA();
   if (vista === 'calc' || vista === 'laboral') return pintarCalc();
+  if (vista === 'escuela') return pintarEscuela();
   const v0 = vista;
   try { datos = await llamar('diAdminPagos', { estado: vista === 'datos' ? 'pendiente' : vista }); }
   catch (e) { if (vista === v0) $('contenido').innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
@@ -469,6 +471,133 @@ async function guardar(que, b) {
   try { const r = await llamar('diAdminConfig', d); datos.config = r.config; if (que === 'tasa' || que === 'tasaCop') await cargar(); $('m-' + que).innerHTML = '<div class="ok-msg">✅ Guardado</div>'; }
   catch (e) { $('m-' + que).innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
   b.disabled = false;
+}
+
+// ===================== 🎓 ESCUELA DE ALTOS ESTUDIOS =====================
+// Preparar, revisar y publicar las lecciones. Los alumnos las ven en consultoraiuris.web.app/escuela/
+let esc_m = null, esc_mod = null, esc_lec = null, esc_ed = null, esc_parar = false;
+const ESC_NS = { scon: 'Sala Constitucional', scp: 'Sala de Casación Penal' };
+const escRefs = t => esc(t).replace(/\[([LS]\d{1,2})\]/g, '<b style="color:#b8862b">[$1]</b>');
+async function pintarEscuela() {
+  const c = $('contenido');
+  if (esc_lec) return escLeccion_();
+  if (esc_m) return escModulo();
+  let cat;
+  try { cat = await llamar('escuelaCatalogo'); } catch (e) { c.innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  if (vista !== 'escuela') return;
+  c.innerHTML = '<div class="tarj"><h2>🎓 Escuela de Altos Estudios Iuris</h2><div class="peq">Toque un módulo. Dentro puede preparar todas sus lecciones con IA (el sistema revisa toda la jurisprudencia de la base), revisarlas y publicarlas. Los alumnos solo ven lo publicado en <a href="escuela/" target="_blank">consultoraiuris.web.app/escuela</a>.</div></div>' +
+    cat.programas.map(p => '<div class="tarj"><h2>' + esc(p.icono + ' ' + p.titulo) + '</h2>' + p.modulos.map((m, i) =>
+      '<button class="btn btn-l" style="display:block;width:100%;text-align:left;margin-top:8px" onclick="esc_m=\'' + m.id + '\';cargar()"><b>' + (i + 1) + '. ' + esc(m.titulo) + '</b><br><span class="peq">🟢 ' + m.publicadas + ' publicadas · 📝 ' + (m.preparadas || 0) + ' con borrador · de ' + m.total + ' lecciones</span></button>').join('') + '</div>').join('');
+}
+async function escModulo() {
+  const c = $('contenido');
+  try { esc_mod = await llamar('escuelaModulo', { m: esc_m }); } catch (e) { c.innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  if (vista !== 'escuela') return;
+  const ls = esc_mod.lecciones;
+  c.innerHTML = '<button class="btn btn-l" onclick="esc_m=null;cargar()">← Programas</button>' +
+    '<div class="tarj" style="margin-top:10px"><div class="peq"><b>MÓDULO ' + esc(esc_mod.orden) + ' · ' + esc(String(esc_mod.programa).toUpperCase()) + '</b></div><h2>' + esc(esc_mod.titulo) + '</h2><div class="peq">' + esc(esc_mod.descripcion) + '</div>' +
+    '<div class="btns"><button class="btn btn-n" id="esc-todo" onclick="escPrepararTodo(this)">⚙️ Preparar todo el módulo con IA</button></div><div class="peq" id="esc-todo-m" style="margin-top:8px">Revisa toda la jurisprudencia de la base y redacta el borrador de cada lección que aún no lo tenga (1 a 2 minutos por lección; mantenga la pantalla encendida).</div></div>' +
+    '<div class="tarj">' + ls.map((l, i) => '<button class="btn btn-l" id="esc-l-' + l.id + '" style="display:block;width:100%;text-align:left;margin-top:8px" onclick="esc_lec=\'' + l.id + '\';cargar()"><b>' + (i + 1) + '. ' + esc(l.titulo) + '</b><br><span class="peq est-l">' +
+      (l.publicada ? '🟢 Publicada' : l.borrador ? '📝 Borrador listo para revisar' : '⚪ Sin preparar') + '</span></button>').join('') + '</div>';
+}
+async function escPrepararTodo(btn) {
+  const faltan = esc_mod.lecciones.filter(l => !l.borrador && !l.publicada);
+  if (!faltan.length) { $('esc-todo-m').textContent = '✔ Todas las lecciones ya tienen borrador o están publicadas. Ábralas para revisar y publicar.'; return; }
+  if (!confirm('La IA preparará ' + faltan.length + ' lecciones revisando toda la jurisprudencia (1 a 2 minutos cada una). Mantenga la pantalla encendida. ¿Comenzar?')) return;
+  esc_parar = false; btn.textContent = '⏹ Detener'; btn.onclick = () => { esc_parar = true; btn.disabled = true; btn.textContent = 'Se detendrá al terminar la lección actual…'; };
+  let ok = 0, mal = 0;
+  for (const [k, l] of faltan.entries()) {
+    if (esc_parar || vista !== 'escuela') break;
+    $('esc-todo-m').innerHTML = '⏳ ' + (k + 1) + ' de ' + faltan.length + ': <b>' + esc(l.titulo) + '</b>… revisando sentencias y redactando';
+    const est = () => document.querySelector('#esc-l-' + l.id + ' .est-l');
+    try {
+      await llamarLargo('escuelaAdmin', { accion: 'fuentes', m: esc_m, l: l.id });
+      await llamarLargo('escuelaAdmin', { accion: 'borrador', m: esc_m, l: l.id });
+      l.borrador = true; ok++; if (est()) est().textContent = '📝 Borrador listo para revisar';
+    } catch (e) { mal++; if (est()) est().textContent = '⚠️ No se pudo: ' + msg(e); }
+  }
+  if (!$('esc-todo-m')) return;
+  $('esc-todo-m').innerHTML = (esc_parar ? '⏹ Detenido. ' : '✅ Terminado. ') + ok + ' borradores listos' + (mal ? ', ' + mal + ' con error (vuelva a tocar el botón para reintentarlas)' : '') + '. Abra cada lección para revisarla y publicarla.';
+  btn.disabled = false; btn.textContent = '⚙️ Preparar todo el módulo con IA'; btn.onclick = () => escPrepararTodo(btn);
+}
+async function escLeccion_() {
+  const c = $('contenido');
+  let L; try { L = await llamar('escuelaLeccion', { m: esc_m, l: esc_lec }); } catch (e) { c.innerHTML = '<div class="tarj err">' + esc(msg(e)) + '</div>'; return; }
+  if (vista !== 'escuela') return;
+  window.escL = L; esc_ed = null; escPintarLeccion();
+}
+function escPintarLeccion() {
+  const L = window.escL, f = L.fuentes || {}, b = L.borrador, arts = f.arts || [], sents = (f.sents || []).map(x => Object.assign({ criterio: [] }, x)), pa = f.panorama;
+  let h = '<button class="btn btn-l" onclick="esc_lec=null;cargar()">← Lecciones del módulo</button>' +
+    '<div class="tarj" style="margin-top:10px"><h2>' + esc(L.titulo) + '</h2><div class="peq">' + esc(L.objetivo) + '</div>' +
+    '<div class="peq" style="margin-top:8px">Artículos: <b>' + esc((L.arts || []).join(', ') || 'ninguno (solo jurisprudencia)') + '</b>' + (arts.some(a => !a.texto) ? ' · ⚠️ No cargados: ' + esc(arts.filter(a => !a.texto).map(a => a.ley + ' ' + a.num).join(', ')) : '') + '</div>' +
+    '<div class="peq">' + (pa ? '🔎 Se revisaron ' + pa.revisadas + ' sentencias: ' + pa.pertinentes + ' tratan el tema (' + Object.entries(pa.porSala || {}).map(([k, n]) => n + ' de la ' + (ESC_NS[k] || k)).join(', ') + '). Se usan las ' + sents.length + ' más pertinentes.' : 'Aún sin fuentes.') + '</div>' +
+    '<div class="peq">' + (b ? '📝 Borrador del ' + fechaH(b.t) + (b.editado ? ' (editado por usted)' : ' (de la IA)') : 'Aún sin borrador.') + (L.publicada ? ' · 🟢 <b>Publicada</b>' : ' · ⚪ No publicada') + '</div>' +
+    '<div class="btns"><button class="btn btn-l" onclick="escAccion(\'fuentes\',this)">1️⃣ ' + (L.fuentes ? 'Actualizar' : 'Preparar') + ' fuentes</button><button class="btn btn-n" onclick="escAccion(\'borrador\',this)">2️⃣ ' + (b ? 'Nuevo borrador' : 'Borrador') + ' con IA</button>' +
+    (b ? '<button class="btn btn-ok" onclick="escEditar()">3️⃣ Revisar y publicar</button>' : '') + (L.publicada ? '<button class="btn btn-no" onclick="escAccion(\'retirar\',this)">Retirar publicación</button>' : '') + '</div><div id="esc-m"></div>' +
+    (L.publicada ? '<div class="peq" style="margin-top:8px"><a href="escuela/?m=' + esc_m + '&l=' + L.id + '" target="_blank">Ver como alumno →</a></div>' : '') + '</div>';
+  const cont = (b || {}).contenido;
+  if (cont) {
+    const sec = (t, x) => x ? '<div class="tarj"><h2>' + t + '</h2>' + x + '</div>' : '';
+    const ul = a => (a || []).length ? '<ul>' + a.map(k => '<li>' + escRefs(k) + '</li>').join('') + '</ul>' : '';
+    h += '<div class="peq" style="margin:4px 0 8px"><b>Contenido del borrador</b> (lo que verán los alumnos cuando lo publique):</div>' +
+      sec('🎓 Explicación', (cont.explicacion || []).map(p => '<p>' + escRefs(p) + '</p>').join('')) + sec('📌 Ideas clave', ul(cont.claves)) + sec('⚖️ Criterios de la jurisprudencia', ul(cont.criterios)) +
+      sec('🧩 Caso práctico', cont.caso && cont.caso.hechos ? '<p>' + escRefs(cont.caso.hechos) + '</p><p><b>' + escRefs(cont.caso.pregunta) + '</b></p><p class="peq">' + escRefs(cont.caso.respuesta) + '</p>' : '') +
+      sec('✅ Preguntas', (cont.preguntas || []).map((q, i) => '<p><b>' + (i + 1) + '. ' + esc(q.p) + '</b><br>' + q.op.map((o, j) => (j === q.ok ? '✔️ ' : '◻️ ') + esc(o)).join('<br>') + '<br><span class="peq">' + escRefs(q.por) + '</span></p>').join(''));
+  }
+  if (arts.length || sents.length) h += '<div class="tarj"><h2>📚 Fuentes</h2>' + arts.map(a => '<p><b>[' + a.ref + '] Art. ' + a.num + ' ' + esc(a.nombre) + '</b><br><span class="peq">' + (a.texto ? esc(a.texto.slice(0, 600)) + (a.texto.length > 600 ? '…' : '') : 'No cargado en la base') + '</span></p>').join('') +
+    sents.map(s => '<p><b>[' + s.ref + '] ' + esc(s.salaNombre) + ' N° ' + esc(s.numero) + ' · ' + fechaD(s.fecha) + (s.vinculante ? ' · VINCULANTE' : '') + '</b><br><span class="peq">' + esc((s.criterio[0] || s.decision || '').slice(0, 500)) + '</span> <a href="s/' + encodeURIComponent(s.id) + '" target="_blank">Leer →</a></p>').join('') + '</div>';
+  $('contenido').innerHTML = h; window.scrollTo(0, 0);
+}
+async function escAccion(accion, btn) {
+  const L = window.escL;
+  if (accion === 'borrador' && L.borrador && !confirm('Se reemplazará el borrador actual (también sus correcciones no publicadas). ¿Continuar?')) return;
+  if (accion === 'retirar' && !confirm('Los alumnos dejarán de ver esta lección. ¿Continuar?')) return;
+  btn.disabled = true;
+  $('esc-m').innerHTML = '<div class="peq" style="margin-top:8px">⏳ ' + ({ fuentes: 'Revisando toda la jurisprudencia… (hasta 1 minuto)', borrador: 'La IA está redactando la lección… (hasta 2 minutos)', retirar: 'Retirando…' }[accion]) + '</div>';
+  try {
+    const r = await llamarLargo('escuelaAdmin', { accion, m: esc_m, l: L.id });
+    if (r.fuentes) L.fuentes = r.fuentes; if (r.borrador) L.borrador = r.borrador; if (accion === 'retirar') L.publicada = null;
+    if (accion === 'borrador') return escEditar();
+    escPintarLeccion();
+  } catch (e) { btn.disabled = false; $('esc-m').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
+}
+function escEditar() {
+  const c = esc_ed = JSON.parse(JSON.stringify((window.escL.borrador || {}).contenido || {}));
+  c.explicacion = c.explicacion || []; c.claves = c.claves || []; c.criterios = c.criterios || []; c.caso = c.caso || {}; c.preguntas = c.preguntas || [];
+  const ta = (id, v, alto) => '<textarea id="' + id + '" style="width:100%;min-height:' + (alto || 110) + 'px;padding:10px;border:1px solid var(--linea);border-radius:10px;font:inherit">' + esc(v || '') + '</textarea>';
+  $('contenido').innerHTML = '<button class="btn btn-l" onclick="escPintarLeccion()">← Salir sin guardar</button><div class="tarj" style="margin-top:10px"><h2>✏️ Revisar: ' + esc(window.escL.titulo) + '</h2>' +
+    '<div class="peq">Corrija lo que haga falta. Las citas [L1], [S2]… se vuelven enlaces a la fuente para el alumno. Verifique cada afirmación contra las fuentes.</div>' +
+    '<label>Explicación (separe los párrafos con una línea en blanco)</label>' + ta('ee-ex', c.explicacion.join('\n\n'), 260) +
+    '<label>Ideas clave (una por línea)</label>' + ta('ee-cl', c.claves.join('\n'), 120) +
+    '<label>Criterios de la jurisprudencia (uno por línea, con sus citas)</label>' + ta('ee-cj', c.criterios.join('\n'), 160) +
+    '<label>Caso práctico: sentencia en que se basa (S1, S2… o vacío si es hipotético)</label><input id="ee-cf" value="' + esc(c.caso.fuente || '') + '">' +
+    '<label>Hechos</label>' + ta('ee-ch', c.caso.hechos) + '<label>Pregunta del caso</label>' + ta('ee-cp', c.caso.pregunta, 60) + '<label>Solución (lo que decidió la Sala)</label>' + ta('ee-cr', c.caso.respuesta) +
+    '<label>Preguntas de práctica (marque la correcta)</label>' + c.preguntas.map((q, k) => '<div class="ee-q" style="border:1px solid var(--linea);border-radius:10px;padding:10px;margin-top:8px"><b>Pregunta ' + (k + 1) + '</b>' + ta('', q.p, 60).replace('id=""', 'class="q-p"') +
+      (q.op || []).concat(['', '', '', '']).slice(0, 4).map((o, j) => '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="radio" name="ok' + k + '" value="' + j + '"' + (q.ok === j ? ' checked' : '') + ' style="width:auto"><input class="q-o" value="' + esc(o) + '"></div>').join('') +
+      '<div class="peq" style="margin-top:6px">Explicación de la respuesta</div>' + ta('', q.por, 60).replace('id=""', 'class="q-por"') + '</div>').join('') +
+    '<div class="btns"><button class="btn btn-l" onclick="escGuardar(this,false)">💾 Guardar borrador</button><button class="btn btn-ok" onclick="escGuardar(this,true)">✅ Publicar para los alumnos</button></div><div id="ee-m"></div></div>';
+  window.scrollTo(0, 0);
+}
+async function escGuardar(btn, publicar) {
+  const c = esc_ed, v = id => $(id).value.trim();
+  c.explicacion = $('ee-ex').value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  c.claves = $('ee-cl').value.split('\n').map(s => s.trim()).filter(Boolean);
+  c.criterios = $('ee-cj').value.split('\n').map(s => s.trim()).filter(Boolean);
+  c.caso = { fuente: v('ee-cf').toUpperCase(), hechos: v('ee-ch'), pregunta: v('ee-cp'), respuesta: v('ee-cr') };
+  c.preguntas = [...document.querySelectorAll('.ee-q')].map(d => {
+    const ops = [...d.querySelectorAll('.q-o')].map(i => i.value.trim()), sel = d.querySelector('input[type=radio]:checked'), op = ops.filter(Boolean), k = op.indexOf(ops[sel ? +sel.value : 0]);
+    return { p: d.querySelector('.q-p').value.trim(), op, ok: k < 0 ? 0 : k, por: d.querySelector('.q-por').value.trim() };
+  }).filter(q => q.p);
+  if (publicar && !confirm('¿Publicar esta lección? Los alumnos la verán con el sello "Revisado por Consultora Iuris".')) return;
+  btn.disabled = true; $('ee-m').innerHTML = '<div class="peq">⏳ Guardando…</div>';
+  try {
+    const r = await llamarLargo('escuelaAdmin', { accion: publicar ? 'publicar' : 'guardar', m: esc_m, l: window.escL.id, contenido: c });
+    if (r.borrador) window.escL.borrador = r.borrador;
+    if (r.publicada) { window.escL.publicada = r.publicada; window.escL.borrador = { t: Date.now(), contenido: c, editado: true }; }
+    escPintarLeccion();
+    $('esc-m').innerHTML = '<div class="ok-msg">' + (publicar ? '✅ Publicada. Los alumnos ya la ven.' : '💾 Borrador guardado.') + '</div>';
+  } catch (e) { btn.disabled = false; $('ee-m').innerHTML = '<div class="err">' + esc(msg(e)) + '</div>'; }
 }
 </script>
 </body>
