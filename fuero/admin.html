@@ -67,7 +67,8 @@ async function descargar() {
   if (out.length) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fuero: 'fuentes', lecciones: out }, null, 1)], { type: 'application/json' })); a.download = 'fuero-fuentes.json'; a.click(); }
   if (act) return;
   $('baj').textContent = 'Descargar fuentes'; $('sub').disabled = $('n').disabled = false;
-  aviso('Descargadas ' + out.length + ' lecciones en fuero-fuentes.json.' + (malas.length ? ' Fallaron: ' + malas.join(' | ') : ''), malas.length ? 'mal' : 'ok');
+  const sin = [...new Set(out.flatMap(x => x.arts.filter(a => !a.texto).map(a => a.ley + ' ' + a.num)))];
+  aviso('Descargadas ' + out.length + ' lecciones en fuero-fuentes.json.' + (sin.length ? ' Artículos que faltan en su base: ' + sin.join(', ') + '.' : '') + (malas.length ? ' Fallaron: ' + malas.join(' | ') : ''), malas.length ? 'mal' : 'ok');
 }
 async function cargar(archivo) {
   let j; try { j = JSON.parse(await archivo.text()); if (j.fuero !== 'lecciones' || !Array.isArray(j.lecciones)) throw 0; } catch (e) { $('arc').value = ''; return aviso('Ese archivo no es de lecciones de Fuero.', 'mal'); }

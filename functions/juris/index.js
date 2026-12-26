@@ -1412,4 +1412,14 @@ exports.escuelaAdmin = F.runWith({ memory: '2GB', timeoutSeconds: 300, secrets: 
 });
 
 // FUERO: derecho penal en lecciones cortas, con un curso por nivel (consultoraiuris.web.app/fuero/)
-Object.assign(exports, require('./fuero')({ F, db, err, esAdmin, val, fuentesLeccion }));
+// Sentencias del tema con el pasaje donde la propia Sala lo trata (no el criterio general de la sentencia)
+async function sentenciasTema(lec) {
+  const lista = await indice(); await textosDe(lista);
+  const cands = rankear(lista, terminos(lec.consulta)).filter(o => o.nivel !== 'baja' && o.enSala)
+    .map(o => ({ x: o.x, p: o.puntos, pas: o.frag.filter((t, i) => ['sala', 'citaSala', 'desconocido'].includes(o.fragRol[i])) }))
+    .filter(o => o.pas.length).slice(0, 10);
+  const fichas = await Promise.all(cands.map(c => val('juris/sentencias/' + c.x.id)));
+  return cands.map((c, i) => ({ ref: 'S' + (i + 1), id: c.x.id, sala: c.x.s, salaNombre: NOMBRE_SALA[c.x.s] || c.x.s, numero: c.x.n, fecha: c.x.f, vinculante: !!c.x.v,
+    estado: ((fichas[i] || {}).criterio || {}).estado || '', criterio: c.pas, decision: String((fichas[i] || {}).decision || '').slice(0, 1000), dispositiva: String((fichas[i] || {}).dispositiva || '').slice(0, 700) }));
+}
+Object.assign(exports, require('./fuero')({ F, db, err, esAdmin, val, cargarExtras, infoArticulo, LEY_NOMBRE, sentenciasTema }));

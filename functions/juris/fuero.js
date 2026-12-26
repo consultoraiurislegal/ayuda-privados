@@ -8,13 +8,18 @@
 //   fuero/fuentes/{m}/{l}              fuero/lecciones/{nivel}/{m}/{l}/{borrador, publicada}
 //   fuero/estado|publicadas/{nivel}/{m}/{l} = t
 //   fuero/usuarios/{uid}/{ perfil, progreso/{nivel}/{m}/{l}, fallos/{nivel}/{m~l~k} }
+const crypto = require('crypto');
 const { NIVELES } = require('./fuero-plan');
+const VF = 2;                        // versión del formato de las fuentes
 const META = 40;                     // puntos por día sugeridos
 const T = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
 const lista = a => Array.isArray(a) ? a : a && typeof a === 'object' ? Object.values(a) : [];
 const plano = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
 const diaVE = (t = Date.now()) => new Date(t - 4 * 3600000).toISOString().slice(0, 10);
 const refsDe = s => [...new Set((String(s || '').match(/\[[LS]\d{1,2}\]/g) || []).map(x => x.slice(1, -1)))];
+
+// Identifica una fuente y su texto exacto: si la ley cambia, la lección redactada con el texto viejo no se carga
+const huella = x => (x.ley ? x.ley + ' ' + x.num : x.id) + '#' + crypto.createHash('sha1').update(x.ley ? String(x.texto || '') : lista(x.criterio).join('\n')).digest('hex').slice(0, 8);
 
 function limpiarEjercicio(e) {
   e = e || {};
@@ -63,7 +68,7 @@ function revisar(c, f) {
   return { contenido: { idea: T(c.idea, 700), ejercicios: buenos }, malos };
 }
 
-module.exports = ({ F, db, err, esAdmin, val, fuentesLeccion }) => {
+module.exports = ({ F, db, err, esAdmin, val, cargarExtras, infoArticulo, LEY_NOMBRE, sentenciasTema }) => {
   const sesion = ctx => { if (!ctx.auth) throw err('unauthenticated', 'Inicia sesión con tu cuenta de Google.'); return ctx.auth.uid; };
   const nivelOk = n => { if (!Object.hasOwn(NIVELES, String(n || ''))) throw err('invalid-argument', 'Elige un nivel.'); return String(n); };
   const buscar = (nivel, m, l) => {
@@ -162,6 +167,19 @@ module.exports = ({ F, db, err, esAdmin, val, fuentesLeccion }) => {
       return { unidades: NIVELES[nivel].curso.map(u => ({ m: u.m, titulo: u.titulo, lecciones: u.lecciones.map(l => ({ id: l.id, titulo: l.titulo, arts: l.arts, publicada: !!((pubs || {})[u.m] || {})[l.id], borrador: !!((est || {})[u.m] || {})[l.id] })) })) };
     }
     const lec = buscar(nivel, data.m, data.l), rl = data.m + '/' + data.l, base = 'fuero/lecciones/' + nivel + '/' + rl;
+    // Artículos vigentes y sentencias del tema (sin IA). Se conservan mientras las leyes no cambien
+    const fuentes = async nuevas => {
+      await cargarExtras();
+      const arts = [];
+      for (const a of lec.arts) {
+        const [ley, n] = a.split(' '), i = await infoArticulo(ley, +n, null);
+        arts.push({ ref: 'L' + (arts.length + 1), ley, num: +n, nombre: LEY_NOMBRE[ley] || ley, texto: i.vigente ? String(i.vigente).slice(0, 6000) : null, reforma: i.reforma || null });
+      }
+      let f = nuevas ? null : await val('fuero/fuentes/' + rl);
+      const iguales = f && f.v === VF && lista(f.arts).map(huella).join() === arts.map(huella).join();
+      if (!iguales) { f = { v: VF, t: Date.now(), arts, sents: await sentenciasTema(lec) }; await db.ref('fuero/fuentes/' + rl).set(f); }
+      return Object.assign({}, f, { arts, sents: lista(f.sents).map(s => Object.assign({}, s, { criterio: lista(s.criterio) })) });
+    };
     // Cada borrador lleva SUS fuentes: si las compartidas se renuevan, [S1] no puede pasar a ser otra sentencia
     const guardar = async (contenido, malos, f, extra) => {
       const b = Object.assign({ t: Date.now(), contenido, malos, fuentes: f }, extra);
@@ -169,17 +187,18 @@ module.exports = ({ F, db, err, esAdmin, val, fuentesLeccion }) => {
       return b;
     };
     if (accion === 'ver') return { titulo: lec.titulo, objetivo: lec.objetivo, borrador: await val(base + '/borrador'), publicada: await val(base + '/publicada/t') };
-    // Artículos y sentencias de la lección (sin IA). Se conservan hasta pedir { nuevas: true }
     if (accion === 'fuentes') {
-      let f = data.nuevas ? null : await val('fuero/fuentes/' + rl);
-      if (!f) { f = await fuentesLeccion(lec); await db.ref('fuero/fuentes/' + rl).set(f); }
-      return { m: data.m, l: data.l, titulo: lec.titulo, objetivo: lec.objetivo, t: f.t, arts: lista(f.arts), sents: lista(f.sents) };
+      const f = await fuentes(!!data.nuevas);
+      return { m: data.m, l: data.l, titulo: lec.titulo, objetivo: lec.objetivo, t: f.t, arts: f.arts.map(a => Object.assign({ huella: huella(a) }, a)), sents: f.sents.map(s => Object.assign({ huella: huella(s) }, s)) };
     }
-    // Lección redactada con esas fuentes: { contenido, ft: fecha de las fuentes usadas }
+    // Lección redactada con esas fuentes: { contenido, usa: { L1: huella, S2: huella… } }
     if (accion === 'cargar') {
-      const f = await val('fuero/fuentes/' + rl), previo = await val(base + '/borrador');
-      if (!f || f.t !== data.ft) throw err('failed-precondition', 'Se redactó con otras fuentes. Descargue las fuentes de nuevo.');
+      const f = await fuentes(), previo = await val(base + '/borrador'), usa = data.usa || {};
       if (previo && previo.editado) throw err('already-exists', 'Ya tiene un borrador corregido por usted; no se reemplazó.');
+      for (const ref of refsDe(JSON.stringify(data.contenido || {}))) {
+        const x = f.arts.concat(f.sents).find(y => y.ref === ref);
+        if (!x || huella(x) !== usa[ref]) throw err('failed-precondition', 'La fuente ' + ref + ' cambió desde que se redactó. Descargue las fuentes de nuevo.');
+      }
       const v = revisar(data.contenido, f);
       if (!v.contenido.ejercicios.length) throw err('invalid-argument', 'Ningún ejercicio tiene respaldo en las fuentes.');
       await guardar(v.contenido, v.malos, f);
