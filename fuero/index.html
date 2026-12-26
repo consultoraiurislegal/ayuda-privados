@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuero, derecho penal</title>
+<meta name="description" content="Aprende derecho penal venezolano en lecciones de cinco minutos, con la ley vigente y las sentencias del TSJ. Para quien empieza, estudiantes y abogados.">
+<meta name="theme-color" content="#ffc72c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap">
+<!--firebase-->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<!--/firebase-->
+<script src="cachi.js"></script>
+<style>
+:root{color-scheme:light dark;--sol:#ffc72c;--tinta:#2b1240;--azul:#0b5bd3;
+--bg:light-dark(#fff,#1b0b29);--ink:light-dark(#2b1240,#f7effc);--sua:light-dark(#6a5578,#c5b2d3);--lin:light-dark(#dfd6e6,#4a3260);--caja:light-dark(#f5f0f8,#2a163b);
+--ok:light-dark(#00705c,#5fe0c2);--okb:light-dark(#d5f5ec,#0c4439);--mal:light-dark(#b8232a,#ff9c98);--malb:light-dark(#ffe1df,#561a24);--enl:light-dark(#0b5bd3,#8fbcff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,7vw,52px)}h2{font-size:28px}h3{font-size:20px}p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--enl);outline-offset:3px}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;padding:10px 20px;border-radius:16px;font-weight:800;font-size:18px;background:var(--azul);color:#fff;box-shadow:0 5px 0 #073c8d}
+.b:active{transform:translateY(4px);box-shadow:0 1px 0 #073c8d}.b:disabled{background:var(--caja);color:var(--sua);box-shadow:0 5px 0 var(--lin);cursor:default;transform:none}
+.b.t{background:none;color:var(--enl);box-shadow:none}
+#v{min-height:100%;display:flex;flex-direction:column}#v>.port,#v>.fin,#v>.jue,#v>.carga{flex:1 0 auto;min-height:0;width:100%}
+.w{width:100%;max-width:680px;margin:0 auto;padding:0 18px}
+.cachi{display:block;width:100%;height:auto}
+.err{background:var(--malb);color:var(--mal);border-radius:14px;padding:12px 16px;font-weight:600}
+.carga{min-height:70%;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--sua)}.carga .cachi{width:150px;animation:s 1s ease-in-out infinite alternate}
+@keyframes s{to{transform:translateY(-10px)}}
+/* Portada y elección de nivel: campo amarillo */
+.sol{background:var(--sol);color:var(--tinta)}
+.port{min-height:100%;display:grid;align-content:center;gap:22px;padding-block:28px;text-align:center}.port .cachi{max-width:380px;margin:0 auto}
+.port p{font-size:19px;max-width:32em;margin:10px auto 0}.port .marca{font:800 26px "Baloo 2",sans-serif}
+#g-btn{display:flex;justify-content:center;min-height:46px}.port .b{max-width:340px;margin:0 auto}
+.niveles{display:grid;gap:14px;text-align:left}
+.niv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center;background:#fff;color:#2b1240;border-radius:22px;padding:16px;width:100%;text-align:left;box-shadow:0 6px 0 #d99a00}.niv:active{transform:translateY(4px);box-shadow:0 2px 0 #d99a00}
+.niv span{display:block;font-size:16px;color:#5a4569}.niv.act{outline:4px solid #0b5bd3}
+/* Ruta */
+.top{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:2px solid var(--lin)}.top .w{display:flex;align-items:center;gap:16px;min-height:58px;font-weight:800}
+.top .marca{font:800 24px "Baloo 2",sans-serif;margin-right:auto}.top button{min-height:44px;color:var(--enl);font-weight:800}.dato{font-size:15px;white-space:nowrap}.dato b{font-size:19px}
+.hoy{padding-block:22px}.hoy .w{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:16px;align-items:center}.hoy .b{margin-top:14px;max-width:320px}
+.barra{height:14px;border-radius:9px;background:var(--lin);overflow:hidden}.barra i{display:block;height:100%;background:var(--azul);border-radius:9px;transition:width .3s}.sol .barra{background:#fff;margin-top:12px;max-width:320px}
+.uni{padding:30px 0 6px}.uni header{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:14px;align-items:center}.uni p{color:var(--sua);font-size:16px;margin-top:4px}
+.sen{list-style:none;margin:10px 0 0;padding:0}.sen li{position:relative;padding:9px 0}
+.sen li+li::before{content:"";position:absolute;left:29px;top:-13px;height:26px;border-left:6px dotted var(--lin)}
+.paso{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;width:100%;text-align:left;min-height:64px}
+.paso i{position:relative;width:64px;height:58px;border-radius:32px 32px 14px 14px;background:var(--caja);border:4px solid var(--lin);display:grid;place-items:center;font:800 24px "Baloo 2",sans-serif;color:var(--sua)}
+.paso.ya i{background:#1f78f2;border-color:#0b4aad;color:#fff}.paso.va i{background:var(--sol);border-color:var(--tinta);color:var(--tinta)}
+.paso b{display:block;line-height:1.25}.paso span span{font-size:15px;color:var(--sua)}.paso:disabled{cursor:default}.paso:disabled b{color:var(--sua)}
+.pie{padding:34px 0 40px;color:var(--sua);font-size:15px;display:grid;gap:10px}.pie a{color:var(--enl)}.pie button{color:var(--enl);font-weight:800;min-height:44px;text-align:left}
+/* Lección */
+.jue{min-height:100%;display:flex;flex-direction:column}.jue .cab{display:flex;align-items:center;gap:14px;padding-block:12px}.jue .barra{flex:1}.jue .sal{width:44px;height:44px;font-size:26px;color:var(--sua)}
+.vid{display:flex;gap:3px;align-items:center}.vid i{width:12px;height:20px;border-radius:6px 6px 3px 3px;background:#1f78f2}.vid i.no{background:var(--lin)}
+.cuer{flex:1;padding-block:14px 24px;display:grid;align-content:start;gap:16px}.cuer h2{font-size:25px;line-height:1.2}
+.hechos{background:var(--caja);border-radius:18px;padding:16px 18px}
+.ops{display:grid;gap:12px}.op{min-height:56px;padding:12px 16px;border:3px solid var(--lin);border-radius:16px;text-align:left;font-weight:600;background:var(--bg);line-height:1.35}
+.op[aria-pressed=true]{border-color:var(--enl);background:var(--caja)}.op.si{border-color:var(--ok);background:var(--okb)}.op.no{border-color:var(--mal);background:var(--malb)}.op.sin{opacity:.45}
+.dos{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.dos .op{font-size:15.5px;padding:10px 12px}
+.frase{font-size:21px;line-height:1.6;font-weight:600}.frase u{text-decoration:none;border-bottom:4px solid var(--enl);padding:0 10px;color:var(--enl);font-weight:800}
+.res{position:sticky;bottom:0;padding:16px 0 calc(18px + env(safe-area-inset-bottom,0px));border-top:2px solid var(--lin);background:var(--bg)}.res.si{background:var(--okb);border-color:var(--ok)}.res.no{background:var(--malb);border-color:var(--mal)}
+.res h3{margin-bottom:4px}.res.si h3{color:var(--ok)}.res.no h3{color:var(--mal)}.res .txt{margin-bottom:14px;max-height:34vh;overflow:auto;font-size:16px}
+.ref{color:var(--enl);font-weight:800;text-decoration:underline;font-size:15px}
+.fin{min-height:100%;display:grid;align-content:center;gap:18px;padding-block:28px;text-align:center}.fin .cachi{max-width:300px;margin:0 auto}
+.cif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cif b{display:block;font:800 38px/1 "Baloo 2",sans-serif}
+dialog{border:0;border-radius:22px;padding:22px;max-width:min(620px,calc(100vw - 28px));width:100%;max-height:82vh;overflow:auto;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1b0b29b3}
+dialog .ley{white-space:pre-line;margin:12px 0 18px;font-size:16.5px}dialog small{color:var(--sua);font-size:15px;display:block;margin-top:4px}
+@media(max-width:520px){.hoy .w{grid-template-columns:minmax(0,1fr) 120px}.top .w{gap:12px}.dato em{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+em{font-style:normal}
+</style>
+</head>
+<body>
+<main id="v"></main>
+<dialog id="d"></dialog>
+<script>
+{
+const $ = id => document.getElementById(id), v = $('v');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fechaVE = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('/') : '';
+const mezcla = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const NIV = [
+  ['cero', 'Empiezo de cero', 'Sin saber nada de leyes. Palabras sencillas y situaciones de la vida diaria.', 1],
+  ['estudiante', 'Estudio Derecho', 'Teoría del delito, delitos y proceso, con casos como los del examen.', 4],
+  ['abogado', 'Soy abogado y repaso', 'Directo al proceso y a los criterios del TSJ, con casos difíciles.', 7]
+];
+const DEMO = window.FUERO_DEMO || null;
+let auth = null, llamar, datos = null, J = null;
+const msgErr = e => !navigator.onLine ? 'No hay conexión a internet.' : e && e.code === 'deadline-exceeded' ? 'El servidor tardó demasiado. Intenta de nuevo.' : e && e.code === 'internal' ? 'No pudimos conectar con el servidor. Intenta de nuevo.' : (e && e.message) || 'Algo falló.';
+const cargando = t => { v.innerHTML = '<div class="carga" role="status">' + cachi() + t + '</div>'; };
+const pon = h => { v.innerHTML = h; scrollTo(0, 0); };
+function fallo(e, otra) { pon('<div class="w fin">' + cachi({ animo: 'triste' }) + '<div class="err">' + esc(msgErr(e)) + '</div><button class="b" id="otra">Reintentar</button></div>'); $('otra').onclick = otra; }
+
+// ===== Entrada =====
+function portada() {
+  pon('<div class="sol port"><div class="w"><div class="marca">Fuero</div>' + cachi({ animo: 'feliz' }) + '<h1>Aprende derecho penal en cinco minutos al día</h1><p>Lecciones cortas con la ley venezolana vigente y las sentencias del Tribunal Supremo de Justicia.</p></div>' +
+    '<div class="w"><div id="g-btn"></div><button class="b" id="entrar" hidden>Entrar con Google</button><div class="err" id="err" hidden></div></div></div>');
+  $('entrar').onclick = entrar; iniciarGIS(); setTimeout(() => { if (!gis) respaldoGoogle(); }, 6000);
+}
+function errEntrada(e) { const x = $('err'); if (x) { x.textContent = 'No se pudo entrar con Google: ' + msgErr(e); x.hidden = false; } }
+async function entrar() {
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await auth.signInWithPopup(p); } catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') { try { return await auth.signInWithRedirect(p); } catch (e2) { e = e2; } }
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') errEntrada(e);
+  }
+}
+let gis = false;
+function respaldoGoogle() { if ($('entrar')) $('entrar').hidden = false; }
+function iniciarGIS() {
+  gis = false;
+  if (!window.google || !google.accounts || !$('g-btn')) return;
+  try {
+    google.accounts.id.initialize({ client_id: '137166482903-jgvtlml0bb9g4jkq99iuqj60s2dpal54.apps.googleusercontent.com', callback: r => auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(errEntrada), use_fedcm_for_button: true, itp_support: true, context: 'signin', ux_mode: 'popup' });
+    google.accounts.id.renderButton($('g-btn'), { type: 'standard', theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es', width: 300 });
+    gis = true;
+  } catch (e) { respaldoGoogle(); }
+}
+window.fueroGIS = iniciarGIS;
+
+function elegir() {
+  const act = datos && datos.perfil.nivel;
+  pon('<div class="sol port"><div class="w"><h1>¿Desde dónde empiezas?</h1><p>Tu curso se arma según lo que elijas. Puedes cambiarlo cuando quieras sin perder tu avance.</p></div><div class="w niveles">' +
+    NIV.map(n => '<button class="niv' + (n[0] === act ? ' act' : '') + '" data-n="' + n[0] + '">' + cachi({ hechas: n[3], total: 7 }) + '<div><h3>' + n[1] + '</h3><span>' + n[2] + '</span></div></button>').join('') +
+    '</div>' + (act ? '<button class="b" id="vol">Seguir en mi curso</button>' : '') + '</div>');
+  v.querySelectorAll('.niv').forEach(b => b.onclick = () => ruta(b.dataset.n));
+  if (act) $('vol').onclick = () => ruta();
+}
+
+// ===== Curso =====
+async function ruta(nivel) {
+  cargando('Armando tu curso…');
+  try { datos = await llamar('fueroRuta', nivel ? { nivel } : {}); } catch (e) { return fallo(e, () => ruta(nivel)); }
+  if (!datos.perfil.nivel) return elegir();
+  pintarRuta();
+}
+function pintarRuta() {
+  const p = datos.perfil, us = datos.unidades.filter(u => u.lecciones.length), pend = datos.unidades.filter(u => !u.lecciones.length);
+  const todas = us.flatMap(u => u.lecciones.map(l => ({ u, l }))), sig = todas.find(x => !x.l.hecha), hechas = todas.filter(x => x.l.hecha).length;
+  const libre = p.nivel === 'abogado', falta = Math.max(0, p.meta - p.hoy);
+  let h = '<div class="top"><div class="w"><span class="marca">Fuero</span><span class="dato"><b>' + p.racha + '</b> ' + (p.racha === 1 ? 'día' : 'días') + '<em> de racha</em></span><span class="dato"><b>' + p.xp + '</b> puntos</span><button id="niv">Nivel</button></div></div>' +
+    '<section class="sol hoy"><div class="w"><div><h2>' + (!todas.length ? 'Tu curso está en preparación' : sig ? esc(sig.l.titulo) : '¡Curso al día!') + '</h2><p>' +
+    (!todas.length ? 'Las primeras lecciones de este nivel se publicarán pronto.' : falta ? 'Hoy llevas ' + p.hoy + ' de ' + p.meta + ' puntos.' : 'Meta de hoy cumplida.') + '</p>' + (todas.length ? '<div class="barra"><i style="width:' + Math.min(100, p.hoy * 100 / p.meta) + '%"></i></div>' : '') +
+    (sig ? '<button class="b" id="seguir">' + (hechas ? 'Continuar' : 'Empezar') + '</button>' : '') + '</div>' + cachi({ hechas, total: todas.length || 7, animo: todas.length && !falta ? 'feliz' : 'normal' }) + '</div></section><div class="w">';
+  if (datos.fallos) h += '<div style="padding-top:22px"><button class="b" id="rep">Repasar ' + datos.fallos + (datos.fallos === 1 ? ' error' : ' errores') + '</button></div>';
+  let n = 0;
+  h += us.map(u => {
+    const c = u.lecciones.filter(l => l.hecha).length;
+    return '<section class="uni"><header><div><h2>' + esc(u.titulo) + '</h2><p>' + esc(u.descripcion) + '</p></div>' + cachi({ hechas: c, total: u.lecciones.length }) + '</header><ol class="sen">' + u.lecciones.map((l, i) => {
+      const k = n++, va = sig && todas[k] === sig, abre = l.hecha || va || libre;
+      return '<li><button class="paso' + (l.hecha ? ' ya' : va ? ' va' : '') + '" data-k="' + k + '"' + (abre ? '' : ' disabled') + '><i>' + (l.hecha ? '✓' : i + 1) + '</i><span><b>' + esc(l.titulo) + '</b><span>' + (l.hecha ? 'Mejor resultado: ' + esc(l.hecha.mejor) + ' de ' + esc(l.hecha.n) : abre ? esc(l.objetivo) : 'Termina la anterior para abrirla') + '</span></span></button></li>';
+    }).join('') + '</ol></section>';
+  }).join('');
+  if (pend.length && us.length) h += '<section class="uni"><h2>Próximas unidades</h2><p>' + esc(pend.map(u => u.titulo).join(', ')) + '.</p></section>';
+  h += '<footer class="pie"><p>Material de estudio. No sustituye la consulta con un abogado. Verifica siempre la vigencia de la norma.</p>' + (DEMO ? '<p>' + esc(DEMO.nota) + '</p>' : '<p>Consultora Iuris. <a href="../jurisprudencia.html">Buscar jurisprudencia</a></p><button id="salir">Cerrar sesión</button>') + '</footer></div>';
+  pon(h);
+  $('niv').onclick = elegir;
+  if (sig) $('seguir').onclick = () => abrir(sig.u.m, sig.l.id);
+  if (datos.fallos) $('rep').onclick = repaso;
+  if ($('salir')) $('salir').onclick = () => auth.signOut();
+  v.querySelectorAll('.paso:not(:disabled)').forEach(b => b.onclick = () => { const x = todas[+b.dataset.k]; abrir(x.u.m, x.l.id); });
+}
+
+// ===== Lección =====
+async function abrir(m, l) {
+  cargando('Abriendo la lección…');
+  let L; try { L = await llamar('fueroLeccion', { nivel: datos.perfil.nivel, m, l }); } catch (e) { return fallo(e, () => abrir(m, l)); }
+  J = { tipo: 'leccion', L, fuentes: L.fuentes, cola: L.ejercicios.map((e, i) => ({ e, i })), total: L.ejercicios.length, listas: 0, vidas: 5, mal: new Set(), otra: () => abrir(m, l) };
+  pon('<div class="w fin">' + cachi() + '<h1>' + esc(L.titulo) + '</h1><p>' + conRefs(L.idea || L.objetivo, '') + '</p><button class="b" id="ya">Empezar</button><button class="b t" id="no">Volver al curso</button></div>');
+  $('ya').onclick = jugar; $('no').onclick = () => ruta(); enlazarRefs();
+}
+async function repaso() {
+  cargando('Buscando tus errores…');
+  let r; try { r = await llamar('fueroRepaso', { nivel: datos.perfil.nivel }); } catch (e) { return fallo(e, repaso); }
+  if (!r.ejercicios.length) return ruta();
+  J = { tipo: 'repaso', fuentes: r.fuentes, cola: r.ejercicios.map((e, i) => ({ e, i })), total: r.ejercicios.length, listas: 0, vidas: Infinity, mal: new Set(), ids: r.ejercicios.map(e => e.id), otra: repaso };
+  jugar();
+}
+const conRefs = (t, pre) => esc(t).replace(/\s*\[([LS]\d{1,2})\]/g, (m, r) => {
+  const a = (J.fuentes.arts || []).find(x => x.ref === pre + r), s = (J.fuentes.sents || []).find(x => x.ref === pre + r);
+  return a || s ? ' <button class="ref" data-r="' + esc(pre + r) + '">' + (a ? 'Art. ' + esc(a.num) + ' ' + esc(a.ley) : 'Sent. ' + esc(s.numero)) + '</button>' : '';
+});
+function enlazarRefs() { v.querySelectorAll('.ref').forEach(b => b.onclick = () => fuente(b.dataset.r)); }
+function dialogo(h) { $('d').innerHTML = h; $('d').showModal(); const c = $('cerrar'); if (c) c.onclick = () => $('d').close(); }
+function fuente(r) {
+  const a = (J.fuentes.arts || []).find(x => x.ref === r), s = (J.fuentes.sents || []).find(x => x.ref === r);
+  const cr = s && [].concat(s.criterio || []);
+  dialogo((a ? '<h3>Artículo ' + esc(a.num) + ', ' + esc(a.nombre) + '</h3>' + (a.reforma ? '<small>Texto vigente. Gaceta Oficial ' + esc(a.reforma.gaceta) + ' ' + esc(fechaVE(a.reforma.fecha)) + '</small>' : '') + '<div class="ley">' + esc(a.texto) + '</div>'
+    : '<h3>' + esc(s.salaNombre) + ', sentencia ' + esc(s.numero) + '</h3><small>' + esc(fechaVE(s.fecha)) + (s.vinculante ? '. Criterio vinculante' : '') + '</small><div class="ley">' + esc(cr.length ? cr.map(x => '«' + x + '»').join('\n\n') : s.decision) + '</div>' +
+      (s.id ? '<p style="margin-bottom:16px"><a class="ref" href="../s/' + encodeURIComponent(s.id) + '" target="_blank" rel="noopener">Leer la sentencia completa</a></p>' : '')) + '<button class="b" id="cerrar">Cerrar</button>');
+}
+const vidas = () => J.vidas === Infinity ? '' : '<div class="vid" role="img" aria-label="Te quedan ' + J.vidas + ' placas">' + [0, 1, 2, 3, 4].map(i => '<i class="' + (i < J.vidas ? '' : 'no') + '"></i>').join('') + '</div>';
+
+function jugar() {
+  if (!J.cola.length) return terminar();
+  const { e, i } = J.cola[0], pre = e.pre || '';
+  let cuerpo, sel = null;
+  const ops = (e.t === 'vf' ? [[true, 'Verdadero'], [false, 'Falso']] : e.op ? mezcla(e.op.map((o, k) => [k, o])) : []);
+  const botones = '<div class="ops">' + ops.map((o, k) => '<button class="op" aria-pressed="false" data-k="' + k + '">' + esc(o[1]) + '</button>').join('') + '</div>';
+  if (e.t === 'hueco') { const [a, b] = e.p.split('___'); cuerpo = '<h2>Completa la frase</h2><p class="frase">' + conRefs(a, pre) + '<u id="hue">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>' + conRefs(b, pre) + '</p>' + botones; }
+  else if (e.t === 'par') {
+    const izq = mezcla(e.pares.map((x, k) => [k, x[0]])), der = mezcla(e.pares.map((x, k) => [k, x[1]]));
+    cuerpo = '<h2>' + conRefs(e.p, pre) + '</h2><div class="ops dos">' + izq.map((x, k) => '<button class="op" data-l="0" data-k="' + x[0] + '" aria-pressed="false">' + esc(x[1]) + '</button><button class="op" data-l="1" data-k="' + der[k][0] + '" aria-pressed="false">' + esc(der[k][1]) + '</button>').join('') + '</div>';
+  } else cuerpo = (e.t === 'caso' ? '<div class="hechos">' + conRefs(e.hechos, pre) + '</div>' : '') + (e.t === 'vf' ? '<p>¿Verdadero o falso?</p>' : '') + '<h2>' + conRefs(e.p, pre) + '</h2>' + botones;
+  pon('<div class="jue"><div class="w cab"><button class="sal" id="sal" aria-label="Salir de la lección">×</button><div class="barra"><i style="width:' + J.listas * 100 / J.total + '%"></i></div>' + vidas() + '</div><div class="w cuer">' + cuerpo + '</div><div class="res" id="res" aria-live="polite"><div class="w">' + (e.t === 'par' ? '<p>Toca un concepto y luego su pareja.</p>' : '<button class="b" id="com" disabled>Comprobar</button>') + '</div></div></div>');
+  $('sal').onclick = salir; enlazarRefs();
+  const bs = [...v.querySelectorAll('.op')];
+
+  const cerrar = bien => {
+    J.cola.shift();
+    if (bien) J.listas++; else { J.mal.add(i); if (J.vidas !== Infinity) J.vidas--; J.cola.push({ e, i }); }   // lo fallado vuelve al final
+    v.querySelector('.barra i').style.width = J.listas * 100 / J.total + '%';
+    const vd = v.querySelector('.vid'); if (vd) vd.outerHTML = vidas();
+    const r = $('res'); r.className = 'res ' + (bien ? 'si' : 'no');
+    r.innerHTML = '<div class="w"><h3>' + (bien ? '¡Correcto!' : 'Todavía no') + '</h3><div class="txt">' + conRefs(e.por, pre) + '</div><button class="b" id="con">Continuar</button></div>';
+    enlazarRefs(); $('con').onclick = () => J.vidas <= 0 ? sinVidas() : jugar(); $('con').focus({ preventScroll: true });
+  };
+  if (e.t === 'par') {
+    let hechas = 0, errores = 0;
+    bs.forEach(b => b.onclick = () => {
+      if (sel === b) { b.setAttribute('aria-pressed', 'false'); sel = null; return; }
+      if (!sel || sel.dataset.l === b.dataset.l) { if (sel) sel.setAttribute('aria-pressed', 'false'); sel = b; b.setAttribute('aria-pressed', 'true'); return; }
+      const a = sel; sel = null; a.setAttribute('aria-pressed', 'false');
+      if (a.dataset.k === b.dataset.k) { [a, b].forEach(x => { x.classList.add('si'); x.disabled = true; }); if (++hechas === e.pares.length) cerrar(errores < 2); }
+      else { errores++; [a, b].forEach(x => { x.classList.add('no'); setTimeout(() => x.classList.remove('no'), 600); }); }
+    });
+    return;
+  }
+  bs.forEach(b => b.onclick = () => {
+    bs.forEach(x => x.setAttribute('aria-pressed', x === b)); sel = +b.dataset.k; $('com').disabled = false;
+    if ($('hue')) $('hue').textContent = ops[sel][1];
+  });
+  $('com').onclick = () => {
+    const bien = ops[sel][0] === e.ok;
+    bs.forEach((b, k) => { b.disabled = true; b.classList.add(ops[k][0] === e.ok ? 'si' : k === sel ? 'no' : 'sin'); });
+    cerrar(bien);
+  };
+}
+function salir() {
+  dialogo('<h3>¿Salir de la lección?</h3><p style="margin:8px 0 18px">Perderás el avance de esta partida.</p><button class="b" id="cerrar">Seguir aquí</button><button class="b t" id="irse">Salir</button>');
+  $('irse').onclick = () => { $('d').close(); ruta(); };
+}
+function sinVidas() {
+  pon('<div class="w fin">' + cachi({ hechas: 0, total: 7, animo: 'triste' }) + '<h1>Cachi se quedó sin placas</h1><p>Fallaste cinco veces. Relee la idea principal y vuelve a intentarlo.</p><button class="b" id="ya">Intentar otra vez</button><button class="b t" id="no">Volver al curso</button></div>');
+  $('ya').onclick = J.otra; $('no').onclick = () => ruta();
+}
+async function terminar() {
+  cargando('Guardando tu avance…');
+  const n = J.total, nivel = datos.perfil.nivel; let r;
+  try {
+    r = J.tipo === 'leccion' ? await llamar('fueroTerminar', { nivel, m: J.L.m, l: J.L.l, t: J.L.t, mal: [...J.mal] })
+      : await llamar('fueroRepaso', { nivel, bien: J.ids.filter((x, k) => !J.mal.has(k)) });
+  } catch (e) { return fallo(e, terminar); }
+  const bien = n - J.mal.size;
+  pon('<div class="sol fin"><div class="w">' + cachi({ animo: 'feliz' }) + '<h1>' + (bien === n ? '¡Sin un solo error!' : J.tipo === 'repaso' ? 'Repaso terminado' : 'Lección completada') + '</h1></div><div class="w cif"><div><b>' + bien + '/' + n + '</b>al primer intento</div><div><b>+' + r.xp + '</b>puntos</div><div><b>' + r.perfil.racha + '</b>' + (r.perfil.racha === 1 ? 'día' : 'días') + ' de racha</div></div><div class="w"><button class="b" id="ya">Continuar</button></div></div>');
+  $('ya').onclick = () => ruta();
+}
+
+// ===== Arranque =====
+cargando('Cargando…');
+if (DEMO) { llamar = DEMO.llamar; elegir(); }
+else {
+  const app = firebase.apps.find(a => a.name === 'di') || firebase.initializeApp({ apiKey: 'AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70', authDomain: 'privadosayuda-f01f1.firebaseapp.com', projectId: 'privadosayuda-f01f1', messagingSenderId: '137166482903', appId: '1:137166482903:web:1221fa92f4ed9fa5902f92' }, 'di');   // misma sesión de Google que la Escuela y Despacho Iuris
+  const fns = app.functions('us-central1'); auth = app.auth(); auth.languageCode = 'es';
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { auth.useEmulator('http://localhost:9099'); fns.useEmulator('localhost', 5001); }
+  llamar = (n, d) => fns.httpsCallable(n, { timeout: 60000 })(d || {}).then(r => r.data);
+  auth.getRedirectResult().catch(errEntrada);
+  auth.onAuthStateChanged(u => u ? ruta() : portada());
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+}
+}
+</script>
+<!--firebase-->
+<script src="https://accounts.google.com/gsi/client" async defer onload="fueroGIS()"></script>
+<!--/firebase-->
+</body>
+</html>

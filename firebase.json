@@ -41,6 +41,15 @@
         ]
       },
       {
+        "source": "/fuero/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/laboral/**",
         "headers": [
           {

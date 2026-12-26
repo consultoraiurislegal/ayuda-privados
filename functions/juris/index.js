@@ -1410,3 +1410,6 @@ exports.escuelaAdmin = F.runWith({ memory: '2GB', timeoutSeconds: 300, secrets: 
   if (accion === 'retirar') { await db.ref(base + '/publicada').remove(); await db.ref('escuela/publicadas/' + data.m + '/' + data.l).remove(); return { ok: true }; }
   throw err('invalid-argument', 'Acción no válida.');
 });
+
+// FUERO: derecho penal en lecciones cortas, con un curso por nivel (consultoraiuris.web.app/fuero/)
+Object.assign(exports, require('./fuero')({ F, db, err, esAdmin, val, gemini, fuentesLeccion, textoFuentes }));

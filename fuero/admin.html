@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fuero, preparar cursos</title>
+<link rel="icon" href="icono-192.png">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#2b1240;background:#fff}
+header{background:#ffc72c;padding:14px 18px}h1{font-size:22px;margin:0}h2{font-size:20px;margin:24px 0 6px}h3{font-size:17px;margin:0 0 8px}
+main{max-width:860px;margin:0 auto;padding:16px 16px 90px}button,select,textarea,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #b9a9c6;background:#fff;font-weight:600;cursor:pointer}button.p{background:#0b5bd3;border-color:#0b5bd3;color:#fff}button.x{color:#b8232a}button:disabled{opacity:.5}
+.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.l{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid #dfd6e6;border-radius:0;font-weight:400}
+.e{font-size:14px;color:#6a5578;white-space:nowrap}.e.si{color:#00705c;font-weight:700}.e.bo{color:#0b5bd3;font-weight:700}
+textarea,input[type=text]{width:100%;padding:10px;border:1px solid #b9a9c6;border-radius:10px;background:#fff}textarea{min-height:76px;resize:vertical}label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+.q{border:1px solid #dfd6e6;border-radius:14px;padding:14px;margin:14px 0}.o{display:flex;gap:8px;align-items:center;margin:6px 0}.o input[type=radio]{width:22px;height:22px;flex:none}
+.m{border-radius:10px;padding:10px 14px;margin:10px 0;background:#f5f0f8}.m.mal{background:#ffe1df;color:#8d161c}.m.ok{background:#d5f5ec;color:#00503f}
+details{border:1px solid #dfd6e6;border-radius:10px;padding:10px 14px;margin:8px 0}summary{cursor:pointer;font-weight:600}.tx{white-space:pre-line;font-size:15px;margin-top:8px}a{color:#0b5bd3}
+</style>
+</head>
+<body>
+<header><h1>Fuero: preparar, revisar y publicar</h1></header>
+<main id="v">Cargando…</main>
+<script>
+// Misma sesión de administrador que el portal (aplicación predeterminada de Firebase en este navegador)
+firebase.initializeApp({ apiKey: 'AIzaSyB_mCIiDNydYbspCYOEiBiXlOF3og_Va70', authDomain: 'privadosayuda-f01f1.firebaseapp.com', databaseURL: 'https://privadosayuda-f01f1-default-rtdb.firebaseio.com/', projectId: 'privadosayuda-f01f1', messagingSenderId: '137166482903', appId: '1:137166482903:web:1221fa92f4ed9fa5902f92' });
+const auth = firebase.auth(), fns = firebase.app().functions('us-central1');
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { auth.useEmulator('http://localhost:9099'); fns.useEmulator('localhost', 5001); }
+const llamar = d => fns.httpsCallable('fueroAdmin', { timeout: 300000 })(d).then(r => r.data);
+const $ = id => document.getElementById(id), v = $('v');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TIPO = { op: 'Selección', vf: 'Verdadero o falso', par: 'Unir parejas', hueco: 'Completar la frase', caso: 'Caso práctico' };
+let nivel = 'cero', curso = null, act = null, ed = null, parar = false, corriendo = false;
+const aviso = (t, c) => { const m = $('m'); if (m) { m.className = 'm ' + (c || ''); m.textContent = t; } };
+const msg = e => /deadline/.test(String(e && e.code)) ? 'El servidor tardó demasiado. Intente otra vez.' : (e && e.message) || String(e);
+
+auth.onAuthStateChanged(async u => {
+  let ok = false; try { ok = !!(u && (await u.getIdTokenResult()).claims.rol === 'admin'); } catch (e) { }
+  if (!ok) { v.innerHTML = '<p>Inicie sesión como administrador en el <a href="../portal-cliente.html">portal</a> y vuelva a abrir esta página en el mismo navegador.</p>'; return; }
+  verCurso();
+});
+async function verCurso() {
+  act = ed = null; v.innerHTML = '<p>Cargando el curso…</p>';
+  try { curso = await llamar({ accion: 'curso', nivel }); } catch (e) { v.innerHTML = '<div class="m mal">' + esc(msg(e)) + '</div>'; return; }
+  const ls = curso.unidades.flatMap(u => u.lecciones);
+  v.innerHTML = '<div class="f"><label for="n" style="margin:0">Curso</label><select id="n" style="min-height:44px"><option value="cero">Empieza de cero</option><option value="estudiante">Estudiante de Derecho</option><option value="abogado">Abogado que repasa</option></select>' +
+    '<span>' + ls.filter(l => l.publicada).length + ' publicadas, ' + ls.filter(l => l.borrador).length + ' con borrador, ' + ls.length + ' en total</span></div><p>La IA redacta solo con los artículos vigentes y las sentencias de su base. Los alumnos ven una lección cuando usted la publica.</p><div id="m"></div>' +
+    curso.unidades.map((u, i) => '<h2>' + esc(u.titulo) + '</h2><div class="f"><button data-u="' + i + '">Generar los borradores que faltan</button></div>' + u.lecciones.map(l => '<button class="l" data-a="' + u.m + '/' + l.id + '"><span>' + esc(l.titulo) + '</span><span class="e ' + (l.publicada ? 'si">Publicada' : l.borrador ? 'bo">Por revisar' : '">Sin borrador') + '</span></button>').join('')).join('');
+  $('n').value = nivel; $('n').onchange = e => { parar = true; nivel = e.target.value; verCurso(); };
+  v.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { parar = true; const [m, l] = b.dataset.a.split('/'); verLeccion(m, l); });
+  v.querySelectorAll('[data-u]').forEach(b => b.onclick = () => corriendo ? (parar = true) : unidad(curso.unidades[+b.dataset.u], b));
+}
+async function unidad(u, b) {
+  const n0 = nivel, faltan = u.lecciones.filter(l => !l.borrador); if (!faltan.length) return aviso('Esta unidad ya tiene todos sus borradores.');
+  corriendo = true; parar = false; b.textContent = 'Detener al terminar esta lección'; const malas = [];
+  for (let i = 0; i < faltan.length && !parar; i++) {
+    aviso('Redactando ' + (i + 1) + ' de ' + faltan.length + ': ' + faltan[i].titulo + '. No cierre esta página.');
+    try { await llamar({ accion: 'borrador', nivel: n0, m: u.m, l: faltan[i].id }); } catch (e) { malas.push(faltan[i].titulo + ': ' + msg(e)); }
+  }
+  corriendo = false; if (act || nivel !== n0) return;
+  await verCurso(); aviso(malas.length ? 'No se pudieron generar: ' + malas.join(' | ') : 'Listo. Abra cada lección para revisarla y publicarla.', malas.length ? 'mal' : 'ok');
+}
+async function verLeccion(m, l) {
+  act = { m, l }; v.innerHTML = '<p>Abriendo…</p>';
+  try { Object.assign(act, await llamar({ accion: 'ver', nivel, m, l })); } catch (e) { v.innerHTML = '<div class="m mal">' + esc(msg(e)) + '</div><button onclick="verCurso()">Volver</button>'; return; }
+  ed = act.borrador ? JSON.parse(JSON.stringify(act.borrador.contenido)) : null; pintar(); scrollTo(0, 0);
+}
+function pintar() {
+  const b = act.borrador, f = (b && b.fuentes) || {};
+  let h = '<button onclick="verCurso()">Volver al curso</button><h2>' + esc(act.titulo) + '</h2><p>' + esc(act.objetivo) + '</p><p>' + (act.publicada ? 'Publicada el ' + new Date(act.publicada).toLocaleString('es-VE') + '.' : 'Sin publicar.') + '</p>' +
+    '<div class="f"><button id="gen"' + (b ? '' : ' class="p"') + '>' + (b ? 'Generar otro borrador' : 'Generar borrador') + '</button>' + (act.publicada ? '<button class="x" id="ret">Retirar publicación</button>' : '') + '</div>';
+  if (ed) {
+    if ((b.malos || []).length) h += '<div class="m">El programa descartó ' + b.malos.length + ' ejercicios sin respaldo suficiente: ' + esc(b.malos.map(x => x.motivo).join('; ')) + '.</div>';
+    h += '<h2>Fuentes</h2><p>Compare cada respuesta con su fuente antes de publicar.</p>' + (f.arts || []).map(a => '<details><summary>' + a.ref + ': artículo ' + esc(a.num) + ', ' + esc(a.nombre) + (a.texto ? '' : ' (no cargado)') + '</summary><div class="tx">' + esc(a.texto || '') + '</div></details>').join('') +
+      (f.sents || []).map(s => '<details><summary>' + s.ref + ': ' + esc(s.salaNombre) + ', N° ' + esc(s.numero) + ', ' + esc(s.fecha) + (s.vinculante ? ' (vinculante)' : '') + '</summary><div class="tx">' + esc((s.criterio || []).join('\n\n') || s.decision) + '</div><a href="../s/' + encodeURIComponent(s.id) + '" target="_blank">Sentencia completa</a></details>').join('') +
+      '<h2>Lección</h2><label for="idea">Idea principal</label><textarea id="idea">' + esc(ed.idea) + '</textarea>' +
+      (ed.ejercicios || []).map((e, i) => '<div class="q" data-i="' + i + '"><h3>' + (i + 1) + '. ' + TIPO[e.t] + '</h3>' + (e.t === 'caso' ? '<label>Hechos</label><textarea data-c="hechos">' + esc(e.hechos) + '</textarea>' : '') + '<label>' + (e.t === 'hueco' ? 'Frase literal, con ___ en el espacio' : 'Enunciado') + '</label><textarea data-c="p">' + esc(e.p) + '</textarea><label>' + (e.t === 'par' ? 'Parejas' : 'Respuesta: marque la correcta') + '</label>' +
+        (e.t === 'par' ? e.pares.map((x, k) => '<div class="o"><input type="text" data-p="' + k + '" value="' + esc(x[0]) + '" aria-label="Concepto"><input type="text" data-s="' + k + '" value="' + esc(x[1]) + '" aria-label="Pareja"></div>').join('')
+          : (e.t === 'vf' ? ['Verdadero', 'Falso'] : e.op).map((o, k) => '<div class="o"><input type="radio" name="r' + i + '" value="' + k + '" aria-label="Correcta"' + ((e.t === 'vf' ? (e.ok ? 0 : 1) : e.ok) === k ? ' checked' : '') + '>' + (e.t === 'vf' ? o : '<input type="text" data-o="' + k + '" value="' + esc(o) + '" aria-label="Opción">') + '</div>').join('')) +
+        '<label>Explicación, con su cita entre corchetes</label><textarea data-c="por">' + esc(e.por) + '</textarea><button class="x" data-del="' + i + '">Eliminar ejercicio</button></div>').join('') +
+      '<div class="f"><button id="gua">Guardar borrador</button><button class="p" id="pub">Publicar</button></div>';
+  }
+  v.innerHTML = h + '<div id="m" role="status"></div>';
+  $('gen').onclick = ev => b && ev.target.dataset.s !== '1' ? (ev.target.dataset.s = '1', ev.target.textContent = 'Se perderán sus cambios. Toque otra vez para confirmar') : hacer('borrador', 'La IA está redactando con las fuentes. Puede tardar un par de minutos…');
+  if ($('ret')) $('ret').onclick = () => hacer('retirar', 'Retirando…');
+  if (ed) { $('gua').onclick = () => hacer('guardar', 'Guardando…'); $('pub').onclick = () => hacer('publicar', 'Publicando…'); }
+  v.querySelectorAll('[data-del]').forEach(x => x.onclick = () => { leer(); ed.ejercicios.splice(+x.dataset.del, 1); const y = scrollY; pintar(); scrollTo(0, y); });
+}
+function leer() {
+  ed.idea = $('idea').value;
+  v.querySelectorAll('.q').forEach(q => {
+    const e = ed.ejercicios[+q.dataset.i], r = q.querySelector('input[type=radio]:checked');
+    q.querySelectorAll('[data-c]').forEach(x => e[x.dataset.c] = x.value); q.querySelectorAll('[data-o]').forEach(x => e.op[+x.dataset.o] = x.value);
+    q.querySelectorAll('[data-p]').forEach(x => e.pares[+x.dataset.p][0] = x.value); q.querySelectorAll('[data-s]').forEach(x => e.pares[+x.dataset.s][1] = x.value);
+    if (r) e.ok = e.t === 'vf' ? r.value === '0' : +r.value;
+  });
+}
+async function hacer(accion, t) {
+  if (ed && accion !== 'borrador') leer();
+  const bs = [...v.querySelectorAll('button')]; bs.forEach(b => b.disabled = true); aviso(t);
+  try {
+    await llamar({ accion, nivel, m: act.m, l: act.l, contenido: ed, nuevas: accion === 'borrador' && !!act.borrador });
+    await verLeccion(act.m, act.l);
+    aviso({ borrador: 'Borrador listo. Revíselo antes de publicar.', guardar: 'Guardado. Aún no está publicado con estos cambios.', publicar: 'Publicada. Los alumnos de este nivel ya la ven.', retirar: 'Retirada. Los alumnos ya no la ven.' }[accion], 'ok'); if (accion !== 'borrador') $('m').scrollIntoView();
+  } catch (e) { bs.forEach(b => b.disabled = false); aviso(msg(e), 'mal'); }
+}
+</script>
+</body>
+</html>

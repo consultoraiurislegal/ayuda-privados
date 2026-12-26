@@ -1,0 +1,32 @@
+{
+  "id": "/fuero/",
+  "name": "Fuero, derecho penal",
+  "short_name": "Fuero",
+  "description": "Derecho penal venezolano en lecciones cortas, para quien empieza, estudiantes y abogados",
+  "start_url": "/fuero/",
+  "scope": "/fuero/",
+  "display": "standalone",
+  "background_color": "#ffc72c",
+  "theme_color": "#ffc72c",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
