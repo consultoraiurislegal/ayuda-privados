@@ -111,7 +111,7 @@ const PROGRAMAS = [
       ] },
       { id: 'delito', titulo: 'El delito', descripcion: 'Acción, tipicidad, antijuridicidad y culpabilidad.', lecciones: [
         L('dolo', 'Dolo e intención', 'Distinguir dolo, culpa y preterintención.', 'CP 61', 'dolo intencion'),
-        L('culpa', 'Delitos culposos', 'Conocer la estructura del delito culposo.', 'CP 61', 'imprudencia negligencia culposo'),
+        L('culpa', 'Delitos culposos', 'Conocer la estructura del delito culposo.', 'CP 61, CP 409', 'imprudencia negligencia culposo'),
         L('tipicidad', 'Tipicidad y calificación jurídica', 'Calificar correctamente los hechos.', '', 'tipicidad calificacion juridica')
       ] },
       { id: 'justificacion', titulo: 'Justificación e inimputabilidad', descripcion: 'Legítima defensa, estado de necesidad, cumplimiento del deber e inimputabilidad.', lecciones: [

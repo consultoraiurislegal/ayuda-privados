@@ -86,6 +86,8 @@ em{font-style:normal}
 const $ = id => document.getElementById(id), v = $('v');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fechaVE = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('/') : '';
+// Los textos sacados de un PDF traen números de página y renglones cortados
+const limpio = t => String(t || '').replace(/\n\s*\d{1,3}\s*(?=\n|$)/g, '').replace(/([^.:;\n])[ \t]*\n(?!\s*(\d{1,2}|[a-z])[.)])/g, '$1 ').replace(/\n(T[IÍ]TULO|CAP[IÍ]TULO) [\s\S]*$/i, '').trim().replace(/\.\n[^\n.]{3,60}$/, '.');
 const mezcla = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const NIV = [
   ['cero', 'Empiezo de cero', 'Sin saber nada de leyes. Palabras sencillas y situaciones de la vida diaria.', 1],
@@ -193,7 +195,7 @@ function dialogo(h) { $('d').innerHTML = h; $('d').showModal(); const c = $('cer
 function fuente(r) {
   const a = (J.fuentes.arts || []).find(x => x.ref === r), s = (J.fuentes.sents || []).find(x => x.ref === r);
   const cr = s && [].concat(s.criterio || []);
-  dialogo((a ? '<h3>Artículo ' + esc(a.num) + ', ' + esc(a.nombre) + '</h3>' + (a.reforma ? '<small>Texto vigente. Gaceta Oficial ' + esc(a.reforma.gaceta) + ' ' + esc(fechaVE(a.reforma.fecha)) + '</small>' : '') + '<div class="ley">' + esc(a.texto) + '</div>'
+  dialogo((a ? '<h3>Artículo ' + esc(a.num) + ', ' + esc(a.nombre) + '</h3>' + (a.reforma ? '<small>Texto vigente. Gaceta Oficial ' + esc(a.reforma.gaceta) + ' ' + esc(fechaVE(a.reforma.fecha)) + '</small>' : '') + '<div class="ley">' + esc(limpio(a.texto)) + '</div>'
     : '<h3>' + esc(s.salaNombre) + ', sentencia ' + esc(s.numero) + '</h3><small>' + esc(fechaVE(s.fecha)) + (s.vinculante ? '. Criterio vinculante' : '') + '</small><div class="ley">' + esc(cr.length ? cr.map(x => '«' + x + '»').join('\n\n') : s.decision) + '</div>' +
       (s.id ? '<p style="margin-bottom:16px"><a class="ref" href="../s/' + encodeURIComponent(s.id) + '" target="_blank" rel="noopener">Leer la sentencia completa</a></p>' : '')) + '<button class="b" id="cerrar">Cerrar</button>');
 }
