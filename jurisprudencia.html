@@ -333,7 +333,7 @@ function filtrados() {
 }
 function pintarRecientes() {
   const l = filtrados(), nuevas = IDX.filter(esNueva).length;
-  $('r-info').innerHTML = l.length + ' sentencias' + (nuevas ? ' · <b style="color:var(--ok)">' + nuevas + ' nuevas desde su última visita</b>' : '') + ' · Desde enero de 2026.';
+  $('r-info').innerHTML = l.length + ' sentencias' + (nuevas ? ' · <b style="color:var(--ok)">' + nuevas + ' nuevas desde su última visita</b>' : '');
   $('r-lista').innerHTML = l.length ? l.slice(0, mostrar).map(x => tarjeta(x)).join('') : '<div class="vacio">No hay sentencias con ese filtro.</div>';
   $('r-mas').style.display = l.length > mostrar ? '' : 'none';
 }
