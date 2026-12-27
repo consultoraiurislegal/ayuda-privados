@@ -331,9 +331,16 @@ function filtrados() {
   const q = norm($('f-texto').value).trim().split(/\s+/).filter(Boolean);
   return IDX.filter(x => (!salaR || x.s === salaR || (salaR === 'v' && x.v)) && (!q.length || q.every(w => norm([x.n, x.e, x.p, x.d, x.po, x.pa, fechaVE(x.f)].join(' ')).includes(w))));
 }
+// "Desde marzo de 2025": mes de la sentencia más antigua cargada (en la sala elegida). Se calcula solo.
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function desdeCuando() {
+  let min = '';
+  for (const x of IDX) if (fechaVE(x.f) && (!salaR || x.s === salaR || (salaR === 'v' && x.v)) && (!min || x.f < min)) min = x.f;
+  return min ? ' · Desde ' + MES_LARGO[+min.slice(5, 7) - 1] + ' de ' + min.slice(0, 4) + '.' : '';
+}
 function pintarRecientes() {
   const l = filtrados(), nuevas = IDX.filter(esNueva).length;
-  $('r-info').innerHTML = l.length + ' sentencias' + (nuevas ? ' · <b style="color:var(--ok)">' + nuevas + ' nuevas desde su última visita</b>' : '');
+  $('r-info').innerHTML = l.length + ' sentencias' + (nuevas ? ' · <b style="color:var(--ok)">' + nuevas + ' nuevas desde su última visita</b>' : '') + desdeCuando();
   $('r-lista').innerHTML = l.length ? l.slice(0, mostrar).map(x => tarjeta(x)).join('') : '<div class="vacio">No hay sentencias con ese filtro.</div>';
   $('r-mas').style.display = l.length > mostrar ? '' : 'none';
 }
