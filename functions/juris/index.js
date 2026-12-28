@@ -183,7 +183,7 @@ async function indice() {
   return cacheIndice;
 }
 
-exports.jurisIndice = F.https.onCall(async (data, context) => {
+exports.jurisIndice = F.runWith({ memory: '1GB', timeoutSeconds: 120 }).https.onCall(async (data, context) => {
   await lector(context);
   const lista = (await indice()).map(({ pr, ct, ...x }) => x);
   return { lista, salas: NOMBRE_SALA, actualizado: ((await db.ref('juris/ultimaRecoleccion').once('value')).val() || {}).t || null };
@@ -194,7 +194,7 @@ async function leerTexto(sala, id) {
   catch (e) { return ''; }
 }
 
-exports.jurisFicha = F.runWith({ memory: '512MB' }).https.onCall(async (data, context) => {
+exports.jurisFicha = F.runWith({ memory: '1GB' }).https.onCall(async (data, context) => {
   await cargarExtras();
   await lector(context);
   const id = String((data || {}).id || '').replace(/[^\w-]/g, '').slice(0, 140);
