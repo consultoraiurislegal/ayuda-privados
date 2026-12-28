@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#0f1b3d">
 <link rel="icon" href="android-chrome-192x192.png">
 <link rel="manifest" href="manifest-despacho.json">
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-messaging.js"></script>
+<script src="lib/firebase-8.10.0/firebase-app.js"></script>
+<script src="lib/firebase-8.10.0/firebase-auth.js"></script>
+<script src="lib/firebase-8.10.0/firebase-functions.js"></script>
+<script src="lib/firebase-8.10.0/firebase-messaging.js"></script>
 <style>
 :root{--n:#0f1b3d;--n2:#1a2a5c;--o:#b8924a;--o2:#d9b877;--bg:#f6f4ef;--t:#1d2433;--m:#5d6578;--ok:#1f7a4d;--err:#b3261e;--linea:#e6e1d6}
 *{box-sizing:border-box}
@@ -123,7 +123,19 @@ label.f{display:block;font-weight:600;color:var(--n);margin:10px 0 4px;font-size
   </div>
 </section>
 
-<section id="s-carga" class="pant"><div class="vacio" style="padding-top:120px"><div class="giro"></div>Cargando la jurisprudencia…</div></section>
+<section id="s-carga" class="pant on"><div class="vacio" style="padding-top:120px"><div class="giro"></div>Cargando la jurisprudencia…
+  <div id="lento" style="display:none;margin-top:18px"><p id="lento-txt"></p><button class="btn btn-g" onclick="location.reload()">🔄 Reintentar</button></div></div></section>
+<script>
+// Nunca dejar la página en blanco: si no arranca en 12 s, se dice por qué y se ofrece reintentar.
+window.arranco = false;
+setTimeout(function () {
+  if (window.arranco) return;
+  document.getElementById('lento-txt').textContent = window.firebase
+    ? 'Google está tardando en confirmar su sesión. Revise su conexión y reintente. (Código: sesión)'
+    : 'No se pudo descargar la aplicación completa. Revise su conexión y reintente. (Código: archivos)';
+  document.getElementById('lento').style.display = 'block';
+}, 12000);
+</script>
 
 <section id="s-app" class="pant">
   <div class="barra"><b>📚 Jurisprudencia</b><a href="despacho.html">Mis casos</a><button onclick="salir()">Salir</button></div>
@@ -278,6 +290,7 @@ if (enlaceEntrada) {   // le compartieron una sentencia: se recuerda por si prim
   if (a) { a.style.display = 'block'; a.querySelector('b').textContent = enlaceEntrada.replace(/^(\w+?)_\d+-(\d+)-.*$/, (m, sl, n) => 'Sentencia N° ' + n + ' de la Sala ' + (sl === 'scp' ? 'de Casación Penal' : 'Constitucional')); }
 }
 auth.onAuthStateChanged(async u => {
+  window.arranco = true; $('lento').style.display = 'none';
   if (!u) return pant('s-entrada');
   pant('s-carga');
   try {
