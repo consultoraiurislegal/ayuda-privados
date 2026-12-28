@@ -8,6 +8,10 @@
 <meta name="theme-color" content="#0f1b3d">
 <link rel="icon" href="android-chrome-192x192.png">
 <link rel="manifest" href="manifest-despacho.json">
+<script>
+// Si la sesión guardada en Chrome está trabada, "Entrar de nuevo" abre esta pestaña sin usarla.
+try { if (sessionStorage.getItem('juris_sin_idb') === '1') Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); } catch (e) { }
+</script>
 <script src="lib/firebase-8.10.0/firebase-app.js"></script>
 <script src="lib/firebase-8.10.0/firebase-auth.js"></script>
 <script src="lib/firebase-8.10.0/firebase-functions.js"></script>
@@ -124,17 +128,46 @@ label.f{display:block;font-weight:600;color:var(--n);margin:10px 0 4px;font-size
 </section>
 
 <section id="s-carga" class="pant on"><div class="vacio" style="padding-top:120px"><div class="giro"></div>Cargando la jurisprudencia…
-  <div id="lento" style="display:none;margin-top:18px"><p id="lento-txt"></p><button class="btn btn-g" onclick="location.reload()">🔄 Reintentar</button></div></div></section>
+  <div id="lento" style="display:none;margin-top:18px"><p id="lento-txt"></p><button class="btn btn-g" onclick="location.reload()">🔄 Reintentar</button>
+  <button class="btn btn-g" style="margin-top:10px" onclick="entrarDeNuevo()">🔑 Entrar de nuevo</button></div></div></section>
 <script>
 // Nunca dejar la página en blanco: si no arranca en 12 s, se dice por qué y se ofrece reintentar.
 window.arranco = false;
+function entrarDeNuevo() { try { sessionStorage.setItem('juris_sin_idb', '1'); } catch (e) { } location.reload(); }
+// ¿Responde la sesión guardada? (solo lee; no crea ni borra nada)
+function probarGuardada() {
+  return new Promise(function (ok) {
+    setTimeout(function () { ok(false); }, 4000);
+    try {
+      if (!window.indexedDB) return ok(true);
+      var q = indexedDB.open('firebaseLocalStorageDb');
+      q.onupgradeneeded = function () { q.transaction.abort(); };
+      q.onerror = function () { ok(true); };
+      q.onsuccess = function () {
+        try {
+          var g = q.result.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').count();
+          g.onsuccess = function () { q.result.close(); ok(true); }; g.onerror = function () { q.result.close(); ok(false); };
+        } catch (e) { q.result.close(); ok(false); }
+      };
+    } catch (e) { ok(false); }
+  });
+}
+function probarGoogle(h) {
+  return new Promise(function (ok) {
+    setTimeout(function () { ok(false); }, 6000);
+    fetch('https://' + h + '/', { mode: 'no-cors', cache: 'no-store' }).then(function () { ok(true); }, function () { ok(false); });
+  });
+}
+function avisoLento(t) { if (window.arranco) return; document.getElementById('lento-txt').textContent = t; document.getElementById('lento').style.display = 'block'; }
 setTimeout(function () {
   if (window.arranco) return;
-  document.getElementById('lento-txt').textContent = window.firebase
-    ? 'Google está tardando en confirmar su sesión. Revise su conexión y reintente. (Código: sesión)'
-    : 'No se pudo descargar la aplicación completa. Revise su conexión y reintente. (Código: archivos)';
-  document.getElementById('lento').style.display = 'block';
-}, 12000);
+  if (!window.firebase) return avisoLento('No se pudo descargar la aplicación completa. Revise su conexión y reintente. (Código: archivos)');
+  Promise.all([probarGuardada(), probarGoogle('www.googleapis.com'), probarGoogle('securetoken.googleapis.com')]).then(function (r) {
+    if (!r[0]) avisoLento('La sesión guardada en Chrome está trabada. Cierre Chrome por completo y vuelva a abrirlo, o toque «Entrar de nuevo». (Código: guardada)');
+    else if (!r[1] || !r[2]) avisoLento('Su conexión no está llegando a los servidores de Google. Cambie de WiFi a datos móviles (o al revés) y reintente. (Código: google ' + (r[1] ? 1 : 0) + (r[2] ? 1 : 0) + ')');
+    else avisoLento('Google no confirmó su sesión. Toque «Entrar de nuevo». (Código: cuenta)');
+  });
+}, 10000);
 </script>
 
 <section id="s-app" class="pant">
