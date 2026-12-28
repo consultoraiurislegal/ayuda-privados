@@ -66,6 +66,7 @@ function bajar(url, saltos = 5, o) {
     let req;
     try { req = mod.request(u, opts, res => {
       guardarGalletas(u.hostname, res.headers['set-cookie']);
+      if (esTSJ(u.hostname) && res.socket && /^[\d.]+$/.test(res.socket.remoteAddress || '')) IPS[u.hostname] = res.socket.remoteAddress;
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && saltos > 0) {
         res.resume();
         const nueva = new URL(res.headers.location, u);
@@ -88,6 +89,7 @@ function bajar(url, saltos = 5, o) {
     req.end(o.cuerpo || undefined);
   });
 }
+const IPS = {};   // última dirección que funcionó, por si falla el DNS
 const GALLETAS = {};
 function guardarGalletas(host, sc) {
   if (!sc) return;
@@ -341,6 +343,22 @@ const PAUSA_SENTENCIA = Math.max(5000, +process.env.TSJ_PAUSA || 0), PAUSA_DIA =
 // ¿El cortafuegos del TSJ bloqueó la conexión? (página de Fortinet, 403 o 429)
 const esBloqueo = r => r && !r.error && (r.status === 403 || r.status === 429 || /fortinet|fortiguard|blocked because|web page blocked|access denied/i.test(texto(r).slice(0, 6000)));
 class Bloqueo extends Error { }
+class Corte extends Error { }   // el TSJ dejó de responder varias veces seguidas
+// Conexión inestable: hasta 3 intentos con espera creciente antes de dejar una sentencia para después
+async function bajarConPaciencia(url) {
+  let r;
+  for (let i = 1; i <= 3; i++) {
+    const ip = r && /ENOTFOUND|EAI_AGAIN/.test(r.error || '') && IPS[new URL(url).hostname];
+    r = await bajar(url, 3, ip ? { timeout: 60000, ip } : { timeout: 60000 });
+    if (!r.error && r.status < 500) return r;
+    if (i < 3) await espera(15000 * i);
+  }
+  return r;
+}
+// Sentencias ya guardadas desde este equipo: si un día quedó a medias, no se vuelven a pedir al TSJ
+const ARCH_HECHAS = path.join(os.homedir(), '.tsj-hechas');
+const HECHAS = new Set((() => { try { return fs.readFileSync(ARCH_HECHAS, 'utf8').split('\n').filter(Boolean); } catch (e) { return []; } })());
+function marcarHecha(k) { HECHAS.add(k); try { fs.appendFileSync(ARCH_HECHAS, k + '\n'); } catch (e) { } }
 function avisoBloqueo() {
   console.log('\n⛔ El cortafuegos del TSJ bloqueó la conexión por un tiempo (demasiadas descargas seguidas).');
   console.log('   Lo que ya se descargó quedó guardado. Me detuve para no empeorar el bloqueo.');
@@ -398,13 +416,17 @@ async function recolectar(maximo, soloAno) {
   if (pag.error || pag.status >= 400) { console.log('❌ El TSJ no respondió. Apague el WiFi y use datos móviles venezolanos.'); process.exit(1); }
   console.log('🐢 Modo pausado: unos ' + Math.round(PAUSA_SENTENCIA / 1000) + ' segundos entre sentencias, para no saturar al TSJ.');
   try { return await recolectarSalas(clave, maximo, soloAno); }
-  catch (e) { if (e instanceof Bloqueo) { avisoBloqueo(); process.exit(1); } throw e; }
+  catch (e) {
+    if (e instanceof Bloqueo) { avisoBloqueo(); process.exit(1); }
+    if (e instanceof Corte) { console.log('\n📡 La conexión con el TSJ está muy inestable. Me detuve: lo descargado quedó guardado y lo demás se reintenta la próxima vez.'); process.exit(1); }
+    throw e;
+  }
 }
 async function recolectarSalas(clave, maximo, soloAno) {
 
   const salas = lista((await ws('/listSala', {})).SALA);
   const anoActual = new Date().getFullYear();
-  let enviadas = 0, nuevas = 0, errores = 0, quedan = 0;
+  let enviadas = 0, nuevas = 0, errores = 0, quedan = 0, seguidas = 0;
   for (const [corto, re, nombre] of SALAS_TSJ) {
     const sala = salas.find(x => re.test(String(x.SSALADESCRIPCIONCORTO || '') + ' ' + String(x.SSALADESCRIPCION || '')));
     if (!sala) { console.log('⚠️  No encontré la ' + nombre + ' en el TSJ.'); errores++; continue; }
@@ -432,15 +454,19 @@ async function recolectarSalas(clave, maximo, soloAno) {
         const doc = String(s.SSENTNOMBREDOC || '').trim();
         if (!doc || doc === 'null') continue;
         const url = 'https://historico.tsj.gob.ve/decisiones/' + String(s.SSALADIR || corto).trim() + '/' + String(s.NOMBREMES || '').trim() + '/' + doc;
-        const r = await bajar(url, 3, { timeout: 90000 });
+        const k = corto + '/' + doc;
+        if (HECHAS.has(k)) continue;
+        const r = await bajarConPaciencia(url);
         if (esBloqueo(r)) throw new Bloqueo('bloqueo');
-        if (r.error || r.status !== 200) { console.log('   ⚠️  Sentencia ' + s.SSENTNUMERO + ': ' + (r.error || 'HTTP ' + r.status)); okDia = false; errores++; continue; }
+        if (r.error || r.status !== 200) { console.log('   ⚠️  Sentencia ' + s.SSENTNUMERO + ': ' + (r.error || 'HTTP ' + r.status)); okDia = false; errores++; if (r.error || r.status >= 500) { if (++seguidas >= 4) throw new Corte('corte'); } await espera(PAUSA_SENTENCIA); continue; }
+        seguidas = 0;
         const t = aTexto(texto(r));
         const e = await enviar(clave, {
           tipo: 'sentencia', sala: corto, texto: t,
           meta: { doc, fecha: s.DSENTFECHA || fecha, numero: s.SSENTNUMERO, expediente: s.SSENTEXPEDIENTE, procedimiento: s.SPROCDESCRIPCION, partes: typeof s.SSENTPARTES === 'string' ? s.SSENTPARTES : '', decision: s.SSENTDECISION, ponente: s.SPONENOMBRE, dir: s.SSALADIR, mes: String(s.NOMBREMES || '').trim() }
         });
         if (e.status !== 200) { console.log('   ⚠️  No se pudo guardar la sentencia ' + s.SSENTNUMERO + ': ' + (e.error || e.status)); okDia = false; errores++; continue; }
+        marcarHecha(k);
         enviadas++; if (e.nueva) nuevas++;
         console.log('   ✔ ' + fecha + ' · Sent. ' + s.SSENTNUMERO + ' · ' + String(s.SPROCDESCRIPCION || '').slice(0, 40));
         await espera(PAUSA_SENTENCIA);
