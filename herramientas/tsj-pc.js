@@ -100,7 +100,7 @@ async function instalar() {
   console.log('2) Clave del recolector (la misma del telefono):');
   cp.spawnSync(process.execPath, [RECO, 'clave'], { env: ENV, stdio: 'inherit' });
   if (!fs.existsSync(F('.tsj-clave'))) return console.log('No se guardo la clave. Repita la instalacion.');
-  guardar(leer());
+  const e = leer(); if (/clave/.test(e.motivo)) { e.esperar = 0; e.motivo = ''; } guardar(e);   // clave corregida: sin espera
   console.log('3) Arranque automatico (sin iniciar sesion):');
   fs.writeFileSync(F('tsj.cmd'), '@echo off\r\n"' + process.execPath + '" "' + path.join(DIR, 'tsj-pc.js') + '" diario\r\n');
   const a = cmd('schtasks /create /f /tn TSJ-encender /tr "' + F('tsj.cmd') + '" /sc onstart /delay 0005:00 /ru SYSTEM');
