@@ -63,7 +63,8 @@ function bajar(url, saltos = 5, o) {
       opts.ciphers = 'DEFAULT@SECLEVEL=0';
       opts.minVersion = 'TLSv1';
     }
-    const req = mod.request(u, opts, res => {
+    let req;
+    try { req = mod.request(u, opts, res => {
       guardarGalletas(u.hostname, res.headers['set-cookie']);
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && saltos > 0) {
         res.resume();
@@ -81,7 +82,7 @@ function bajar(url, saltos = 5, o) {
         resolve({ url: u.toString(), status: res.statusCode, headers: res.headers, buf });
       });
       res.on('error', e => resolve({ url: u.toString(), error: e.code || e.message }));
-    });
+    }); } catch (e) { return resolve({ url: u.toString(), error: e.message || 'conexión cortada' }); }   // el TSJ corta a veces a mitad del saludo TLS
     req.on('timeout', () => req.destroy(new Error('tardó demasiado')));
     req.on('error', e => resolve({ url: u.toString(), error: (e.code ? e.code + ' ' : '') + (e.message || '') }));
     req.end(o.cuerpo || undefined);
@@ -336,7 +337,7 @@ const SALAS_TSJ = [['scp', /casaci[oó]n\s+penal/i, 'Sala de Casación Penal'], 
 const ANO_INICIO = 2026;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 // Ritmo respetuoso con el servidor del TSJ (para que su cortafuegos no bloquee la conexión)
-const PAUSA_SENTENCIA = 5000, PAUSA_DIA = 8000, PAUSA_CONSULTA = 3000;
+const PAUSA_SENTENCIA = Math.max(5000, +process.env.TSJ_PAUSA || 0), PAUSA_DIA = 8000, PAUSA_CONSULTA = 3000;
 // ¿El cortafuegos del TSJ bloqueó la conexión? (página de Fortinet, 403 o 429)
 const esBloqueo = r => r && !r.error && (r.status === 403 || r.status === 429 || /fortinet|fortiguard|blocked because|web page blocked|access denied/i.test(texto(r).slice(0, 6000)));
 class Bloqueo extends Error { }
@@ -395,7 +396,7 @@ async function recolectar(maximo, soloAno) {
   const pag = await descubrir('https://www.tsj.gob.ve/es/web/tsj/decisiones', () => { });
   if (esBloqueo(pag)) { avisoBloqueo(); process.exit(1); }
   if (pag.error || pag.status >= 400) { console.log('❌ El TSJ no respondió. Apague el WiFi y use datos móviles venezolanos.'); process.exit(1); }
-  console.log('🐢 Modo pausado: unos 5 segundos entre sentencias, para no saturar al TSJ.');
+  console.log('🐢 Modo pausado: unos ' + Math.round(PAUSA_SENTENCIA / 1000) + ' segundos entre sentencias, para no saturar al TSJ.');
   try { return await recolectarSalas(clave, maximo, soloAno); }
   catch (e) { if (e instanceof Bloqueo) { avisoBloqueo(); process.exit(1); } throw e; }
 }
