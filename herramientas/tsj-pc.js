@@ -10,7 +10,7 @@
 const fs = require('fs'), path = require('path'), https = require('https'), net = require('net'), cp = require('child_process');
 const DIR = process.env.TSJ_DIR || __dirname, WIN = process.platform === 'win32';
 const F = n => path.join(DIR, n), RECO = F('recolector.js'), ESTADO = F('estado.json'), LOG = F('registro.txt');
-const URL_RECO = 'https://raw.githubusercontent.com/consultoraiurislegal/ayuda-privados/51d288d06b0a85296968bdf3b3d1447302d4f631/herramientas/recolector-tsj.js';
+const URL_RECO = 'https://raw.githubusercontent.com/consultoraiurislegal/ayuda-privados/ecff4813fab6cefae5351e726ad891bd614dc8b5/herramientas/recolector-tsj.js';
 const PAUSA = process.env.TSJ_PAUSA || '45000', HORA = 3600e3;
 const ENV = Object.assign({}, process.env, { USERPROFILE: DIR, HOME: DIR, TSJ_PAUSA: PAUSA });   // la clave queda en esta carpeta
 const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
