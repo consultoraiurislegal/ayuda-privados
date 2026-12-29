@@ -471,11 +471,14 @@ async function buscar() {
   b.disabled = false; b.textContent = '🔎 Buscar sentencias';
 }
 
-// ===== Publicidad propia: cada 3 búsquedas (la 2ª, 5ª, 8ª…), alternando Calculadora, Despacho Iuris y Asistente IA =====
+// ===== Publicidad propia: cada 3 búsquedas (la 2ª, 5ª, 8ª…) y cada 5 sentencias abiertas, alternando los anuncios =====
 const PROMOS = [
   { ico: '🧮', t: 'Calculadora Penal', sub: 'Haga los cómputos en segundos y sin errores.',
     pts: ['Cómputo de pena con redención por trabajo o estudio', 'Fecha en que corresponde cada beneficio', 'Dosimetría de la pena y prescripción'],
-    nota: '3 cálculos gratis · licencia de por vida por un pago único', btn: '🧮 Abrir la Calculadora Penal', ir: () => window.open(CALCULADORA_URL, '_blank', 'noopener') },
+    nota: '1 cálculo gratis cada 48 horas · $5 una sola vez, de por vida', btn: '🧮 Abrir la Calculadora Penal', ir: () => window.open(CALCULADORA_URL, '_blank', 'noopener') },
+  { ico: '💼', t: 'Calculadora Laboral', sub: 'Prestaciones sociales claras y con respaldo.',
+    pts: ['Prestaciones, vacaciones, utilidades e indemnización', 'Compara las cuentas del trabajador con las del empleador', 'Entrega un informe en PDF'],
+    nota: '1 cálculo gratis cada 48 horas · $5 una sola vez, de por vida', btn: '💼 Abrir la Calculadora Laboral', ir: () => window.open('laboral/', '_blank', 'noopener') },
   { ico: '📁', t: 'Despacho Iuris', sub: 'Su despacho completo en el teléfono.',
     pts: ['Expedientes y actuaciones de cada caso', 'Agenda de audiencias y avisos de lapsos por vencer', 'Portal para que sus clientes vean el avance de su caso'],
     nota: 'Incluido con su cuenta', btn: '📁 Ir a Mis casos', ir: () => { location.href = 'despacho.html'; } },
@@ -486,9 +489,21 @@ const PROMOS = [
 const CALCULADORA_URL = 'calculadora/';
 function tocaPromo() {
   const n = (LS.get('juris_busquedas', 0) || 0) + 1; LS.set('juris_busquedas', n);
-  if (n % 3 !== 2) return;
+  if (n % 3 === 2) setTimeout(siguientePromo, 1200);   // primero se ven los resultados
+}
+function siguientePromo() {
   const k = (LS.get('juris_promo', -1) + 1) % PROMOS.length; LS.set('juris_promo', k);
-  setTimeout(() => mostrarPromo(k), 1200);   // primero se ven los resultados
+  mostrarPromo(k);
+}
+// Cada 5 sentencias abiertas. Si en ese momento salió de la ficha o tiene otra ventana abierta, sale en la próxima sentencia.
+function tocaPromoFicha() {
+  const n = (LS.get('juris_fichas', 0) || 0) + 1; LS.set('juris_fichas', n);
+  if (n < 5) return;
+  const f = fichaActual;
+  setTimeout(() => {
+    if (fichaActual !== f || $('v-ficha').style.display === 'none' || document.querySelector('.modal.on')) return;
+    LS.set('juris_fichas', 0); siguientePromo();
+  }, 1500);
 }
 function mostrarPromo(k) {
   const p = PROMOS[k];
@@ -536,6 +551,7 @@ async function abrir(id, alCriterio) {
       '<a class="btn btn-l btn-s" href="' + esc(f.url) + '" target="_blank" rel="noopener">🏛️ Ver en el TSJ</a>' +
       '</div><div class="peq">El enlace del TSJ solo abre con conexión venezolana. El texto completo está guardado aquí aunque el TSJ lo retire.</div></div>' +
       '<div id="f-texto-zona"></div>';
+    tocaPromoFicha();
     if (alCriterio) setTimeout(() => { const c = document.querySelector('#v-ficha .crit-sala'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400);
   } catch (e) { $('v-ficha').innerHTML = '<button class="btn btn-l btn-s" onclick="vista(vistaAnterior)">← Volver</button><div class="err on">' + esc(msgErr(e)) + '</div>'; }
 }
