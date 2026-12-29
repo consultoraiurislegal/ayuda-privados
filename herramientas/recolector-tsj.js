@@ -56,7 +56,8 @@ function bajar(url, saltos = 5, o) {
     if (o.cuerpo) opts.headers['Content-Length'] = Buffer.byteLength(o.cuerpo);
     if (o.ip) opts.lookup = (h, op, cb) => {
       if (typeof op === 'function') { cb = op; op = {}; }
-      return op && op.all ? cb(null, [{ address: o.ip, family: 4 }]) : cb(null, o.ip, 4);
+      // Siempre en el siguiente turno: si no, un fallo inmediato (sin Internet) ocurre antes de poder atraparlo
+      process.nextTick(() => op && op.all ? cb(null, [{ address: o.ip, family: 4 }]) : cb(null, o.ip, 4));
     };
     if (o.legado && mod === https) {
       opts.secureOptions = crypto.constants.SSL_OP_LEGACY_SERVER_CONNECT;
@@ -407,6 +408,7 @@ async function recolectar(maximo, soloAno) {
   const p = await enviar(clave, { tipo: 'ping' });
   if (p.status !== 200) {
     console.log('❌ Firebase no aceptó la conexión: ' + (p.error || p.status));
+    if (!p.status) console.log('   📵 Este equipo no tiene Internet en este momento. Revise la conexión y pruebe otra vez.');
     if (p.status === 403) { try { fs.unlinkSync(ARCH_CLAVE); } catch (e) { } console.log('   Vuelva a ejecutar y pegue la clave nueva del panel.'); }
     process.exit(1);
   }
